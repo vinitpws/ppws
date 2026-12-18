@@ -27,13 +27,13 @@ export function SidebarBrand({
       aria-label="Prime Wealth Care Dashboard"
       className={cn(
         "flex items-center transition-all duration-200 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-border)] rounded-lg",
-        isCollapsed ? "justify-center w-10 h-10" : "justify-start w-full px-1.5"
+        isCollapsed ? "justify-center w-11 h-11" : "justify-center w-full px-1"
       )}
     >
       {!logoError ? (
         isCollapsed ? (
           <div
-            className="h-10 w-10 overflow-hidden shrink-0 flex items-center justify-center rounded-lg bg-[var(--surface)] p-1 border border-[var(--border)] shadow-2xs"
+            className="h-11 w-11 overflow-hidden shrink-0 flex items-center justify-center rounded-lg bg-[var(--surface)] p-1 border border-[var(--border)] shadow-2xs"
             title="Prime Wealth Care"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -45,12 +45,12 @@ export function SidebarBrand({
             />
           </div>
         ) : (
-          <div className="flex items-center gap-2.5 w-full">
+          <div className="flex items-center justify-center w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/Final-logo.svg"
               alt="Prime Wealth Care"
-              className="h-12 w-auto max-w-[224px] object-contain object-left select-none"
+              className="h-14 w-auto max-w-[236px] object-contain object-center select-none"
               onError={() => setLogoError(true)}
             />
           </div>

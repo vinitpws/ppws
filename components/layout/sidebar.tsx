@@ -33,8 +33,8 @@ export function Sidebar() {
       {/* Brand Header with Prime Wealth Care Logo */}
       <div
         className={cn(
-          "shrink-0 flex h-16 items-center border-b border-[var(--border)] bg-[var(--surface)]",
-          isCollapsed ? "justify-center px-2" : "justify-between px-4"
+          "shrink-0 flex h-16 items-center justify-center border-b border-[var(--border)] bg-[var(--surface)]",
+          isCollapsed ? "px-2" : "px-3"
         )}
       >
         <SidebarBrand isCollapsed={isCollapsed} />

@@ -144,7 +144,7 @@ export function SidebarNav({
                   "group relative flex items-center rounded-lg transition-colors duration-150 select-none cursor-pointer",
                   isCollapsed
                     ? "justify-center p-2.5"
-                    : "gap-3.5 px-3.5 py-2.5 text-[13px]",
+                    : "gap-3.5 px-3.5 py-2.5 text-sm",
                   isActive
                     ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--teal-dark)]"
                     : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
@@ -152,7 +152,7 @@ export function SidebarNav({
               >
                 <Icon
                   className={cn(
-                    "h-[18px] w-[18px] shrink-0 transition-colors",
+                    "h-5 w-5 shrink-0 transition-colors",
                     isActive
                       ? "text-[var(--teal-dark)]"
                       : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
@@ -179,7 +179,7 @@ export function SidebarNav({
                   "group relative flex w-full items-center rounded-lg transition-colors duration-150 select-none cursor-pointer text-left",
                   isCollapsed
                     ? "justify-center p-2.5"
-                    : "gap-3.5 px-3.5 py-2.5 text-[13px]",
+                    : "gap-3.5 px-3.5 py-2.5 text-sm",
                   isActive
                     ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--teal-dark)]"
                     : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
@@ -187,7 +187,7 @@ export function SidebarNav({
               >
                 <Icon
                   className={cn(
-                    "h-[18px] w-[18px] shrink-0 transition-colors",
+                    "h-5 w-5 shrink-0 transition-colors",
                     isActive
                       ? "text-[var(--teal-dark)]"
                       : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
@@ -200,7 +200,7 @@ export function SidebarNav({
                     </span>
                     <ChevronDown
                       className={cn(
-                        "h-4 w-4 shrink-0 transition-transform duration-200",
+                        "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
                         isExpanded ? "rotate-180" : "rotate-0",
                         isActive
                           ? "text-[var(--teal-dark)]"
@@ -226,7 +226,7 @@ export function SidebarNav({
                         key={sub.href}
                         href={sub.href}
                         onClick={onItemClick}
-                        className="group/sub relative flex items-center pl-6 pr-2.5 py-2 text-[13px] select-none cursor-pointer"
+                        className="group/sub relative flex items-center pl-6 pr-2.5 py-2 text-[13.5px] select-none cursor-pointer"
                       >
                         {/* Continuous vertical trunk line for non-last items */}
                         {!isLast && (
@@ -282,7 +282,7 @@ export function SidebarNav({
           >
             {/* Flyout Parent Header */}
             <div className="border-b border-[var(--border)] bg-[var(--surface-secondary)] px-3.5 py-2.5">
-              <p className="text-xs font-bold tracking-tight text-[var(--text-primary)]">
+              <p className="text-[13px] font-bold tracking-tight text-[var(--text-primary)]">
                 {flyout.item.title}
               </p>
             </div>
@@ -304,7 +304,7 @@ export function SidebarNav({
                         onItemClick?.();
                       }}
                       className={cn(
-                        "group/sub flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors",
+                        "group/sub flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-colors",
                         isSubActive
                           ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold"
                           : "text-[var(--text-body)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
@@ -313,7 +313,7 @@ export function SidebarNav({
                       <span className="flex items-center gap-2 min-w-0">
                         <ChevronRight
                           className={cn(
-                            "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
+                            "h-4 w-4 shrink-0 transition-transform duration-150",
                             isSubActive
                               ? "text-[var(--teal-dark)] translate-x-0.5"
                               : "text-[var(--text-muted)] group-hover/sub:text-[var(--teal-dark)] group-hover/sub:translate-x-0.5"
@@ -334,7 +334,7 @@ export function SidebarNav({
                     onItemClick?.();
                   }}
                   className={cn(
-                    "flex items-center rounded-lg px-3 py-2 text-xs transition-colors",
+                    "flex items-center rounded-lg px-3 py-2 text-[13px] transition-colors",
                     isRouteActive(pathname, flyout.item)
                       ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold"
                       : "text-[var(--text-body)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"

@@ -37,12 +37,12 @@ export function MobileSidebar() {
       {/* Drawer */}
       <aside className="fixed inset-y-0 left-0 w-[290px] max-w-[85vw] bg-[var(--surface)] shadow-2xl flex flex-col border-r border-[var(--border)] animate-in slide-in-from-left duration-200">
         {/* Brand Header */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4">
+        <div className="relative flex h-16 shrink-0 items-center justify-center border-b border-[var(--border)] bg-[var(--surface)] px-12">
           <SidebarBrand onNavigate={closeMobile} />
           <button
             type="button"
             onClick={closeMobile}
-            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-secondary)] cursor-pointer shrink-0 transition-colors"
+            className="absolute right-3 text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-secondary)] cursor-pointer shrink-0 transition-colors"
             aria-label="Close navigation menu"
           >
             <X className="h-4 w-4" />
