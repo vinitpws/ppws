@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 export interface AppSelectOption {
   label: string;
   value: string;
+  disabled?: boolean;
 }
 
 interface AppSelectProps {
@@ -80,7 +81,11 @@ export function AppSelect({
           </div>
         ) : (
           options.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
+            <SelectItem
+              key={opt.value}
+              value={opt.value}
+              disabled={opt.disabled}
+            >
               {opt.label}
             </SelectItem>
           ))

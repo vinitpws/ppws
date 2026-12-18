@@ -25,8 +25,10 @@ import {
 
 export function QuickQuotationCompanyClient({
   isPublicMode = false,
+  onClose,
 }: {
   isPublicMode?: boolean;
+  onClose?: () => void;
 }) {
   const router = useRouter();
   const paths = useQuickQuotePaths(isPublicMode);
@@ -95,7 +97,7 @@ export function QuickQuotationCompanyClient({
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => router.push(paths.quotationHome)}
+            onClick={() => (onClose ? onClose() : router.push(paths.quotationHome))}
             className="gap-1.5 shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -340,6 +342,7 @@ export function QuickQuotationCompanyClient({
         open={bajajModalOpen}
         onOpenChange={setBajajModalOpen}
         companyName={selectedBajajCompany?.insurance_company_name}
+        companyLogo={selectedBajajCompany?.company_logo}
         onSelectCategory={handleBajajCategorySelect}
       />
     </div>

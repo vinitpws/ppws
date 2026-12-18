@@ -3,16 +3,29 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
+import { type AppSelectOption } from "@/components/ui/app-select";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
-import { FormFieldLabel, FormSectionCard } from "@/components/ui/form-primitives";
+import {
+  FormFieldError,
+  FormFieldLabel,
+  FormSectionCard,
+} from "@/components/ui/form-primitives";
 import { PageHeader } from "@/components/layout/page-header";
 import {
-  BAJAJ_BUSINESS_TYPES,
+  BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE,
+  BAJAJ_MAX_MEMBERS,
   BajajQuickValidation,
   buildQuickQuotationPayload,
+  computeDefaultPolicyDates,
   createEmptyBajajMember,
+  isLockedDefaultBajajRider,
+  normalizeBajajRelation,
+  syncBajajAddonFlags,
 } from "@/components/quotation/quick/bajaj/bajaj-quick-validation";
+import {
+  extractPostOffices,
+  processPincodeWithSelection,
+} from "@/utils/zone.utils";
 import { BajajQuickPolicyDetailsSection } from "@/components/quotation/quick/bajaj/bajaj-quick-policy-section";
 import { BajajQuickMemberSection } from "@/components/quotation/quick/bajaj/bajaj-quick-member-section";
 import { useQuickQuotePaths } from "@/components/quotation/quick/quick-quote-paths";
@@ -38,12 +51,20 @@ import type {
   BajajQuickMemberForm,
   BajajRiderOption,
 } from "@/types/quick-quotation";
-import { ArrowLeft, Calculator, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowLeft,
+  Briefcase,
+  Calculator,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 
 function createInitialBajajValues(): BajajQuickFormValues {
+  const defaultDates = computeDefaultPolicyDates(1);
   return {
     company_uuid: "",
+    company_logo: "",
     category_uuid: "",
     business_type: "NEW BUSINESS",
     family_type: "FAMILY",
@@ -55,16 +76,39 @@ function createInitialBajajValues(): BajajQuickFormValues {
     zone: "",
     duration: "1",
     sum_insured: "",
+    payment_frequency: "FULL",
+    policy_start_date: defaultDates.policy_start_date,
+    policy_end_date: defaultDates.policy_end_date,
+    ped_waiting_period: "36",
+    pre_hospitalization_expense: "60",
+    post_hospitalization_expense: "90",
+    specific_disease_waiting_period: "12",
+    voluntary_co_pay: "",
+    deductible: "",
+    super_cumulative_bonus: "",
+    cumulative_bonus_options: "Not Applicable",
+    procedure_wise_sub_limit: "No",
+    double_sum_insured_benefit: "No",
+    consumable: "No",
+    addon23: "N",
+    addon24: "N",
+    addon25: "N",
+    include_names: false,
     members: [createEmptyBajajMember(0)],
     selected_riders: [],
     rider_flags: {},
+    rider_amounts: {},
   };
 }
 
 export function BajajQuickQuotationFormClient({
   isPublicMode = false,
+  onClose,
+  onBack,
 }: {
   isPublicMode?: boolean;
+  onClose?: () => void;
+  onBack?: () => void;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -74,6 +118,7 @@ export function BajajQuickQuotationFormClient({
   const [values, setValues] = useState<BajajQuickFormValues>(
     createInitialBajajValues
   );
+  const [selectedPostOfficeIdx, setSelectedPostOfficeIdx] = useState<number>(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const previousPayloadRef = useRef<Record<string, any> | null>(null);
   const didRestoreRef = useRef(false);
@@ -88,7 +133,17 @@ export function BajajQuickQuotationFormClient({
     if (isEditRestore && (draft?.formData || preview?.formData)) {
       const restored = draft?.formData || preview?.formData;
       if (restored) {
-        setValues(restored);
+        setValues({
+          ...restored,
+          business_type:
+            restored.business_type === "PORTABILITY"
+              ? "PORTABILITY"
+              : "NEW BUSINESS",
+          members: (restored.members || []).map((m) => ({
+            ...m,
+            relation: normalizeBajajRelation(m.relation),
+          })),
+        });
         previousPayloadRef.current =
           draft?.originalPayload || preview?.originalPayload || null;
       }
@@ -123,6 +178,7 @@ export function BajajQuickQuotationFormClient({
     setValues((prev) => ({
       ...prev,
       company_uuid: prev.company_uuid || bajajCompany?.uuid || "",
+      company_logo: prev.company_logo || bajajCompany?.company_logo || "",
       category_uuid: prev.category_uuid || selectedCategory?.uuid || "",
     }));
   }, [bajajCompany, selectedCategory]);
@@ -136,20 +192,120 @@ export function BajajQuickQuotationFormClient({
   );
   const subProductsQuery = useQuotationSubProductQuery(values.product_uuid);
   const sumInsuredQuery = useQuotationSumInsuredQuery(values.sub_product_uuid);
-  const pincodeQuery = useBajajPincode(values.pincode);
+  const {
+    data: pincodeData,
+    isFetching: isLoadingPincode,
+    isError: isPincodeError,
+  } = useBajajPincode(values.pincode);
   const ridersQuery = useBajajRiders(values.sub_product_uuid);
   const submitMutation = useCreateQuickQuotationMutation();
 
-  // Auto-populate city, state, zone from Bajaj pincode lookup
-  useEffect(() => {
-    if (!pincodeQuery.data) return;
+  const postOffices = useMemo(
+    () => (values.pincode.length === 6 ? extractPostOffices(pincodeData) : []),
+    [pincodeData, values.pincode.length]
+  );
+
+  const handlePincodeChange = (rawValue: string) => {
+    const pin = rawValue.replace(/\D/g, "").slice(0, 6);
+    setSelectedPostOfficeIdx(0);
     setValues((prev) => ({
       ...prev,
-      city: pincodeQuery.data.city || prev.city,
-      state: pincodeQuery.data.state || prev.state,
-      zone: pincodeQuery.data.zone || prev.zone,
+      pincode: pin,
+      ...(pin.length < 6 ? { city: "", state: "", zone: "" } : {}),
     }));
-  }, [pincodeQuery.data]);
+    clearError("pincode");
+  };
+
+  // Auto-fill city, state, and zone when pincode API responds
+  useEffect(() => {
+    if (values.pincode.length !== 6) return;
+
+    if (isPincodeError) {
+      setValues((prev) => ({ ...prev, city: "", state: "", zone: "" }));
+      setErrors((prev) => ({
+        ...prev,
+        pincode: "Unable to lookup pincode",
+      }));
+      return;
+    }
+
+    if (!pincodeData) return;
+
+    const parsed = processPincodeWithSelection(
+      pincodeData,
+      selectedPostOfficeIdx
+    );
+    if (!parsed) {
+      setValues((prev) => ({ ...prev, city: "", state: "", zone: "" }));
+      setErrors((prev) => ({
+        ...prev,
+        pincode: "Invalid or unsupported pincode",
+      }));
+      return;
+    }
+
+    setValues((prev) => ({
+      ...prev,
+      city: parsed.city,
+      state: parsed.state,
+      zone: parsed.zone,
+    }));
+
+    setErrors((prev) => {
+      if (!prev.pincode && !prev.city && !prev.state && !prev.zone) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next.pincode;
+      delete next.city;
+      delete next.state;
+      delete next.zone;
+      return next;
+    });
+  }, [pincodeData, selectedPostOfficeIdx, values.pincode, isPincodeError]);
+
+  // Auto-select & lock the 5 default included Bajaj riders whenever riders load
+  useEffect(() => {
+    const loadedRiders = ridersQuery.data ?? [];
+    if (loadedRiders.length === 0) return;
+
+    const defaultLockedIds = loadedRiders
+      .filter((r) => isLockedDefaultBajajRider(r))
+      .map((r) => r.uuid);
+    if (defaultLockedIds.length === 0) return;
+
+    setValues((prev) => {
+      const mergedSelected = Array.from(
+        new Set([...prev.selected_riders, ...defaultLockedIds])
+      );
+      const synced = syncBajajAddonFlags(
+        mergedSelected,
+        loadedRiders,
+        prev.rider_flags
+      );
+      const nextAmounts = {
+        ...(prev.rider_amounts || {}),
+        addon25: prev.rider_amounts?.addon25 || "1000000",
+      };
+
+      const changed =
+        mergedSelected.length !== prev.selected_riders.length ||
+        prev.addon24 !== synced.addon24 ||
+        prev.addon25 !== synced.addon25 ||
+        !prev.rider_amounts?.addon25;
+      if (!changed) return prev;
+
+      return {
+        ...prev,
+        selected_riders: mergedSelected,
+        rider_flags: synced.rider_flags,
+        addon23: synced.addon23,
+        addon24: synced.addon24,
+        addon25: synced.addon25,
+        rider_amounts: nextAmounts,
+      };
+    });
+  }, [ridersQuery.data]);
 
   const productOptions: AppSelectOption[] = useMemo(() => {
     const all = productsQuery.data ?? [];
@@ -177,6 +333,14 @@ export function BajajQuickQuotationFormClient({
         value: s.uuid,
       })),
     [subProductsQuery.data]
+  );
+
+  const selectedSubProductName = useMemo(
+    () =>
+      (subProductsQuery.data ?? []).find(
+        (s) => s.uuid === values.sub_product_uuid
+      )?.sub_product_name || "",
+    [subProductsQuery.data, values.sub_product_uuid]
   );
 
   const sumInsuredOptions: AppSelectOption[] = useMemo(
@@ -239,46 +403,102 @@ export function BajajQuickQuotationFormClient({
   };
 
   const handleToggleRider = (rider: BajajRiderOption) => {
+    if (isLockedDefaultBajajRider(rider)) return;
+    if (rider.flagKey === "instaShield") {
+      const hasOver55 = values.members.some(
+        (m) => Number(m.age) > BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE
+      );
+      if (hasOver55 && !values.selected_riders.includes(rider.uuid)) {
+        toast.warning(
+          `Insta Shield is not available when any member is older than ${BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE} years.`
+        );
+        return;
+      }
+    }
     setValues((prev) => {
       const exists = prev.selected_riders.includes(rider.uuid);
       const nextSelected = exists
         ? prev.selected_riders.filter((id) => id !== rider.uuid)
         : [...prev.selected_riders, rider.uuid];
 
-      const nextFlags = { ...(prev.rider_flags || {}) };
-      if (exists) {
-        nextFlags[rider.flagKey] = "N";
-      } else {
-        nextFlags[rider.flagKey] = rider.sum_insured || "Y";
-      }
+      const synced = syncBajajAddonFlags(
+        nextSelected,
+        ridersQuery.data ?? [],
+        prev.rider_flags
+      );
 
       return {
         ...prev,
         selected_riders: nextSelected,
-        rider_flags: nextFlags,
+        rider_flags: synced.rider_flags,
+        addon23: synced.addon23,
+        addon24: synced.addon24,
+        addon25: synced.addon25,
       };
     });
+  };
+
+  const handleNavigateBack = () => {
+    if (onBack) {
+      onBack();
+      return;
+    }
+    if (onClose) {
+      onClose();
+      return;
+    }
+    router.push(paths.companySelect);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const validationErrors = BajajQuickValidation(values);
+    const validationErrors = BajajQuickValidation(values, {
+      includeNames: Boolean(values.include_names),
+      sumInsuredOptions,
+    });
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
-      toast.error("Please complete all highlighted required fields.");
+      const firstErr =
+        Object.values(validationErrors)[0] ||
+        "Please complete all highlighted required fields.";
+      toast.error(firstErr);
       return;
     }
+
+    const selectedSubProductObj = (subProductsQuery.data ?? []).find(
+      (s) => s.uuid === values.sub_product_uuid
+    );
+    const subProductName =
+      selectedSubProductObj?.sub_product_name || "PLAN 9";
+
+    const selectedProductObj = (productsQuery.data ?? []).find(
+      (p) => p.uuid === values.product_uuid
+    );
+    const productName =
+      selectedProductObj?.product_name || "BAJAJ HEALTH PLAN";
+    const productCode = String(
+      selectedProductObj?.raw?.product_code ||
+        selectedProductObj?.raw?.code ||
+        "8457"
+    );
 
     const finalValues: BajajQuickFormValues = {
       ...values,
       company_uuid: activeCompanyUuid,
+      company_logo: values.company_logo || bajajCompany?.company_logo || "",
       category_uuid: activeCategoryUuid,
     };
 
     const payload = buildQuickQuotationPayload(
       finalValues,
-      previousPayloadRef.current
+      previousPayloadRef.current,
+      {
+        subProductName,
+        productCode,
+        subProductRaw: selectedSubProductObj?.raw,
+        ridersList: ridersQuery.data ?? [],
+      }
     );
 
     try {
@@ -289,14 +509,6 @@ export function BajajQuickQuotationFormClient({
         toast.error(parsedQuote.errorMessage);
         return;
       }
-
-      const productName =
-        (productsQuery.data ?? []).find((p) => p.uuid === values.product_uuid)
-          ?.product_name || "BAJAJ HEALTH PLAN";
-      const subProductName =
-        (subProductsQuery.data ?? []).find(
-          (s) => s.uuid === values.sub_product_uuid
-        )?.sub_product_name || "PLAN";
 
       const selectedRiderLabels = (ridersQuery.data ?? [])
         .filter((r) => values.selected_riders.includes(r.uuid))
@@ -315,7 +527,9 @@ export function BajajQuickQuotationFormClient({
         sumInsuredOptions: sumInsuredQuery.data ?? [],
         subProducts: subProductsQuery.data ?? [],
         productName,
+        productCode,
         subProductName,
+        companyLogo: bajajCompany?.company_logo || finalValues.company_logo,
         selectedRiderLabels,
         updatedAt: new Date().toISOString(),
       });
@@ -353,7 +567,7 @@ export function BajajQuickQuotationFormClient({
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => router.push(paths.companySelect)}
+            onClick={handleNavigateBack}
             className="gap-1.5"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -373,99 +587,189 @@ export function BajajQuickQuotationFormClient({
           description="Select policy business origin and individual vs family floater plan structure."
           icon={SlidersHorizontal}
         >
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-            <div>
-              <FormFieldLabel required>Business Type</FormFieldLabel>
-              <AppSelect
-                options={BAJAJ_BUSINESS_TYPES}
-                value={values.business_type}
-                onChange={(val) => {
-                  setValues((prev) => ({
-                    ...prev,
-                    business_type: val as BajajQuickFormValues["business_type"],
-                  }));
-                  clearError("business_type");
-                }}
-                searchable={false}
-                error={Boolean(errors.business_type)}
-              />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+            {/* Business Type Sub-Card */}
+            <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-4 sm:p-5 space-y-3.5">
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#205F99]">
+                  <Briefcase className="h-4 w-4" />
+                </span>
+                <div>
+                  <FormFieldLabel required>
+                    Business Type
+                  </FormFieldLabel>
+                  <p className="text-[11px] text-[#64748B]">
+                    Choose fresh policy issuance or existing policy portability.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-2xs">
+                {(
+                  [
+                    {
+                      id: "NEW BUSINESS",
+                      title: "New",
+                      desc: "Fresh policy issuance",
+                    },
+                    {
+                      id: "PORTABILITY",
+                      title: "Port",
+                      desc: "Port existing health policy",
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const active = values.business_type === opt.id;
+                  return (
+                    <label
+                      key={opt.id}
+                      className="inline-flex items-start gap-3 cursor-pointer select-none"
+                    >
+                      <input
+                        type="radio"
+                        name="bajaj_business_type"
+                        checked={active}
+                        onChange={() => {
+                          setValues((prev) => ({
+                            ...prev,
+                            business_type: opt.id,
+                          }));
+                          clearError("business_type");
+                        }}
+                        className="sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                          active
+                            ? "border-[#205F99]"
+                            : "border-[#CBD5E1] hover:border-[#94A3B8]"
+                        )}
+                      >
+                        {active && (
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#205F99]" />
+                        )}
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold text-[#173F5F]">
+                          {opt.title}
+                        </p>
+                        <p className="text-[11px] text-[#64748B] mt-0.5">
+                          {opt.desc}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+              <FormFieldError message={errors.business_type} />
             </div>
 
-            <div className="lg:col-span-2 flex flex-wrap items-center gap-8 pt-2">
-              {(
-                [
-                  {
-                    id: "FAMILY",
-                    title: "Family Floater",
-                    desc: "Shared sum insured across family members",
-                  },
-                  {
-                    id: "INDIVIDUAL",
-                    title: "Individual Coverage",
-                    desc: "Dedicated sum insured per insured member",
-                  },
-                ] as const
-              ).map((opt) => {
-                const active = values.family_type === opt.id;
-                return (
-                  <label
-                    key={opt.id}
-                    className="inline-flex items-start gap-3 cursor-pointer select-none"
-                  >
-                    <input
-                      type="radio"
-                      name="bajaj_family_type"
-                      checked={active}
-                      onChange={() => handleFamilyTypeChange(opt.id)}
-                      className="sr-only"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
-                        active
-                          ? "border-[#205F99]"
-                          : "border-[#CBD5E1] hover:border-[#94A3B8]"
-                      )}
+            {/* Family Type Sub-Card */}
+            <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-4 sm:p-5 space-y-3.5">
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#205F99]">
+                  <Users className="h-4 w-4" />
+                </span>
+                <div>
+                  <FormFieldLabel required>
+                    Family Type
+                  </FormFieldLabel>
+                  <p className="text-[11px] text-[#64748B]">
+                    Choose shared family floater or individual cover per member.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-2xs">
+                {(
+                  [
+                    {
+                      id: "FAMILY",
+                      title: "Family Floater",
+                      desc: "Shared sum insured across members",
+                    },
+                    {
+                      id: "INDIVIDUAL",
+                      title: "Individual Coverage",
+                      desc: "Dedicated cover per insured member",
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const active = values.family_type === opt.id;
+                  return (
+                    <label
+                      key={opt.id}
+                      className="inline-flex items-start gap-3 cursor-pointer select-none"
                     >
-                      {active && (
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#205F99]" />
-                      )}
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold text-[#173F5F]">
-                        {opt.title}
-                      </p>
-                      <p className="text-[11px] text-[#64748B] mt-0.5">
-                        {opt.desc}
-                      </p>
-                    </div>
-                  </label>
-                );
-              })}
+                      <input
+                        type="radio"
+                        name="bajaj_family_type"
+                        checked={active}
+                        onChange={() => handleFamilyTypeChange(opt.id)}
+                        className="sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                          active
+                            ? "border-[#205F99]"
+                            : "border-[#CBD5E1] hover:border-[#94A3B8]"
+                        )}
+                      >
+                        {active && (
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#205F99]" />
+                        )}
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold text-[#173F5F]">
+                          {opt.title}
+                        </p>
+                        <p className="text-[11px] text-[#64748B] mt-0.5">
+                          {opt.desc}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+              <FormFieldError message={errors.family_type} />
             </div>
           </div>
         </FormSectionCard>
 
-        {/* 2. Policy & Location Details */}
+        {/* 2. Policy, Location, Plan 9 Features & Riders */}
         <BajajQuickPolicyDetailsSection
           values={values}
+          selectedSubProductName={selectedSubProductName}
           productOptions={productOptions}
           subProductOptions={subProductOptions}
           sumInsuredOptions={sumInsuredOptions}
           loadingProducts={productsQuery.isLoading}
           loadingSubProducts={subProductsQuery.isLoading}
           loadingSumInsured={sumInsuredQuery.isLoading}
-          loadingPincode={pincodeQuery.isFetching}
+          loadingPincode={isLoadingPincode}
+          postOffices={postOffices}
+          selectedPostOfficeIdx={selectedPostOfficeIdx}
+          onSelectPostOffice={setSelectedPostOfficeIdx}
+          riders={ridersQuery.data ?? []}
+          loadingRiders={ridersQuery.isLoading}
+          selectedRiders={values.selected_riders}
+          riderAmounts={values.rider_amounts}
           errors={errors}
           onProductChange={handleProductChange}
           onSubProductChange={handleSubProductChange}
-          onPincodeChange={(pin) => {
-            setValues((prev) => ({ ...prev, pincode: pin }));
-            clearError("pincode");
-          }}
+          onPincodeChange={handlePincodeChange}
           onDurationChange={(dur) => {
-            setValues((prev) => ({ ...prev, duration: dur }));
+            const dates = computeDefaultPolicyDates(Number(dur) || 1);
+            setValues((prev) => ({
+              ...prev,
+              duration: dur,
+              policy_start_date: dates.policy_start_date,
+              policy_end_date: dates.policy_end_date,
+            }));
             clearError("duration");
           }}
           onSumInsuredChange={(si) => {
@@ -476,43 +780,110 @@ export function BajajQuickQuotationFormClient({
             }));
             clearError("sum_insured");
           }}
+          onFieldChange={(patch) =>
+            setValues((prev) => ({ ...prev, ...patch }))
+          }
+          onToggleRider={handleToggleRider}
+          onRiderAmountChange={(flagKey, amount) =>
+            setValues((prev) => ({
+              ...prev,
+              rider_amounts: {
+                ...(prev.rider_amounts || {}),
+                [flagKey]: amount,
+              },
+            }))
+          }
         />
 
-        {/* 3 & 4. Members & Riders */}
+        {/* 3. Members Details */}
         <BajajQuickMemberSection
           familyType={values.family_type}
+          includeNames={Boolean(values.include_names)}
+          onToggleIncludeNames={(checked) =>
+            setValues((prev) => ({ ...prev, include_names: checked }))
+          }
           members={values.members}
           sumInsuredOptions={sumInsuredOptions}
           loadingSumInsured={sumInsuredQuery.isLoading}
-          riders={ridersQuery.data ?? []}
-          loadingRiders={ridersQuery.isLoading}
-          selectedRiders={values.selected_riders}
           errors={errors}
-          onAddMember={() =>
+          onAddMember={() => {
+            if (values.members.length >= BAJAJ_MAX_MEMBERS) {
+              toast.error(`Maximum ${BAJAJ_MAX_MEMBERS} members are allowed.`);
+              return;
+            }
             setValues((prev) => ({
               ...prev,
               members: [
                 ...prev.members,
-                createEmptyBajajMember(prev.members.length, prev.sum_insured),
+                createEmptyBajajMember(
+                  prev.members.length,
+                  prev.sum_insured,
+                  prev.members
+                ),
               ],
-            }))
-          }
-          onRemoveMember={(idx) =>
+            }));
+            clearError("members");
+          }}
+          onRemoveMember={(idx) => {
             setValues((prev) =>
               prev.members.length <= 1
                 ? prev
                 : { ...prev, members: prev.members.filter((_, i) => i !== idx) }
-            )
-          }
+            );
+            clearError("members");
+          }}
           onMemberChange={(idx, patch: Partial<BajajQuickMemberForm>) => {
+            const ridersData = ridersQuery.data ?? [];
+            let instaAutoCleared = false;
+
             setValues((prev) => {
               const next = [...prev.members];
               next[idx] = { ...next[idx], ...patch };
+
+              const anyOver55 = next.some(
+                (m) => Number(m.age) > BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE
+              );
+
+              if (anyOver55) {
+                const instaRider = ridersData.find(
+                  (r) => r.flagKey === "instaShield"
+                );
+                if (
+                  instaRider &&
+                  prev.selected_riders.includes(instaRider.uuid)
+                ) {
+                  instaAutoCleared = true;
+                  const nextSelected = prev.selected_riders.filter(
+                    (id) => id !== instaRider.uuid
+                  );
+                  const synced = syncBajajAddonFlags(
+                    nextSelected,
+                    ridersData,
+                    prev.rider_flags
+                  );
+                  return {
+                    ...prev,
+                    members: next,
+                    selected_riders: nextSelected,
+                    rider_flags: synced.rider_flags,
+                    addon23: synced.addon23,
+                    addon24: synced.addon24,
+                    addon25: synced.addon25,
+                  };
+                }
+              }
+
               return { ...prev, members: next };
             });
+
+            if (instaAutoCleared) {
+              toast.info(
+                `Insta Shield rider unchecked because member age exceeds ${BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE} years.`
+              );
+            }
+            clearError("members");
             Object.keys(patch).forEach((k) => clearError(`members.${idx}.${k}`));
           }}
-          onToggleRider={handleToggleRider}
         />
 
         {/* Footer Submit Row */}
@@ -520,7 +891,7 @@ export function BajajQuickQuotationFormClient({
           <Button
             type="button"
             variant="secondary"
-            onClick={() => router.push(paths.companySelect)}
+            onClick={handleNavigateBack}
           >
             Cancel
           </Button>

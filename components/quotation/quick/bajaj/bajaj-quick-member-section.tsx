@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { Input } from "@/components/ui/input";
+import { DobInput } from "@/components/ui/dob-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
@@ -11,238 +13,305 @@ import {
   FormSectionCard,
 } from "@/components/ui/form-primitives";
 import {
-  BAJAJ_RELATION_OPTIONS,
-  dobFromAge,
+  ageFromDob,
+  ageInDaysFromDob,
+  BAJAJ_CHILD_MAX_AGE,
+  BAJAJ_CHILD_MIN_DAYS,
+  BAJAJ_MAX_MEMBERS,
+  getAllowedRelationOptionsForMember,
+  inferBajajGender,
+  isBajajChildRelation,
+  parseStrictDob,
 } from "@/components/quotation/quick/bajaj/bajaj-quick-validation";
 import { cn } from "@/lib/utils";
 import type {
   BajajFamilyType,
   BajajQuickMemberForm,
-  BajajRiderOption,
 } from "@/types/quick-quotation";
-import { Plus, ShieldCheck, Trash2, User, Users } from "lucide-react";
+import { Plus, Trash2, User, Users } from "lucide-react";
+import { toast } from "sonner";
 
 interface BajajQuickMemberSectionProps {
   familyType: BajajFamilyType;
+  includeNames?: boolean;
+  onToggleIncludeNames?: (checked: boolean) => void;
   members: BajajQuickMemberForm[];
   sumInsuredOptions: AppSelectOption[];
   loadingSumInsured?: boolean;
-  riders: BajajRiderOption[];
-  loadingRiders?: boolean;
-  selectedRiders: string[];
   errors: Record<string, string>;
   onAddMember: () => void;
   onRemoveMember: (index: number) => void;
   onMemberChange: (index: number, patch: Partial<BajajQuickMemberForm>) => void;
-  onToggleRider: (rider: BajajRiderOption) => void;
+}
+
+function warnIfInvalidChildDob(relation: string, dob: string) {
+  if (dob.trim().length !== 10 || !isBajajChildRelation(relation)) {
+    return;
+  }
+  const strictDate = parseStrictDob(dob);
+  const days = ageInDaysFromDob(dob);
+  const yrs = Number(ageFromDob(dob));
+  if (
+    !strictDate ||
+    days === null ||
+    days < BAJAJ_CHILD_MIN_DAYS ||
+    yrs > BAJAJ_CHILD_MAX_AGE
+  ) {
+    toast.warning(
+      `Son/Daughter age must be between 3 months (91 days) and ${BAJAJ_CHILD_MAX_AGE} years.`
+    );
+  }
+}
+
+interface BajajMemberCardItemProps {
+  member: BajajQuickMemberForm;
+  members: BajajQuickMemberForm[];
+  index: number;
+  totalMembers: number;
+  familyType: BajajFamilyType;
+  includeNames: boolean;
+  sumInsuredOptions: AppSelectOption[];
+  loadingSumInsured: boolean;
+  errors: Record<string, string>;
+  onMemberChange: (index: number, patch: Partial<BajajQuickMemberForm>) => void;
+  onRemoveMember: (index: number) => void;
+}
+
+function BajajMemberCardItem({
+  member,
+  members,
+  index,
+  totalMembers,
+  familyType,
+  includeNames,
+  sumInsuredOptions,
+  loadingSumInsured,
+  errors,
+  onMemberChange,
+  onRemoveMember,
+}: BajajMemberCardItemProps) {
+  const isPresent = useIsPresent();
+  const errPrefix = `members.${index}`;
+
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-xl border border-[#E2E8F0] border-l-4 border-l-[#205F99] bg-white shadow-2xs",
+        !isPresent && "pointer-events-none select-none"
+      )}
+    >
+      {/* Card Header */}
+      <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#EAF3FA]/80 px-4 py-2.5">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#205F99] text-xs font-bold text-white">
+            <User className="h-3.5 w-3.5" />
+          </span>
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wide text-[#173F5F]">
+              {includeNames && member.name.trim()
+                ? member.name
+                : `Member #${index + 1}`}
+            </span>
+            <span className="ml-2 rounded-full border border-[#BFDBFE] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#205F99]">
+              {member.relation || "SELF"}
+            </span>
+          </div>
+        </div>
+
+        {totalMembers > 1 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!isPresent}
+            onClick={() => {
+              if (!isPresent) return;
+              onRemoveMember(index);
+            }}
+            className="h-7 gap-1 px-2 text-xs text-[#C83E4D] hover:bg-rose-100 hover:text-[#A32937]"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Remove
+          </Button>
+        )}
+      </div>
+
+      {/* Member Fields (Compact Fixed Width Matching GC Card Standard) */}
+      <div className="p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-start gap-4">
+          {includeNames && (
+            <div className="w-full sm:w-[270px]">
+              <FormFieldLabel required>Member Name</FormFieldLabel>
+              <Input
+                type="text"
+                value={member.name}
+                placeholder={`Enter member ${index + 1} name`}
+                onChange={(e) =>
+                  onMemberChange(index, { name: e.target.value })
+                }
+                className={cn(
+                  "h-11 w-full rounded-lg border-[#CBD5E1] uppercase",
+                  errors[`${errPrefix}.name`] && "border-[#C83E4D]"
+                )}
+              />
+              <FormFieldError message={errors[`${errPrefix}.name`]} />
+            </div>
+          )}
+
+          <div className="w-full sm:w-[270px]">
+            <FormFieldLabel required>Relation</FormFieldLabel>
+            <AppSelect
+              options={getAllowedRelationOptionsForMember(index, members)}
+              value={member.relation}
+              onChange={(val) => {
+                warnIfInvalidChildDob(val, member.dob);
+                onMemberChange(index, {
+                  relation: val,
+                  gender: inferBajajGender(val),
+                });
+              }}
+              placeholder="Select relation"
+              searchable={false}
+              error={Boolean(errors[`${errPrefix}.relation`])}
+            />
+            <FormFieldError message={errors[`${errPrefix}.relation`]} />
+          </div>
+
+          <div className="w-full sm:w-[270px]">
+            <FormFieldLabel required>Date of Birth (DD-MM-YYYY)</FormFieldLabel>
+            <DobInput
+              value={member.dob}
+              onChange={(nextDob) => {
+                const derivedAge = ageFromDob(nextDob);
+                warnIfInvalidChildDob(member.relation, nextDob);
+                onMemberChange(index, {
+                  dob: nextDob,
+                  age: derivedAge || "",
+                });
+              }}
+              placeholder="DD-MM-YYYY"
+              error={Boolean(errors[`${errPrefix}.dob`])}
+            />
+            <FormFieldError message={errors[`${errPrefix}.dob`]} />
+          </div>
+
+          {familyType === "INDIVIDUAL" && (
+            <div className="w-full sm:w-[270px]">
+              <FormFieldLabel required>Member Sum Insured</FormFieldLabel>
+              <AppSelect
+                options={sumInsuredOptions}
+                value={member.sum_insured}
+                onChange={(val) =>
+                  onMemberChange(index, { sum_insured: val })
+                }
+                placeholder="Select cover"
+                isLoading={loadingSumInsured}
+                error={Boolean(errors[`${errPrefix}.sum_insured`])}
+              />
+              <FormFieldError message={errors[`${errPrefix}.sum_insured`]} />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function BajajQuickMemberSection({
   familyType,
+  includeNames: controlledIncludeNames,
+  onToggleIncludeNames,
   members,
   sumInsuredOptions,
   loadingSumInsured = false,
-  riders,
-  loadingRiders = false,
-  selectedRiders,
   errors,
   onAddMember,
   onRemoveMember,
   onMemberChange,
-  onToggleRider,
 }: BajajQuickMemberSectionProps) {
+  const [localIncludeNames, setLocalIncludeNames] = useState(false);
+  const includeNames = controlledIncludeNames ?? localIncludeNames;
+  const setIncludeNames = (checked: boolean) => {
+    setLocalIncludeNames(checked);
+    onToggleIncludeNames?.(checked);
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Members Card */}
-      <FormSectionCard
-        title="3. Insured Members Details"
-        description="Configure member age/DOB, gender, and relation."
-        icon={Users}
-      >
-        <div className="mb-4 flex justify-end">
-          <Button
-            type="button"
-            size="sm"
-            onClick={onAddMember}
-            className="gap-1.5 bg-[#205F99] hover:bg-[#174875] text-white"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Member
-          </Button>
-        </div>
-        <div className="space-y-4">
+    <FormSectionCard
+      title="3. Members Details"
+      description="Configure insured member relations, ages, and dates of birth."
+      icon={Users}
+    >
+      {/* GC-Style Toolbar Header */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-[#173F5F] cursor-pointer select-none">
+          <Checkbox
+            checked={includeNames}
+            onCheckedChange={(checked) => setIncludeNames(Boolean(checked))}
+          />
+          Include Member Names
+        </label>
+        <Button
+          type="button"
+          size="sm"
+          disabled={members.length >= BAJAJ_MAX_MEMBERS}
+          onClick={onAddMember}
+          className="gap-1.5 bg-[#205F99] hover:bg-[#174875] text-white"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Add Member ({members.length}/{BAJAJ_MAX_MEMBERS})
+        </Button>
+      </div>
+
+      {/* Member Cards with Smooth Minimize Exit & Layout Repositioning */}
+      <div className="relative space-y-4">
+        <AnimatePresence mode="popLayout" initial={false}>
           {members
             .map((member, idx) => ({ member, idx }))
             .reverse()
-            .map(({ member, idx }) => {
-              const errPrefix = `members.${idx}`;
-            return (
-              <div
+            .map(({ member, idx }) => (
+              <motion.div
                 key={member.id}
-                className="overflow-hidden rounded-xl border border-[#E2E8F0] border-l-4 border-l-[#205F99] bg-white shadow-2xs"
+                layout
+                initial={{ opacity: 0, y: -12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{
+                  opacity: 0,
+                  scale: 0.9,
+                  y: 18,
+                  transition: {
+                    duration: 0.36,
+                    ease: [0.4, 0, 0.2, 1],
+                  },
+                }}
+                transition={{
+                  duration: 0.32,
+                  ease: [0.22, 1, 0.36, 1],
+                  layout: {
+                    duration: 0.36,
+                    ease: [0.22, 1, 0.36, 1],
+                  },
+                }}
+                style={{ transformOrigin: "center top" }}
               >
-                <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#EAF3FA]/80 px-4 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#205F99] text-white">
-                      <User className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="text-xs font-bold uppercase tracking-wide text-[#173F5F]">
-                      Member #{idx + 1}
-                    </span>
-                    <span className="rounded-full border border-[#BFDBFE] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#205F99]">
-                      {member.relation || "SELF"}
-                    </span>
-                  </div>
-
-                  {members.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onRemoveMember(idx)}
-                      className="h-7 gap-1 px-2 text-xs text-[#C83E4D] hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Remove
-                    </Button>
-                  )}
-                </div>
-
-                <div className="p-4 sm:p-5 space-y-3">
-
-
-                  <div className="flex flex-wrap items-start gap-4">
-                    <div className="w-full sm:w-[270px]">
-                      <FormFieldLabel required>Relation</FormFieldLabel>
-                      <AppSelect
-                        options={BAJAJ_RELATION_OPTIONS}
-                        value={member.relation}
-                        onChange={(val) =>
-                          onMemberChange(idx, {
-                            relation: val,
-                            gender:
-                              val === "SPOU" || val === "DAUG" || val === "MOTH"
-                                ? "F"
-                                : "M",
-                          })
-                        }
-                        placeholder="Relation"
-                        searchable={false}
-                        error={Boolean(errors[`${errPrefix}.relation`])}
-                      />
-                      <FormFieldError message={errors[`${errPrefix}.relation`]} />
-                    </div>
-
-                    <div className="w-full sm:w-[270px]">
-                      <FormFieldLabel required>Age (Years)</FormFieldLabel>
-                      <Input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={3}
-                        value={member.age}
-                        onChange={(e) => {
-                          const ageVal = e.target.value.replace(/\D/g, "").slice(0, 3);
-                          onMemberChange(idx, {
-                            age: ageVal,
-                            dob: dobFromAge(ageVal),
-                          });
-                        }}
-                        placeholder="Enter age"
-                        className="h-11 rounded-lg border-[#CBD5E1]"
-                      />
-                      <FormFieldError message={errors[`${errPrefix}.age`]} />
-                    </div>
-
-                    <div className="w-full sm:w-[270px]">
-                      <FormFieldLabel>Date of Birth (DD/MM/YYYY)</FormFieldLabel>
-                      <Input
-                        type="text"
-                        value={member.dob}
-                        onChange={(e) =>
-                          onMemberChange(idx, { dob: e.target.value })
-                        }
-                        placeholder="DD/MM/YYYY"
-                        className="h-11 rounded-lg border-[#CBD5E1]"
-                      />
-                    </div>
-
-                    {familyType === "INDIVIDUAL" && (
-                      <div className="w-full sm:w-[270px]">
-                        <FormFieldLabel required>Member Sum Insured</FormFieldLabel>
-                        <AppSelect
-                          options={sumInsuredOptions}
-                          value={member.sum_insured}
-                          onChange={(val) =>
-                            onMemberChange(idx, { sum_insured: val })
-                          }
-                          placeholder="Select cover"
-                          isLoading={loadingSumInsured}
-                          error={Boolean(errors[`${errPrefix}.sum_insured`])}
-                        />
-                        <FormFieldError
-                          message={errors[`${errPrefix}.sum_insured`]}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <FormFieldError message={errors.members} />
-      </FormSectionCard>
-
-      {/* Riders / Add-Ons Card */}
-      <FormSectionCard
-        title="4. Bajaj Riders & Optional Add-Ons"
-        description="Optional riders fetched dynamically for the chosen Bajaj sub-product."
-        icon={ShieldCheck}
-      >
-        {loadingRiders ? (
-          <p className="text-xs text-[#64748B]">Loading available riders...</p>
-        ) : riders.length === 0 ? (
-          <p className="text-xs text-[#64748B]">
-            Select a Sub Product above to view available riders and add-ons.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {riders.map((rider) => {
-              const checked = selectedRiders.includes(rider.uuid);
-              return (
-                <label
-                  key={rider.uuid}
-                  className={cn(
-                    "flex items-start gap-3 rounded-xl border p-3.5 cursor-pointer transition-colors",
-                    checked
-                      ? "border-[#205F99] bg-[#EAF3FA]"
-                      : "border-[#E2E8F0] bg-white hover:border-[#CBD5E1]"
-                  )}
-                >
-                  <Checkbox
-                    checked={checked}
-                    onCheckedChange={() => onToggleRider(rider)}
-                    className="mt-0.5"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#205F99]" />
-                      <span className="text-xs font-bold text-[#173F5F]">
-                        {rider.name}
-                      </span>
-                    </div>
-                    {rider.description && (
-                      <p className="mt-0.5 text-[11px] text-[#64748B] line-clamp-2">
-                        {rider.description}
-                      </p>
-                    )}
-                  </div>
-                </label>
-              );
-            })}
-          </div>
-        )}
-      </FormSectionCard>
-    </div>
+                <BajajMemberCardItem
+                  member={member}
+                  members={members}
+                  index={idx}
+                  totalMembers={members.length}
+                  familyType={familyType}
+                  includeNames={includeNames}
+                  sumInsuredOptions={sumInsuredOptions}
+                  loadingSumInsured={loadingSumInsured}
+                  errors={errors}
+                  onMemberChange={onMemberChange}
+                  onRemoveMember={onRemoveMember}
+                />
+              </motion.div>
+            ))}
+        </AnimatePresence>
+      </div>
+      <FormFieldError message={errors.members} />
+    </FormSectionCard>
   );
 }

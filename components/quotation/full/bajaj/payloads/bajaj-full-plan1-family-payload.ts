@@ -1,0 +1,19 @@
+import type { BajajFullFormValues } from "@/types/full-quotation";
+import {
+  buildBajajFullVariantPayload,
+  type BajajFullPayloadOptions,
+} from "./bajaj-full-payload.utils";
+
+/**
+ * Full Quotation Payload Builder: Plan 1 + Family Floater (`FAMILY`, product code `8457`).
+ */
+export function planOneFamilyPayload(
+  values: BajajFullFormValues,
+  options?: BajajFullPayloadOptions
+): Record<string, any> {
+  return buildBajajFullVariantPayload(
+    values,
+    { planVariant: "PLAN_1", familyType: "FAMILY" },
+    options
+  );
+}

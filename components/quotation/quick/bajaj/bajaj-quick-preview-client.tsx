@@ -4,12 +4,17 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { AppSelect } from "@/components/ui/app-select";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AgentDetailsPopup } from "@/components/quotation/quick/agent-details-popup";
 import {
   BAJAJ_DURATION_OPTIONS,
+  buildBajajEditFormData,
   buildQuickQuotationPayload,
+  computeDefaultPolicyDates,
+  extractBajajPremiums,
+  normalizeBajajZone,
 } from "@/components/quotation/quick/bajaj/bajaj-quick-validation";
 import { generateAndDownloadBajajQuotationPdf } from "@/components/quotation/quick/bajaj/bajaj-quick-pdf";
 import { useQuickQuotePaths } from "@/components/quotation/quick/quick-quote-paths";
@@ -30,6 +35,7 @@ import type {
 } from "@/types/quick-quotation";
 import {
   ArrowLeft,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -37,6 +43,7 @@ import {
   Edit3,
   Hash,
   IndianRupee,
+  MapPin,
   ReceiptText,
   Shield,
   ShieldCheck,
@@ -54,10 +61,22 @@ function relationDisplayName(rel: string): string {
   const map: Record<string, string> = {
     SELF: "Self",
     SPOU: "Spouse",
+    SPOUSE: "Spouse",
     SON: "Son",
     DAUG: "Daughter",
+    DAUGHTER: "Daughter",
     FATH: "Father",
+    FATHER: "Father",
     MOTH: "Mother",
+    MOTHER: "Mother",
+    BROTHER: "Brother",
+    SISTER: "Sister",
+    FATHER_IN_LAW: "Father-in-Law",
+    MOTHER_IN_LAW: "Mother-in-Law",
+    "GRAND-SON": "Grandson",
+    "GRAND-DAUGHTER": "Granddaughter",
+    UNCLE: "Uncle",
+    AUNT: "Aunt",
   };
   const upper = (rel || "").toUpperCase();
   return map[upper] || upper || "Member";
@@ -77,6 +96,7 @@ export function BajajQuickQuotationPreviewClient({
     useState<BajajPreviewSessionState | null>(null);
   const [mounted, setMounted] = useState(false);
   const [membersExpanded, setMembersExpanded] = useState(true);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [agentPopupOpen, setAgentPopupOpen] = useState(false);
   const [reloadingSi, setReloadingSi] = useState(false);
   const [agentDetails, setAgentDetails] = useState<QuickQuoteAgentDetails>({
@@ -133,15 +153,26 @@ export function BajajQuickQuotationPreviewClient({
         const fetchedSi = await getQuotationSumInsured(nextSubProductUuid);
         if (fetchedSi.length > 0) {
           updatedSiOptions = fetchedSi;
-          const exists = fetchedSi.some(
-            (si) => si.value === updatedForm.sum_insured
-          );
-          if (!exists) {
-            updatedForm.sum_insured = fetchedSi[0].value;
-            updatedForm.members = updatedForm.members.map((m) => ({
-              ...m,
-              sum_insured: fetchedSi[0].value,
-            }));
+          if (updatedForm.family_type === "INDIVIDUAL") {
+            updatedForm.members = updatedForm.members.map((m) => {
+              const memberExists = fetchedSi.some(
+                (si) => si.value === m.sum_insured
+              );
+              return memberExists
+                ? m
+                : { ...m, sum_insured: fetchedSi[0].value };
+            });
+          } else {
+            const exists = fetchedSi.some(
+              (si) => si.value === updatedForm.sum_insured
+            );
+            if (!exists) {
+              updatedForm.sum_insured = fetchedSi[0].value;
+              updatedForm.members = updatedForm.members.map((m) => ({
+                ...m,
+                sum_insured: fetchedSi[0].value,
+              }));
+            }
           }
         }
       } catch {
@@ -151,9 +182,19 @@ export function BajajQuickQuotationPreviewClient({
       }
     }
 
+    const targetSubProduct =
+      sessionState.subProducts.find(
+        (s) => s.uuid === (nextSubProductUuid || updatedForm.sub_product_uuid)
+      ) || null;
+
     const updatedPayload = buildQuickQuotationPayload(
       updatedForm,
-      sessionState.originalPayload
+      sessionState.originalPayload,
+      {
+        subProductName: nextSubProductName,
+        productCode: sessionState.productCode,
+        subProductRaw: targetSubProduct?.raw,
+      }
     );
 
     try {
@@ -190,8 +231,9 @@ export function BajajQuickQuotationPreviewClient({
 
   const handleEditQuote = () => {
     if (!sessionState) return;
+    const editFormData = buildBajajEditFormData(sessionState);
     saveBajajFormDraft({
-      formData: sessionState.formData,
+      formData: editFormData,
       originalPayload: sessionState.originalPayload,
     });
     router.push(`${paths.bajajForm}?edit=1`);
@@ -225,11 +267,12 @@ export function BajajQuickQuotationPreviewClient({
   }
 
   const pq = sessionState.parsedQuote;
+  const premiums = extractBajajPremiums(pq);
   const sumInsuredOptions = sessionState.sumInsuredOptions;
-  const subProducts = sessionState.subProducts;
+  const isIndividual = sessionState.formData.family_type === "INDIVIDUAL";
 
   return (
-    <div className="flex flex-col w-full">
+    <div className="flex flex-col w-full pb-24 xl:pb-0">
       <BrandLoaderOverlay
         open={reQuoteMutation.isPending || reloadingSi}
         text="Recalculating Bajaj Quote..."
@@ -402,40 +445,6 @@ export function BajajQuickQuotationPreviewClient({
                 </div>
               )}
 
-            {subProducts.length > 1 && (
-              <div className="space-y-3">
-                <h3 className="text-sm font-bold text-[#173F5F]">
-                  Select Plan Variant
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {subProducts.map((sp) => {
-                    const active =
-                      sp.uuid === sessionState.formData.sub_product_uuid;
-                    return (
-                      <button
-                        key={sp.uuid}
-                        type="button"
-                        onClick={() =>
-                          void handleRecalculate(
-                            { sub_product_uuid: sp.uuid },
-                            sp.uuid
-                          )
-                        }
-                        className={cn(
-                          "rounded-xl border px-4 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
-                          active
-                            ? "border-[#0277BD] bg-[#0277BD] text-white shadow-2xs"
-                            : "border-[#CBD5E1] bg-white text-[#173F5F] hover:border-[#0277BD] hover:bg-[#EAF3FA]"
-                        )}
-                      >
-                        {sp.sub_product_name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             <div className="space-y-3">
               <h3 className="text-sm font-bold text-[#173F5F]">
                 Policy Term (Years)
@@ -447,12 +456,17 @@ export function BajajQuickQuotationPreviewClient({
                     <button
                       key={opt.value}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        const dates = computeDefaultPolicyDates(
+                          Number(opt.value) || 1
+                        );
                         void handleRecalculate({
                           duration:
                             opt.value as BajajQuickFormValues["duration"],
-                        })
-                      }
+                          policy_start_date: dates.policy_start_date,
+                          policy_end_date: dates.policy_end_date,
+                        });
+                      }}
                       className={cn(
                         "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
                         active
@@ -464,6 +478,80 @@ export function BajajQuickQuotationPreviewClient({
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Policy Details & Location Summary */}
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/80 p-4 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#173F5F]">
+                Policy Coverage &amp; Location Summary
+              </h4>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                    Business Type
+                  </span>
+                  <span className="font-bold text-[#173F5F]">
+                    {sessionState.formData.business_type}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                    Location / Zone
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-bold text-[#173F5F]">
+                    <MapPin className="h-3 w-3 text-[#0277BD]" />
+                    {[
+                      sessionState.formData.pincode,
+                      normalizeBajajZone(sessionState.formData.zone),
+                    ]
+                      .filter(Boolean)
+                      .join(" • ")}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                    Policy Period
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-bold text-[#173F5F]">
+                    <CalendarClock className="h-3 w-3 text-[#0277BD]" />
+                    {sessionState.formData.policy_start_date &&
+                    sessionState.formData.policy_end_date
+                      ? `${sessionState.formData.policy_start_date} – ${sessionState.formData.policy_end_date}`
+                      : `${sessionState.formData.duration} Year(s)`}
+                  </span>
+                </div>
+                {sessionState.formData.ped_waiting_period && (
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                      PED Waiting
+                    </span>
+                    <span className="font-bold text-[#173F5F]">
+                      {sessionState.formData.ped_waiting_period} Months
+                    </span>
+                  </div>
+                )}
+                {sessionState.formData.voluntary_co_pay && (
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                      Voluntary Co-Pay
+                    </span>
+                    <span className="font-bold text-[#173F5F]">
+                      {sessionState.formData.voluntary_co_pay}
+                    </span>
+                  </div>
+                )}
+                {sessionState.formData.deductible &&
+                  Number(sessionState.formData.deductible) > 0 && (
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                        Deductible
+                      </span>
+                      <span className="font-bold text-[#173F5F]">
+                        {inr(sessionState.formData.deductible)}
+                      </span>
+                    </div>
+                  )}
               </div>
             </div>
           </div>
@@ -504,44 +592,83 @@ export function BajajQuickQuotationPreviewClient({
                       sessionState.formData.family_type === "FAMILY"
                         ? sessionState.formData.sum_insured
                         : m.sum_insured;
+                    const currentMemberSi =
+                      sumInsuredOptions.find(
+                        (opt) =>
+                          opt.value === memberSi ||
+                          opt.value.replace(/[₹,\s]/g, "") ===
+                            String(memberSi || "").replace(/[₹,\s]/g, "")
+                      )?.value || memberSi;
 
                     return (
                       <div
                         key={m.id || idx}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 px-4 py-3"
+                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 px-4 py-3"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0277BD] text-xs font-bold text-white">
-                            {avatarChar}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <h4 className="text-sm font-bold text-[#173F5F] truncate">
-                                {displayRel}
-                              </h4>
-                              {idx === 0 && (
-                                <span className="rounded-md bg-[#0277BD] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
-                                  HEAD
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0277BD] text-xs font-bold text-white">
+                              {avatarChar}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <h4 className="text-sm font-bold text-[#173F5F] truncate">
+                                  {displayRel}
+                                </h4>
+                                {idx === 0 && (
+                                  <span className="rounded-md bg-[#0277BD] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                                    HEAD
+                                  </span>
+                                )}
+                                <span className="rounded-md border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#475569]">
+                                  {m.relation}
                                 </span>
-                              )}
-                              <span className="rounded-md border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#475569]">
-                                {m.relation}
-                              </span>
+                              </div>
+                              <p className="mt-0.5 text-xs text-[#64748B]">
+                                {m.age} Years • {m.dob}
+                                {m.bmi ? ` • BMI ${m.bmi}` : ""}
+                              </p>
                             </div>
-                            <p className="mt-0.5 text-xs text-[#64748B]">
-                              {m.age} Years • {m.dob}
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                              {sessionState.subProductName}
+                            </p>
+                            <p className="mt-0.5 text-sm sm:text-base font-extrabold text-[#173F5F] tabular-nums">
+                              {inr(memberSi)}
                             </p>
                           </div>
                         </div>
 
-                        <div className="text-right shrink-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                            {sessionState.subProductName}
-                          </p>
-                          <p className="mt-0.5 text-sm sm:text-base font-extrabold text-[#173F5F] tabular-nums">
-                            {inr(memberSi)}
-                          </p>
-                        </div>
+                        {isIndividual && sumInsuredOptions.length > 0 && (
+                          <div className="mt-3 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between gap-3">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] shrink-0">
+                              Sum Insured
+                            </span>
+                            <div className="w-44 sm:w-48">
+                              <AppSelect
+                                options={sumInsuredOptions}
+                                value={currentMemberSi}
+                                size="sm"
+                                searchable={false}
+                                placeholder="Select Sum Insured"
+                                onChange={(val) => {
+                                  const nextMembers =
+                                    sessionState.formData.members.map(
+                                      (mem, i) =>
+                                        i === idx
+                                          ? { ...mem, sum_insured: val }
+                                          : mem
+                                    );
+                                  void handleRecalculate({
+                                    members: nextMembers,
+                                  });
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -587,22 +714,24 @@ export function BajajQuickQuotationPreviewClient({
                 <div className="flex items-center justify-between">
                   <span className="text-[#475569]">Base Premium</span>
                   <span className="font-bold text-[#173F5F] tabular-nums">
-                    {inr(pq.basePremium)}
+                    {inr(premiums.basePremium)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <span className="text-[#475569]">Loading Amount</span>
                   <span className="font-bold text-[#173F5F] tabular-nums">
-                    {pq.loadingAmount > 0 ? `+ ${inr(pq.loadingAmount)}` : "₹0"}
+                    {premiums.loadingAmount > 0
+                      ? `+ ${inr(premiums.loadingAmount)}`
+                      : "₹0"}
                   </span>
                 </div>
 
-                {pq.discountAmount > 0 && (
+                {premiums.discountAmount > 0 && (
                   <div className="flex items-center justify-between text-[#16845B]">
                     <span>Discount Amount</span>
                     <span className="font-bold tabular-nums">
-                      - {inr(pq.discountAmount)}
+                      - {inr(premiums.discountAmount)}
                     </span>
                   </div>
                 )}
@@ -610,14 +739,14 @@ export function BajajQuickQuotationPreviewClient({
                 <div className="flex items-center justify-between">
                   <span className="text-[#475569]">Net Premium</span>
                   <span className="font-bold text-[#173F5F] tabular-nums">
-                    {inr(pq.netPremium)}
+                    {inr(premiums.netPremium)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <span className="text-[#94A3B8]">Tax Amount</span>
                   <span className="font-semibold text-[#94A3B8] tabular-nums">
-                    {inr(pq.taxAmount)}
+                    {inr(premiums.taxAmount)}
                   </span>
                 </div>
               </div>
@@ -632,11 +761,68 @@ export function BajajQuickQuotationPreviewClient({
                   </p>
                 </div>
                 <span className="text-2xl sm:text-[26px] font-extrabold text-[#0277BD] tabular-nums">
-                  {inr(pq.finalPremium)}
+                  {inr(premiums.finalPremium)}
                 </span>
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Responsive Mobile Sticky Bottom Sheet */}
+      <div className="xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[#CBD5E1] bg-white px-4 py-3 shadow-lg">
+        {mobileSheetOpen && (
+          <div className="mb-3 space-y-2 border-b border-[#E2E8F0] pb-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[#64748B]">Base Premium</span>
+              <span className="font-bold text-[#173F5F] tabular-nums">
+                {inr(premiums.basePremium)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#64748B]">Net Premium</span>
+              <span className="font-bold text-[#173F5F] tabular-nums">
+                {inr(premiums.netPremium)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#64748B]">Tax Amount</span>
+              <span className="font-semibold text-[#64748B] tabular-nums">
+                {inr(premiums.taxAmount)}
+              </span>
+            </div>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileSheetOpen((v) => !v)}
+            className="flex items-center gap-2 text-left cursor-pointer"
+          >
+            <div>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                Final Payable
+              </span>
+              <span className="text-lg font-extrabold text-[#0277BD] tabular-nums">
+                {inr(premiums.finalPremium)}
+              </span>
+            </div>
+            {mobileSheetOpen ? (
+              <ChevronDown className="h-4 w-4 text-[#64748B]" />
+            ) : (
+              <ChevronUp className="h-4 w-4 text-[#64748B]" />
+            )}
+          </button>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setAgentPopupOpen(true)}
+            className="gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white font-semibold"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download PDF
+          </Button>
         </div>
       </div>
 

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -300,10 +301,13 @@ export function GCQuickQuotationFormClient({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const validationErrors = validateGcQuickForm(values);
+    const validationErrors = validateGcQuickForm(values, sumInsuredOptions);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
-      toast.error("Please complete all highlighted required fields.");
+      toast.error(
+        Object.values(validationErrors)[0] ||
+          "Please complete all highlighted required fields."
+      );
       return;
     }
 
@@ -411,56 +415,58 @@ export function GCQuickQuotationFormClient({
           description="Select whether the policy covers an Individual or a Family Floater sharing total sum insured."
           icon={SlidersHorizontal}
         >
-          <div className="flex flex-wrap items-start gap-8 py-1">
-            {(
-              [
-                {
-                  id: "FLOATER",
-                  title: "Family Floater",
-                  desc: "Shared sum insured across all covered family members.",
-                },
-                {
-                  id: "INDIVIDUAL",
-                  title: "Individual Coverage",
-                  desc: "Separate sum insured amount chosen per member.",
-                },
-              ] as const
-            ).map((opt) => {
-              const active = values.family_type === opt.id;
-              return (
-                <label
-                  key={opt.id}
-                  className="inline-flex items-start gap-3 cursor-pointer select-none"
-                >
-                  <input
-                    type="radio"
-                    name="gc_family_type"
-                    checked={active}
-                    onChange={() => handleFamilyTypeChange(opt.id)}
-                    className="sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
-                      active
-                        ? "border-[#C83E4D]"
-                        : "border-[#CBD5E1] hover:border-[#94A3B8]"
-                    )}
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-2xs">
+              {(
+                [
+                  {
+                    id: "FLOATER",
+                    title: "Family Floater",
+                    desc: "Shared sum insured across all covered family members.",
+                  },
+                  {
+                    id: "INDIVIDUAL",
+                    title: "Individual Coverage",
+                    desc: "Separate sum insured amount chosen per member.",
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = values.family_type === opt.id;
+                return (
+                  <label
+                    key={opt.id}
+                    className="inline-flex items-start gap-3 cursor-pointer select-none"
                   >
-                    {active && (
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#C83E4D]" />
-                    )}
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold text-[#173F5F]">
-                      {opt.title}
-                    </p>
-                    <p className="text-xs text-[#64748B] mt-0.5">{opt.desc}</p>
-                  </div>
-                </label>
-              );
-            })}
+                    <input
+                      type="radio"
+                      name="gc_family_type"
+                      checked={active}
+                      onChange={() => handleFamilyTypeChange(opt.id)}
+                      className="sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                        active
+                          ? "border-[#C83E4D]"
+                          : "border-[#CBD5E1] hover:border-[#94A3B8]"
+                      )}
+                    >
+                      {active && (
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#C83E4D]" />
+                      )}
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-[#173F5F]">
+                        {opt.title}
+                      </p>
+                      <p className="text-xs text-[#64748B] mt-0.5">{opt.desc}</p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
           </div>
         </FormSectionCard>
 
@@ -689,25 +695,51 @@ export function GCQuickQuotationFormClient({
               Add Member
             </Button>
           </div>
-          <div className="space-y-4">
-            {values.members
-              .map((member, idx) => ({ member, idx }))
-              .reverse()
-              .map(({ member, idx }) => (
-                <GCQuickMemberCard
-                  key={member.id}
-                  member={member}
-                  index={idx}
-                  totalMembers={values.members.length}
-                  familyType={values.family_type}
-                  includeNames={values.include_names}
-                  sumInsuredOptions={sumInsuredOptions}
-                  isLoadingSumInsured={sumInsuredQuery.isLoading}
-                  errors={errors}
-                  onChange={handleMemberChange}
-                  onRemove={handleRemoveMember}
-                />
-              ))}
+          <div className="relative space-y-4">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {values.members
+                .map((member, idx) => ({ member, idx }))
+                .reverse()
+                .map(({ member, idx }) => (
+                  <motion.div
+                    key={member.id}
+                    layout
+                    initial={{ opacity: 0, y: -12, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{
+                      opacity: 0,
+                      scale: 0.9,
+                      y: 18,
+                      transition: {
+                        duration: 0.36,
+                        ease: [0.4, 0, 0.2, 1],
+                      },
+                    }}
+                    transition={{
+                      duration: 0.32,
+                      ease: [0.22, 1, 0.36, 1],
+                      layout: {
+                        duration: 0.36,
+                        ease: [0.22, 1, 0.36, 1],
+                      },
+                    }}
+                    style={{ transformOrigin: "center top" }}
+                  >
+                    <GCQuickMemberCard
+                      member={member}
+                      index={idx}
+                      totalMembers={values.members.length}
+                      familyType={values.family_type}
+                      includeNames={values.include_names}
+                      sumInsuredOptions={sumInsuredOptions}
+                      isLoadingSumInsured={sumInsuredQuery.isLoading}
+                      errors={errors}
+                      onChange={handleMemberChange}
+                      onRemove={handleRemoveMember}
+                    />
+                  </motion.div>
+                ))}
+            </AnimatePresence>
           </div>
           <FormFieldError message={errors.members} />
         </FormSectionCard>

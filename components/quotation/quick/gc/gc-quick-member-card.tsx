@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useIsPresent } from "motion/react";
 import { Input } from "@/components/ui/input";
 import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import {
   GC_RELATION_OPTIONS,
   inferGenderFromRelation,
 } from "@/components/quotation/quick/gc/gc-quick-validation";
+import { cn } from "@/lib/utils";
 import type { GCFamilyType, GCQuickMemberForm } from "@/types/quick-quotation";
 import { Trash2, User } from "lucide-react";
 
@@ -38,10 +40,16 @@ export function GCQuickMemberCard({
   onChange,
   onRemove,
 }: GCQuickMemberCardProps) {
+  const isPresent = useIsPresent();
   const errPrefix = `members.${index}`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#E2E8F0] border-l-4 border-l-[#C83E4D] bg-white shadow-2xs">
+    <div
+      className={cn(
+        "overflow-hidden rounded-xl border border-[#E2E8F0] border-l-4 border-l-[#C83E4D] bg-white shadow-2xs",
+        !isPresent && "pointer-events-none select-none"
+      )}
+    >
       {/* Card Header */}
       <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#FDF2F4]/80 px-4 py-2.5">
         <div className="flex items-center gap-2.5">
@@ -65,7 +73,11 @@ export function GCQuickMemberCard({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => onRemove(index)}
+            disabled={!isPresent}
+            onClick={() => {
+              if (!isPresent) return;
+              onRemove(index);
+            }}
             className="h-7 gap-1 px-2 text-xs text-[#C83E4D] hover:bg-rose-100 hover:text-[#A32937]"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -76,8 +88,6 @@ export function GCQuickMemberCard({
 
       {/* Member Fields (Compact Fixed Width Matching Form Standard) */}
       <div className="p-4 sm:p-5 space-y-3">
-
-
         <div className="flex flex-wrap items-start gap-4">
           {includeNames && (
             <div className="w-full sm:w-[270px]">
@@ -87,7 +97,10 @@ export function GCQuickMemberCard({
                 value={member.name}
                 placeholder={`Enter member ${index + 1} name`}
                 onChange={(e) => onChange(index, { name: e.target.value })}
-                className="h-11 w-full rounded-lg border-[#CBD5E1] uppercase"
+                className={cn(
+                  "h-11 w-full rounded-lg border-[#CBD5E1] uppercase",
+                  errors[`${errPrefix}.name`] && "border-[#C83E4D]"
+                )}
               />
               <FormFieldError message={errors[`${errPrefix}.name`]} />
             </div>

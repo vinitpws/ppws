@@ -1,5 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import {
+  getSessionWithExpiry,
+  removeSessionKey,
+  setSessionWithExpiry,
+} from "@/helpers/session.helper";
 import { LEADER_ENDPOINTS } from "@/lib/api/endpoints/leader.endpoints";
 import { MASTER_ENDPOINTS } from "@/lib/api/endpoints/master.endpoints";
 import { QUOTATION_ENDPOINTS } from "@/lib/api/endpoints/quotation.endpoints";
@@ -12,6 +17,7 @@ import type {
   ParsedBajajQuickQuote,
   ParsedGCQuickMember,
   ParsedGCQuickQuote,
+  PincodeApiResponse,
   QuotationCategoryOption,
   QuotationCompanyOption,
   QuotationProductOption,
@@ -31,23 +37,19 @@ const SESSION_KEYS = {
   BAJAJ_PREVIEW: "bajaj_quick_quotation_preview_state",
 } as const;
 
+export { getSessionWithExpiry, setSessionWithExpiry };
+
 function writeStorage(key: string, value: unknown) {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Ignore quota errors
-  }
+  setSessionWithExpiry(key, value);
 }
 
 function readStorage<T>(key: string): T | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
+  return getSessionWithExpiry<T>(key);
+}
+
+export function clearBajajQuickSession(): void {
+  removeSessionKey(SESSION_KEYS.BAJAJ_FORM);
+  removeSessionKey(SESSION_KEYS.BAJAJ_PREVIEW);
 }
 
 export function saveGcFormDraft(draft: {
@@ -411,36 +413,42 @@ export async function createQuickQuotation(
   return res.data;
 }
 
-export async function getBajajPincodeDetails(pincode: string): Promise<{
-  city: string;
-  state: string;
-  zone: string;
-}> {
-  const res = await apiClient.get<any>(MASTER_ENDPOINTS.PINCODE, {
-    params: { pincode },
-  });
+export async function getBajajPincodeApi(
+  pincode: string
+): Promise<PincodeApiResponse> {
+  const cleanPin = pincode.trim();
+  const res = await apiClient.get<any>(
+    `${MASTER_ENDPOINTS.PINCODE}/${encodeURIComponent(cleanPin)}`
+  );
   if (!res.success) {
     throw new Error(res.message || "Failed to lookup pincode");
   }
-  const raw = res.data?.data || res.data || {};
-  const item = Array.isArray(raw) ? raw[0] || {} : raw;
-  return {
-    city: String(item?.city || item?.city_name || item?.district || "").trim(),
-    state: String(item?.state || item?.state_name || "").trim(),
-    zone: String(item?.zone || item?.bajaj_zone || item?.tier || "Zone 1").trim(),
-  };
+  return (res.data ?? {}) as PincodeApiResponse;
 }
 
 export function resolveBajajRiderFlagKey(name: string, code?: string): string {
   const haystack = `${name} ${code || ""}`.toLowerCase();
-  if (haystack.includes("major illness")) return "addon24";
-  if (haystack.includes("air ambulance")) return "addon25";
-  if (haystack.includes("critical")) return "addon23";
+  if (haystack.includes("major illness") || haystack.includes("addon24")) return "addon24";
+  if (haystack.includes("air ambulance") || haystack.includes("addon25")) return "addon25";
+  if (
+    haystack.includes("critical") ||
+    haystack.includes("hospital cash") ||
+    haystack.includes("addon23")
+  ) {
+    return "addon23";
+  }
   if (haystack.includes("ageshield") || haystack.includes("age shield")) return "ageShield";
+  if (haystack.includes("international cover")) return "internationalCover";
   if (haystack.includes("global")) return "globalCover";
   if (haystack.includes("consumable")) return "consumablesPlus";
   if (haystack.includes("limitless")) return "healthLimitless";
-  if (haystack.includes("step up") || haystack.includes("stepup")) return "stepUpBenefit";
+  if (
+    haystack.includes("steup") ||
+    haystack.includes("step up") ||
+    haystack.includes("stepup")
+  ) {
+    return "stepUpBenefit";
+  }
   if (haystack.includes("nri") || haystack.includes("nrinsure")) return "nRInsure";
   if (haystack.includes("instashield") || haystack.includes("insta shield")) return "instaShield";
   if (haystack.includes("smart tenure")) return "smartTenure";
@@ -451,9 +459,10 @@ export function resolveBajajRiderFlagKey(name: string, code?: string): string {
 export async function getBajajRidersDropdown(
   subProductUuid: string
 ): Promise<BajajRiderOption[]> {
-  const res = await apiClient.get<any>(QUOTATION_ENDPOINTS.QUOTATION_RIDERS, {
-    params: { sub_product_uuid: subProductUuid },
-  });
+  const cleanUuid = subProductUuid.trim();
+  const res = await apiClient.get<any>(
+    `${QUOTATION_ENDPOINTS.QUOTATION_RIDERS}/${encodeURIComponent(cleanUuid)}`
+  );
   if (!res.success) {
     throw new Error(res.message || "Failed to load riders");
   }
@@ -580,11 +589,11 @@ export function useQuotationSumInsuredQuery(subProductUuid: string) {
 
 export function useBajajPincode(pincode: string) {
   const clean = pincode.trim();
-  return useQuery({
-    queryKey: ["quick-quotation", "bajaj-pincode", clean],
+  return useQuery<PincodeApiResponse>({
+    queryKey: ["bajaj-pincode", clean],
     enabled: /^\d{6}$/.test(clean),
-    queryFn: () => getBajajPincodeDetails(clean),
-    staleTime: 10 * 60 * 1000,
+    queryFn: () => getBajajPincodeApi(clean),
+    staleTime: 60 * 60 * 1000,
     retry: 1,
   });
 }

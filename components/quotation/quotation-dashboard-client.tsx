@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useTable,
@@ -284,7 +285,7 @@ export function QuotationDashboardClient() {
             </Button>
 
             {/* NEW QUOTE Dropdown with backdrop click-outside close */}
-            <div ref={dropdownRef} className="relative">
+            <div ref={dropdownRef} className="relative z-50">
               {newQuoteOpen && (
                 <div
                   className="fixed inset-0 z-30"
@@ -306,12 +307,9 @@ export function QuotationDashboardClient() {
 
               {newQuoteOpen && (
                 <div className="absolute right-0 mt-2 z-50 w-72 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xl animate-in fade-in-0 zoom-in-95 duration-150">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewQuoteOpen(false);
-                      router.push("/admin/quotations/quick-quotations/create");
-                    }}
+                  <Link
+                    href="/admin/quotations/quick-quotations/create"
+                    onClick={() => setNewQuoteOpen(false)}
                     className="flex w-full items-start gap-3 rounded-lg p-2.5 text-left transition-colors hover:bg-[var(--section-teal)] cursor-pointer"
                   >
                     <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--section-teal)] text-[var(--teal-dark)]">
@@ -325,14 +323,11 @@ export function QuotationDashboardClient() {
                         Fast quote with essential details
                       </p>
                     </div>
-                  </button>
+                  </Link>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewQuoteOpen(false);
-                      router.push("/admin/quotations/full-quotations/create");
-                    }}
+                  <Link
+                    href="/admin/quotations/full-quotations/create"
+                    onClick={() => setNewQuoteOpen(false)}
                     className="mt-1 flex w-full items-start gap-3 rounded-lg p-2.5 text-left transition-colors hover:bg-[var(--section-teal)] cursor-pointer"
                   >
                     <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--section-blue)] text-[var(--primary)]">
@@ -346,7 +341,7 @@ export function QuotationDashboardClient() {
                         Comprehensive quote with all detail
                       </p>
                     </div>
-                  </button>
+                  </Link>
                 </div>
               )}
             </div>

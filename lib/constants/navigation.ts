@@ -108,6 +108,11 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
       {
         title: "Full Quotation",
         href: "/admin/quotations/full-quotations/create",
+        matchPrefix: true,
+        activePathPrefixes: [
+          "/admin/quotations/full-quotations",
+          "/admin/quotation/full-quotations",
+        ],
       },
     ],
   },

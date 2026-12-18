@@ -1,6 +1,15 @@
 import { z } from "zod";
 import type { AppSelectOption } from "@/components/ui/app-select";
+import {
+  getNumericSumInsured,
+  validateMemberRelationDuplicates,
+} from "@/helpers/quotation.helper";
 import type { GCQuickFormValues, GCQuickMemberForm } from "@/types/quick-quotation";
+import {
+  buildGcFloaterPayload,
+  buildGcIndividualPayload,
+  type GcPayloadBuildOptions,
+} from "./payloads";
 
 export const GC_DURATION_OPTIONS: AppSelectOption[] = [
   { label: "1 Year", value: "1" },
@@ -85,122 +94,137 @@ export function ageToDobString(ageStr: string): string {
 }
 
 export function validateGcQuickForm(
-  values: GCQuickFormValues
+  values: GCQuickFormValues,
+  sumInsuredOptions: AppSelectOption[] = []
 ): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  const baseSchema = z.object({
-    family_type: z.enum(["INDIVIDUAL", "FLOATER"]),
-    main_product: z.string().min(1, "Product category is required"),
-    product_type: z.string().min(1, "Product name is required"),
-    cover_type: z.string().min(1, "Sub product / cover type is required"),
-    pincode: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit pincode"),
-    duration: z.enum(["1", "2", "3"]),
+  const memberSchema = z.object({
+    id: z.string(),
+    name: z.string().optional().default(""),
+    age: z
+      .string()
+      .trim()
+      .min(1, "Age band is required"),
+    relation: z
+      .string()
+      .trim()
+      .refine((v) => Boolean(v) && v !== "__", "Relation is required"),
+    gender: z.enum(["M", "F"]),
+    sum_insured: z.string().optional().default(""),
   });
 
-  const parsed = baseSchema.safeParse(values);
+  const schema = z
+    .object({
+      family_type: z.enum(["INDIVIDUAL", "FLOATER"]),
+      main_product: z.string().min(1, "Product category is required"),
+      product_type: z.string().min(1, "Product name is required"),
+      cover_type: z.string().min(1, "Sub product / cover type is required"),
+      pincode: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit pincode"),
+      duration: z.enum(["1", "2", "3", "4", "5"]),
+      family_sum_insured: z.string().optional().default(""),
+      include_names: z.boolean(),
+      members: z
+        .array(memberSchema)
+        .min(1, "Add at least 1 insured member"),
+    })
+    .superRefine((data, ctx) => {
+      if (
+        data.family_type === "FLOATER" &&
+        (!data.family_sum_insured || data.family_sum_insured === "__")
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["family_sum_insured"],
+          message: "Total coverage amount is required",
+        });
+      }
+
+      validateMemberRelationDuplicates(data.members, ctx);
+
+      const selfIndex = data.members.findIndex(
+        (m) => m.relation.toUpperCase() === "SELF"
+      );
+      const headMember =
+        selfIndex >= 0 ? data.members[selfIndex] : data.members[0];
+      const selfSI = getNumericSumInsured(
+        headMember?.sum_insured,
+        sumInsuredOptions
+      );
+
+      data.members.forEach((m, idx) => {
+        if (data.include_names) {
+          const trimmed = (m.name || "").trim();
+          if (trimmed.length < 3) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["members", idx, "name"],
+              message: "Member name must be at least 3 characters",
+            });
+          } else if (!/^[a-zA-Z\s]+$/.test(trimmed)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["members", idx, "name"],
+              message: "Member name must contain letters and spaces only",
+            });
+          }
+        }
+
+        if (data.family_type === "INDIVIDUAL") {
+          const depSI = getNumericSumInsured(m.sum_insured, sumInsuredOptions);
+          if (!m.sum_insured || m.sum_insured === "__" || depSI <= 0) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["members", idx, "sum_insured"],
+              message: "Sum insured is required",
+            });
+          } else if (
+            selfSI > 0 &&
+            m.relation.toUpperCase() !== "SELF" &&
+            idx !== selfIndex &&
+            depSI > selfSI
+          ) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["members", idx, "sum_insured"],
+              message: "Dependent SI cannot be more than Self",
+            });
+          }
+        }
+      });
+    });
+
+  const parsed = schema.safeParse(values);
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
-      const pathKey = issue.path.join(".");
+      const pathKey = issue.path.join(".") || "form";
       if (!errors[pathKey]) errors[pathKey] = issue.message;
     }
-  }
-
-  if (values.family_type === "FLOATER" && !values.family_sum_insured) {
-    errors.family_sum_insured = "Total coverage amount is required";
-  }
-
-  if (!values.members || values.members.length === 0) {
-    errors.members = "Add at least 1 insured member";
-  } else {
-    values.members.forEach((m, idx) => {
-      if (values.include_names && m.name.trim().length < 3) {
-        errors[`members.${idx}.name`] = "Member name must be at least 3 characters";
-      }
-      if (!m.age || !m.age.trim()) {
-        errors[`members.${idx}.age`] = "Age band is required";
-      }
-      if (!m.relation) {
-        errors[`members.${idx}.relation`] = "Relation is required";
-      }
-      if (values.family_type === "INDIVIDUAL" && !m.sum_insured) {
-        errors[`members.${idx}.sum_insured`] = "Sum insured is required";
-      }
-    });
   }
 
   return errors;
 }
 
-function normalizePlainAmount(raw: unknown): string {
-  const str = String(raw ?? "").trim();
-  const stripped = str.replace(/[₹,\s]/g, "");
-  const asNum = Number(stripped);
-  if (Number.isFinite(asNum) && asNum > 0) {
-    return String(Math.round(asNum));
-  }
-  const upper = str.toUpperCase();
-  const m = /(\d+(?:\.\d+)?)/.exec(upper);
-  if (m) {
-    const val = Number(m[1]);
-    if (upper.includes("CR")) return String(Math.round(val * 10000000));
-    if (upper.includes("LAC") || upper.includes("LAKH")) {
-      return String(Math.round(val * 100000));
-    }
-  }
-  return stripped;
-}
+export { buildGcFloaterPayload, buildGcIndividualPayload };
 
 export function buildGcQuickPayload(
   values: GCQuickFormValues,
   coverTypeName = "",
   previousPayload?: Record<string, any> | null,
-  options?: { isVarishthaBima?: boolean; includeZone?: boolean }
+  options?: GcPayloadBuildOptions
 ): Record<string, any> {
-  const isFloater = values.family_type === "FLOATER";
-  const policyType = isFloater ? "FAMILY" : "INDIVIDUAL";
-  const hasSpouse = values.members.some(
-    (m) => m.relation.toUpperCase() === "SPOU"
-  );
-  const resolvedCoverType = coverTypeName.trim().toUpperCase();
-
-  const membersPayload = values.members.map((m) => {
-    const resolvedSi = normalizePlainAmount(
-      isFloater ? values.family_sum_insured : m.sum_insured
+  if (values.family_type === "INDIVIDUAL") {
+    return buildGcIndividualPayload(
+      values,
+      coverTypeName,
+      previousPayload,
+      options
     );
-
-    return {
-      ...(values.include_names && m.name.trim()
-        ? { name: m.name.trim().toUpperCase() }
-        : {}),
-      age_band: m.age.trim(),
-      gender: (m.gender || inferGenderFromRelation(m.relation)).toUpperCase(),
-      cover_type: resolvedCoverType || m.relation.toUpperCase(),
-      sum_insured: resolvedSi,
-      relation: m.relation.toUpperCase(),
-    };
-  });
-
-  const basePayload: Record<string, any> = {
-    ...(previousPayload || {}),
-    pin_code: values.pincode.trim(),
-    company_type: "GENERALI_CENTRAL",
-    duration: Number(values.duration) || 1,
-    installment: values.payment_frequency || "FULL",
-    family_type: policyType,
-    marital_status: hasSpouse ? "M" : "S",
-    sub_product_uuid: values.cover_type,
-    members: membersPayload,
-  };
-
-  if (options?.includeZone || previousPayload?.zone) {
-    basePayload.zone = values.zone || "Zone1";
   }
-
-  if (options?.isVarishthaBima) {
-    basePayload.is_copay = values.is_copay;
-    basePayload.medical_loading = values.medical_loading;
-  }
-
-  return basePayload;
+  return buildGcFloaterPayload(
+    values,
+    coverTypeName,
+    previousPayload,
+    options
+  );
 }

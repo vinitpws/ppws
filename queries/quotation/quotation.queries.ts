@@ -6,9 +6,24 @@ import {
 } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { AUTH_ENDPOINTS } from "@/lib/api/endpoints/auth.endpoints";
+import { MASTER_ENDPOINTS } from "@/lib/api/endpoints/master.endpoints";
 import { POLICY_ENDPOINTS } from "@/lib/api/endpoints/policy.endpoints";
 import { QUOTATION_ENDPOINTS } from "@/lib/api/endpoints/quotation.endpoints";
 import { QUERY_KEYS } from "@/queries/query-keys";
+import {
+  getSessionWithExpiry,
+  removeSessionKey,
+  setSessionWithExpiry,
+} from "@/helpers/session.helper";
+import type {
+  BajajFullFormValues,
+  BajajFullParsedMember,
+  BajajFullParsedQuote,
+  BajajFullPreviewSessionState,
+  BajajOccupationOption,
+  GcFullFormValues,
+  GcFullPreviewSessionState,
+} from "@/types/full-quotation";
 import type {
   ActiveRiderPill,
   BajajPlanFeatures,
@@ -784,6 +799,430 @@ export function useCreatePolicyMutation() {
       quotation_uuid: string;
       company_type: QuotationCompanyType;
     }) => createPolicy(quotation_uuid, { step: "0", company_type }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.QUOTATION.ALL,
+      });
+    },
+  });
+}
+
+export interface CreateFullQuotationResponse {
+  uuid?: string;
+  unique_code?: string;
+  quotationFile?: string;
+  raw: any;
+}
+
+const GC_FULL_SESSION_KEYS = {
+  FORM: "gc_full_quotation_form_data",
+  PREVIEW: "gc_full_quotation_preview_state",
+} as const;
+
+export function saveGcFullFormDraft(draft: {
+  formData: GcFullFormValues;
+  originalPayload?: Record<string, any>;
+}) {
+  setSessionWithExpiry(GC_FULL_SESSION_KEYS.FORM, draft);
+}
+
+export function readGcFullFormDraft(): {
+  formData: GcFullFormValues;
+  originalPayload?: Record<string, any>;
+} | null {
+  return getSessionWithExpiry(GC_FULL_SESSION_KEYS.FORM);
+}
+
+export function saveGcFullPreviewSession(state: GcFullPreviewSessionState) {
+  setSessionWithExpiry(GC_FULL_SESSION_KEYS.PREVIEW, state);
+}
+
+export function readGcFullPreviewSession(): GcFullPreviewSessionState | null {
+  return getSessionWithExpiry<GcFullPreviewSessionState>(
+    GC_FULL_SESSION_KEYS.PREVIEW
+  );
+}
+
+/**
+ * POST /quotation/full_quotation — creates a full underwriting quotation.
+ */
+export async function createFullQuotation(
+  payload: Record<string, any>
+): Promise<CreateFullQuotationResponse> {
+  const res = await apiClient.post<any>(
+    QUOTATION_ENDPOINTS.FULL_QUOTATION,
+    payload
+  );
+
+  if (!res.success) {
+    throw new Error(res.message || "Failed to create full quotation");
+  }
+
+  const root = res.data?.data ?? res.data ?? {};
+  const firstEntry = Array.isArray(root) ? root[0] || {} : root;
+  const details =
+    firstEntry?.Quotation_details ||
+    firstEntry?.quotation_details ||
+    firstEntry;
+  const uuid = String(
+    firstEntry?.quotation_uuid ||
+      details?.quotation_uuid ||
+      details?.uuid ||
+      firstEntry?.uuid ||
+      firstEntry?.id ||
+      ""
+  ).trim();
+  const unique_code = String(
+    details?.unique_code || firstEntry?.unique_code || ""
+  ).trim();
+  const quotationFile = String(
+    firstEntry?.quotationFile ||
+      firstEntry?.quotation_file ||
+      details?.quotationFile ||
+      ""
+  ).trim();
+
+  return {
+    ...(uuid ? { uuid } : {}),
+    ...(unique_code ? { unique_code } : {}),
+    ...(quotationFile ? { quotationFile } : {}),
+    raw: res.data,
+  };
+}
+
+export function useCreateFullQuotationMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: Record<string, any>) => createFullQuotation(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.QUOTATION.ALL,
+      });
+    },
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Bajaj Full Quotation Session, Occupations & Mutations                       */
+/* -------------------------------------------------------------------------- */
+
+const BAJAJ_FULL_SESSION_KEYS = {
+  FORM: "bajaj_full_quotation_form_data",
+  PREVIEW: "bajaj_full_quotation_preview_state",
+} as const;
+
+export function saveBajajFullFormDraft(draft: {
+  formData: BajajFullFormValues;
+  originalPayload?: Record<string, any>;
+}) {
+  setSessionWithExpiry(BAJAJ_FULL_SESSION_KEYS.FORM, draft);
+}
+
+export function readBajajFullFormDraft(): {
+  formData: BajajFullFormValues;
+  originalPayload?: Record<string, any>;
+} | null {
+  return getSessionWithExpiry(BAJAJ_FULL_SESSION_KEYS.FORM);
+}
+
+export function clearBajajFullFormDraft(): void {
+  removeSessionKey(BAJAJ_FULL_SESSION_KEYS.FORM);
+}
+
+export function saveBajajFullPreviewSession(
+  state: BajajFullPreviewSessionState
+) {
+  setSessionWithExpiry(BAJAJ_FULL_SESSION_KEYS.PREVIEW, state);
+}
+
+export function readBajajFullPreviewSession(): BajajFullPreviewSessionState | null {
+  return getSessionWithExpiry<BajajFullPreviewSessionState>(
+    BAJAJ_FULL_SESSION_KEYS.PREVIEW
+  );
+}
+
+export function clearBajajFullSession(): void {
+  removeSessionKey(BAJAJ_FULL_SESSION_KEYS.FORM);
+  removeSessionKey(BAJAJ_FULL_SESSION_KEYS.PREVIEW);
+}
+
+export async function getBajajOccupations(): Promise<BajajOccupationOption[]> {
+  const res = await apiClient.get<any>(MASTER_ENDPOINTS.OCCUPATION);
+  if (!res.success) {
+    throw new Error(res.message || "Failed to load occupations");
+  }
+  const raw = res.data;
+  const rows: any[] = Array.isArray(raw)
+    ? raw
+    : Array.isArray(raw?.data)
+      ? raw.data
+      : Array.isArray(raw?.rows)
+        ? raw.rows
+        : Array.isArray(raw?.occupations)
+          ? raw.occupations
+          : [];
+
+  return rows
+    .map((item: any, idx: number) => {
+      const label = String(
+        item?.occupation_name ||
+          item?.name ||
+          item?.occupation ||
+          item?.label ||
+          item?.title ||
+          ""
+      ).trim();
+      const code = String(
+        item?.occupation_code ||
+          item?.code ||
+          item?.value ||
+          item?.uuid ||
+          item?.id ||
+          label ||
+          `OCC_${idx}`
+      ).trim();
+      return {
+        uuid: String(item?.uuid || item?.id || code),
+        label: label || code,
+        value: code,
+        code,
+      };
+    })
+    .filter((o) => Boolean(o.label && o.value));
+}
+
+export function useBajajOccupations() {
+  return useQuery({
+    queryKey: ["bajaj-full-quotation", "occupations"],
+    queryFn: getBajajOccupations,
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+function toSafeNumber(val: unknown): number {
+  const num = Number(String(val ?? 0).replace(/[₹,\s]/g, ""));
+  return Number.isFinite(num) ? num : 0;
+}
+
+export function parseBajajFullQuoteResponse(
+  rawInput: any,
+  formValues?: BajajFullFormValues
+): BajajFullParsedQuote {
+  const root = rawInput?.data ?? rawInput ?? {};
+  const firstEntry = Array.isArray(root) ? root[0] || {} : root;
+  const details =
+    firstEntry?.Quotation_details ||
+    firstEntry?.quotation_details ||
+    firstEntry;
+  const rawResponse =
+    firstEntry?.raw_response ||
+    details?.raw_response ||
+    root?.raw_response ||
+    {};
+  const genpremdtls = rawResponse?.genpremdtls || {};
+  const errorList = Array.isArray(rawResponse?.errorlistres)
+    ? rawResponse.errorlistres
+    : [];
+  const errCode = String(rawResponse?.errorcoderes ?? "0");
+  const errorMessage =
+    errCode !== "0"
+      ? String(
+          errorList[0]?.errtext ||
+            firstEntry?.message ||
+            details?.message ||
+            "Bajaj full quotation calculation failed"
+        )
+      : "";
+
+  const basePremium = toSafeNumber(
+    details?.base_premium ??
+      firstEntry?.base_premium ??
+      genpremdtls?.basepremium
+  );
+  const discountAmount = toSafeNumber(
+    details?.discount_amount ??
+      firstEntry?.discount_amount ??
+      genpremdtls?.discountamt
+  );
+  const loadingAmount = toSafeNumber(
+    details?.loading_amount ??
+      firstEntry?.loading_amount ??
+      genpremdtls?.loadingamt
+  );
+  const netPremium = toSafeNumber(
+    details?.net_premium ??
+      firstEntry?.net_premium ??
+      genpremdtls?.netpremium ??
+      basePremium
+  );
+  const taxAmount = toSafeNumber(
+    details?.gst_amount ??
+      details?.tax_amount ??
+      firstEntry?.tax_amount ??
+      genpremdtls?.servicetaxamt
+  );
+  const finalPremium = toSafeNumber(
+    details?.final_premium ??
+      details?.total_premium ??
+      firstEntry?.final_premium ??
+      genpremdtls?.finalpremium ??
+      netPremium
+  );
+  const totalPremium = toSafeNumber(
+    details?.total_premium ??
+      firstEntry?.total_premium ??
+      genpremdtls?.totalpremium ??
+      finalPremium
+  );
+
+  const rawMembers: any[] = Array.isArray(firstEntry?.Quotation_members)
+    ? firstEntry.Quotation_members
+    : Array.isArray(firstEntry?.members)
+      ? firstEntry.members
+      : Array.isArray(details?.members)
+        ? details.members
+        : [];
+
+  const members: BajajFullParsedMember[] =
+    rawMembers.length > 0
+      ? rawMembers.map((m: any, idx: number) => {
+          const memberBajaj = m?.bajaj_json || {};
+          const ridersObj = memberBajaj?.riders || m?.riders || {};
+          const medDecl = extractMedicalDeclarations(
+            ridersObj,
+            m?.ped_details
+          );
+          const name =
+            m?.full_name ||
+            m?.member_name ||
+            m?.name ||
+            formatNameParts(m?.first_name, m?.middle_name, m?.last_name) ||
+            `Member ${idx + 1}`;
+          const dob = String(m?.dob || m?.date_of_birth || "").trim();
+          const age =
+            m?.age !== undefined && m?.age !== null && m?.age !== ""
+              ? String(m.age)
+              : parseAgeFromDob(dob);
+
+          return {
+            memberId: String(m?.uuid || m?.id || idx + 1),
+            name: String(name).trim(),
+            relation: String(m?.relation || "SELF").toUpperCase(),
+            dob,
+            age,
+            gender: String(m?.gender || "M").toUpperCase(),
+            sumInsured: String(
+              m?.sum_insured ?? formValues?.sum_insured ?? "0"
+            ),
+            premium: toSafeNumber(m?.premium ?? m?.member_premium),
+            bmi: String(m?.bmi_no ?? m?.bmi ?? ""),
+            occupation: String(
+              memberBajaj?.occupation || m?.occupation_code || ""
+            ),
+            isHead: Boolean(m?.is_head),
+            isProposer: Boolean(m?.is_proposer),
+            activeRiders: extractBajajRiders(ridersObj),
+            medicalConditions: medDecl.conditions,
+          };
+        })
+      : (formValues?.members ?? []).map((m, idx) => {
+          const fullName =
+            formatNameParts(m.first_name, m.middle_name, m.last_name) ||
+            `Member ${idx + 1}`;
+          const riderSource =
+            formValues?.family_type === "INDIVIDUAL" &&
+            Object.keys(m.rider_flags || {}).length > 0
+              ? m.rider_flags
+              : formValues?.rider_flags || {};
+          const medDecl = extractMedicalDeclarations(
+            m.medical_conditions
+              ? {
+                  asthma: m.medical_conditions.asthma ? "Y" : "N",
+                  cholesterol: m.medical_conditions.cholesterol ? "Y" : "N",
+                  hypertension: m.medical_conditions.hypertension ? "Y" : "N",
+                  diabetes: m.medical_conditions.diabetes ? "Y" : "N",
+                  obesity: m.medical_conditions.obesity ? "Y" : "N",
+                }
+              : riderSource
+          );
+          return {
+            memberId: String(m.id || idx + 1),
+            name: fullName,
+            relation: m.relation.toUpperCase(),
+            dob: m.dob,
+            age: m.age || parseAgeFromDob(m.dob),
+            gender: m.gender || "M",
+            sumInsured:
+              formValues?.family_type === "FAMILY"
+                ? formValues.sum_insured
+                : m.sum_insured,
+            premium: 0,
+            bmi: m.bmi || "",
+            occupation: m.occupation_code || "",
+            isHead: m.is_head,
+            isProposer: m.is_proposer,
+            activeRiders: extractBajajRiders(riderSource),
+            medicalConditions: medDecl.conditions,
+          };
+        });
+
+  return {
+    quotationNumber: String(
+      details?.bajaj_qno ||
+        details?.unique_code ||
+        firstEntry?.quotation_number ||
+        genpremdtls?.quoteno ||
+        firstEntry?.transaction_id ||
+        ""
+    ),
+    transactionId: String(
+      firstEntry?.transaction_id ||
+        details?.transaction_id ||
+        rawResponse?.transactionid ||
+        details?.uuid ||
+        ""
+    ),
+    basePremium,
+    discountAmount,
+    loadingAmount,
+    netPremium,
+    taxAmount,
+    finalPremium: finalPremium || totalPremium,
+    totalPremium: totalPremium || finalPremium,
+    errorMessage,
+    members,
+    raw: rawInput,
+  };
+}
+
+export function useCreateBajajFullQuotationMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: Record<string, any>) => createFullQuotation(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.QUOTATION.ALL,
+      });
+    },
+  });
+}
+
+export function useUpdateBajajFullQuotationMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      quotationUuid,
+      payload,
+    }: {
+      quotationUuid?: string;
+      payload: Record<string, any>;
+    }) =>
+      createFullQuotation(
+        quotationUuid ? { ...payload, quotation_uuid: quotationUuid } : payload
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.QUOTATION.ALL,

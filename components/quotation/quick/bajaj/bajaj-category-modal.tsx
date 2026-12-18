@@ -5,86 +5,233 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowRight, HeartPulse, Plane } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  Building2,
+  Car,
+  ChevronRight,
+  HardHat,
+  HeartPulse,
+  Plane,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
+import { toast } from "sonner";
 
 interface BajajCategoryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   companyName?: string;
+  companyLogo?: string;
   onSelectCategory: (category: "HEALTH" | "TRAVEL") => void;
 }
 
+interface ProductLineCard {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  iconBg: string;
+  iconColor: string;
+  active: boolean;
+  category?: "HEALTH" | "TRAVEL";
+}
+
+const BAJAJ_PRODUCT_LINES: ProductLineCard[] = [
+  {
+    id: "health",
+    title: "HEALTH",
+    description: "Comprehensive medical and health protection plans",
+    icon: HeartPulse,
+    iconBg: "bg-[#DDF2EC]",
+    iconColor: "text-[#16845B]",
+    active: true,
+    category: "HEALTH",
+  },
+  {
+    id: "travel",
+    title: "TRAVEL & OVERSEAS",
+    description: "Individual and Family international & domestic travel cover",
+    icon: Plane,
+    iconBg: "bg-[#EAF3FA]",
+    iconColor: "text-[#205F99]",
+    active: true,
+    category: "TRAVEL",
+  },
+  {
+    id: "motor",
+    title: "MOTOR",
+    description: "Car, bike, and commercial vehicle insurance",
+    icon: Car,
+    iconBg: "bg-[#FEF3C7]",
+    iconColor: "text-[#B76E12]",
+    active: false,
+  },
+  {
+    id: "ipa",
+    title: "INDIVIDUAL PERSONAL ACCIDENT",
+    description: "Accidental disability and death protection cover",
+    icon: ShieldAlert,
+    iconBg: "bg-[#F3E8FF]",
+    iconColor: "text-[#7E22CE]",
+    active: false,
+  },
+  {
+    id: "sme",
+    title: "SMALL & MEDIUM ENTERPRISE",
+    description: "Custom protection packages for small & medium businesses",
+    icon: Building2,
+    iconBg: "bg-[#E0E7FF]",
+    iconColor: "text-[#4338CA]",
+    active: false,
+  },
+  {
+    id: "wc",
+    title: "WORKMEN COMPENSATION",
+    description: "Employer liability and workplace compensation coverage",
+    icon: HardHat,
+    iconBg: "bg-[#F1F5F9]",
+    iconColor: "text-[#475569]",
+    active: false,
+  },
+];
+
 /**
- * Clean flat-solid popup modal to select Health or Travel insurance for Bajaj Quick Quotation.
+ * Clean 6-card popup modal to select Product Category for Bajaj Quick Quotation.
  */
 export function BajajCategoryModal({
   open,
   onOpenChange,
-  companyName = "BAJAJ ALLIANZ GENERAL INSURANCE",
+  companyName,
+  companyLogo: _companyLogo,
   onSelectCategory,
 }: BajajCategoryModalProps) {
+  void _companyLogo;
+  const displayCompany = companyName?.trim()
+    ? companyName
+    : "Bajaj General Insurance";
+
+  const handleCardClick = (item: ProductLineCard) => {
+    if (item.active && item.category) {
+      onSelectCategory(item.category);
+      return;
+    }
+    toast.info(`${item.title} is coming soon. We will notify you once enabled.`);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xl">
-        <DialogHeader className="space-y-1.5 text-left">
-          <span className="inline-flex w-fit items-center rounded-full border border-[#BFDBFE] bg-[#EAF3FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#205F99]">
-            {companyName}
+      <DialogContent className="sm:max-w-[820px] p-0 gap-0 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xl">
+        {/* Clean Header */}
+        <div className="flex items-start gap-3.5 px-6 pt-6 pb-4 pr-12">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-[#205F99]">
+            <Sparkles className="h-5 w-5" />
           </span>
-          <DialogTitle className="text-lg font-bold text-[#173F5F]">
-            Select Insurance Category
-          </DialogTitle>
-          <DialogDescription className="text-xs text-[#64748B]">
-            Choose the line of business to launch the Bajaj Quick Quotation builder.
-          </DialogDescription>
-        </DialogHeader>
+          <div className="min-w-0">
+            <DialogTitle className="text-lg font-bold text-[#173F5F] leading-snug">
+              Select Product Category
+            </DialogTitle>
+            <DialogDescription className="mt-0.5 text-xs sm:text-sm text-[#64748B]">
+              {displayCompany} offers multiple product lines. Select a category to continue:
+            </DialogDescription>
+          </div>
+        </div>
 
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <button
-            type="button"
-            onClick={() => onSelectCategory("HEALTH")}
-            className="group flex flex-col justify-between rounded-xl border-2 border-[#BFDBFE] bg-[#EAF3FA]/60 p-5 text-left transition-colors hover:border-[#205F99] hover:bg-[#EAF3FA] cursor-pointer"
-          >
-            <div className="space-y-3">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#205F99] text-white">
-                <HeartPulse className="h-5 w-5" />
-              </span>
-              <div>
-                <h4 className="text-sm font-bold text-[#173F5F]">HEALTH</h4>
-                <p className="mt-1 text-xs text-[#475569]">
-                  Individual &amp; Family Floater health cover with instant rider calculation.
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#205F99]">
-              <span>Continue to Health</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </div>
-          </button>
+        {/* 3x2 Product Category Grid */}
+        <div className="px-6 py-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {BAJAJ_PRODUCT_LINES.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleCardClick(item)}
+                  className={cn(
+                    "relative overflow-hidden group flex flex-col justify-between rounded-xl border bg-white p-4 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#205F99]",
+                    item.active
+                      ? "border-[#E2E8F0] hover:border-[#205F99] hover:shadow-md"
+                      : "border-[#E2E8F0] bg-[#F8FAFC]/60 hover:border-[#CBD5E1]"
+                  )}
+                >
+                  {!item.active && (
+                    <span
+                      aria-label="Coming Soon"
+                      className="pointer-events-none absolute right-[-32px] top-[16px] z-10 w-[126px] rotate-45 bg-[#173F5F] py-1 text-center text-[9px] font-bold uppercase tracking-wider text-white shadow-xs"
+                    >
+                      Coming Soon
+                    </span>
+                  )}
 
-          <button
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          "inline-flex h-10 w-10 items-center justify-center rounded-xl",
+                          item.iconBg,
+                          item.iconColor
+                        )}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+
+                      {item.active && (
+                        <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#16845B]">
+                          Active
+                        </span>
+                      )}
+                    </div>
+
+                    <h4
+                      className={cn(
+                        "mt-3.5 text-[13px] font-bold uppercase tracking-wide transition-colors",
+                        item.active
+                          ? "text-[#173F5F] group-hover:text-[#205F99]"
+                          : "text-[#173F5F]"
+                      )}
+                    >
+                      {item.title}
+                    </h4>
+                    <p className="mt-1 text-xs text-[#64748B] leading-relaxed min-h-[34px]">
+                      {item.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-[#F1F5F9] pt-3">
+                    <span className="text-xs font-semibold text-[#205F99]">
+                      {item.active ? "Create Quotation" : "Notify Me"}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors",
+                        item.active
+                          ? "bg-[#EAF3FA] text-[#205F99] group-hover:bg-[#205F99] group-hover:text-white"
+                          : "text-[#64748B] group-hover:text-[#205F99]"
+                      )}
+                    >
+                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Clean Footer */}
+        <div className="mt-4 flex items-center justify-end border-t border-[#F1F5F9] px-6 py-4">
+          <Button
             type="button"
-            onClick={() => onSelectCategory("TRAVEL")}
-            className="group flex flex-col justify-between rounded-xl border-2 border-[#CBD5E1] bg-slate-50/80 p-5 text-left transition-colors hover:border-[#238F83] hover:bg-[#E8F5F2] cursor-pointer"
+            variant="secondary"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+            className="bg-[#F1F5F9] text-[#173F5F] hover:bg-[#E2E8F0] px-4"
           >
-            <div className="space-y-3">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#176B64] text-white">
-                <Plane className="h-5 w-5" />
-              </span>
-              <div>
-                <h4 className="text-sm font-bold text-[#173F5F]">TRAVEL</h4>
-                <p className="mt-1 text-xs text-[#475569]">
-                  International &amp; domestic travel protection plans for trips and families.
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B64]">
-              <span>Continue to Travel</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </div>
-          </button>
+            Cancel
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

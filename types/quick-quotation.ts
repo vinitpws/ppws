@@ -123,6 +123,13 @@ export interface ParsedGCQuickQuote {
   raw: any;
 }
 
+export type BajajPaymentFrequency =
+  | "FULL"
+  | "MONTHLY"
+  | "QUARTERLY"
+  | "HALF_YEARLY"
+  | "YEARLY";
+
 export interface BajajQuickMemberForm {
   id: string;
   name: string;
@@ -131,12 +138,53 @@ export interface BajajQuickMemberForm {
   gender: "M" | "F";
   relation: string;
   sum_insured: string;
+  height?: string;
+  weight?: string;
+  bmi?: string;
+}
+
+export type ZoneCode = "1" | "2" | "3";
+export type ZoneName = "Zone A" | "Zone B" | "Zone C";
+
+export interface ZoneResult {
+  zone_id: 1 | 2 | 3;
+  zone_name: ZoneName;
+  zone_code: ZoneCode;
+}
+
+export interface PostOfficeEntry {
+  Name?: string;
+  Block?: string;
+  District?: string;
+  State?: string;
+  Pincode?: string;
+}
+
+export type PincodeApiResponse =
+  | Array<{ PostOffice?: PostOfficeEntry[] }>
+  | {
+      status?: string;
+      data?:
+        | Array<{ PostOffice?: PostOfficeEntry[] }>
+        | { data?: Array<{ PostOffice?: PostOfficeEntry[] }> };
+      PostOffice?: PostOfficeEntry[];
+    };
+
+export interface ParsedPincodeData {
+  city: string;
+  district: string;
+  state: string;
+  zone: ZoneCode;
+  zoneName: ZoneName;
+  zoneId: 1 | 2 | 3;
+  postOffices: PostOfficeEntry[];
 }
 
 export interface BajajQuickFormValues {
   company_uuid: string;
+  company_logo?: string;
   category_uuid: string;
-  business_type: "NEW BUSINESS" | "ROLLOVER" | "PORTABILITY";
+  business_type: "NEW BUSINESS" | "PORTABILITY";
   family_type: BajajFamilyType;
   product_uuid: string;
   sub_product_uuid: string;
@@ -146,9 +194,29 @@ export interface BajajQuickFormValues {
   zone: string;
   duration: "1" | "2" | "3" | "4" | "5";
   sum_insured: string;
+  payment_frequency?: BajajPaymentFrequency;
+  policy_start_date?: string;
+  policy_end_date?: string;
+  ped_waiting_period?: string;
+  pre_hospitalization_expense?: string;
+  post_hospitalization_expense?: string;
+  specific_disease_waiting_period?: string;
+  voluntary_co_pay?: string;
+  deductible?: string;
+  super_cumulative_bonus?: string;
+  cumulative_bonus_options?: string;
+  procedure_wise_sub_limit?: string;
+  double_sum_insured_benefit?: string;
+  consumable?: string;
+  roomRent?: string;
+  addon23?: string;
+  addon24?: string;
+  addon25?: string;
+  include_names?: boolean;
   members: BajajQuickMemberForm[];
   selected_riders: string[];
   rider_flags: Record<string, string>;
+  rider_amounts?: Record<string, string>;
 }
 
 export interface ParsedBajajQuickQuote {
@@ -204,7 +272,9 @@ export interface BajajPreviewSessionState {
   sumInsuredOptions: QuotationSumInsuredOption[];
   subProducts: QuotationSubProductOption[];
   productName: string;
+  productCode?: string;
   subProductName: string;
+  companyLogo?: string;
   selectedRiderLabels: string[];
   updatedAt: string;
 }

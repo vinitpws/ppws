@@ -50,14 +50,14 @@ export function SegmentedOptionGrid({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold text-[#173F5F] tracking-tight">{label}</p>
+        <p className="text-xs font-bold text-[var(--text-primary)] tracking-tight">{label}</p>
         {helper && (
-          <span className="text-[11px] text-[#64748B]">{helper}</span>
+          <span className="text-[11px] text-[var(--text-secondary)]">{helper}</span>
         )}
       </div>
       <div
         className={cn(
-          "grid gap-1.5 rounded-2xl bg-[#EAF0F6] p-1.5 border border-[#E2E8F0]",
+          "grid gap-1.5 rounded-2xl bg-[var(--surface-secondary)] p-1.5 border border-[var(--border)]",
           columns === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"
         )}
       >
@@ -73,7 +73,7 @@ export function SegmentedOptionGrid({
                 "relative flex items-center justify-center rounded-xl px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer disabled:cursor-not-allowed",
                 isActive
                   ? activeBg
-                  : "text-[#475569] hover:bg-white/80 hover:text-[#173F5F]"
+                  : "text-[var(--text-body)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"
               )}
             >
               {opt.badgeText && (
@@ -108,11 +108,11 @@ export function PreviewBenefitsCard({
 }) {
   const yearsNum = Number(durationYears) || 1;
   return (
-    <div className="rounded-2xl border border-[#A7F3D0] bg-[#E8F5F2] px-5 py-4 space-y-2.5">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-[#176B64]">
+    <div className="rounded-2xl border border-[#A7F3D0] dark:border-emerald-900/60 bg-[var(--section-teal)] px-5 py-4 space-y-2.5">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--teal-dark)]">
         Key Plan Benefits &amp; Savings
       </p>
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#16845B]">
+      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--success)]">
         <Check className="h-3.5 w-3.5 shrink-0 stroke-[2.5]" />
         <span>
           Comprehensive coverage for {yearsNum}{" "}
@@ -120,19 +120,19 @@ export function PreviewBenefitsCard({
         </span>
       </div>
       {totalSaved > 0 && (
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#16845B]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--success)]">
           <Check className="h-3.5 w-3.5 shrink-0 stroke-[2.5]" />
           <span>
             Total discount savings: ₹{Math.round(totalSaved).toLocaleString("en-IN")}
           </span>
         </div>
       )}
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#16845B]">
+      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--success)]">
         <Check className="h-3.5 w-3.5 shrink-0 stroke-[2.5]" />
         <span>Eligible for tax deduction under Section 80D</span>
       </div>
       {extraLine && (
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#16845B]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--success)]">
           <Check className="h-3.5 w-3.5 shrink-0 stroke-[2.5]" />
           <span>{extraLine}</span>
         </div>
