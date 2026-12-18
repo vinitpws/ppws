@@ -127,8 +127,8 @@ export function StatusToggleCell({
       className={cn(
         "inline-flex items-center gap-2 rounded-full border px-2.5 py-1 transition-all",
         isActive
-          ? "border-emerald-200 bg-emerald-50/80 text-[#16845B]"
-          : "border-rose-200 bg-rose-50/80 text-[#C83E4D]",
+          ? "border-emerald-200 bg-emerald-50/80 text-[#16845B] dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+          : "border-rose-200 bg-rose-50/80 text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300",
         isBusy && "opacity-60"
       )}
       title={isActive ? "Click to deactivate" : "Click to activate"}

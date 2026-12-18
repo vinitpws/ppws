@@ -120,7 +120,7 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
     title: "Policy",
     icon: ShieldCheck,
     children: [
-      { title: "Policy Dashboard", href: "/admin/policy" },
+      { title: "Policy Dashboard", href: "/admin/policy", exactHrefOnly: true },
       { title: "Renew Policy", href: "/admin/policy/renew" },
       { title: "Create Manual Policy", href: "/admin/new-policy/create" },
     ],

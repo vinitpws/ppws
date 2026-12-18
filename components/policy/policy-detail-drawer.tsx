@@ -1,0 +1,307 @@
+"use client";
+
+import React from "react";
+import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
+import { TagBadge } from "@/components/ui/data-table/table-primitives";
+import {
+  copyPolicyText,
+  formatPolicyAmount,
+  formatPolicyDateEnIn,
+  getPolicyStageBadge,
+} from "@/helpers/policy.helper";
+import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
+import {
+  Building2,
+  Calendar,
+  Copy,
+  CopyPlus,
+  Download,
+  Mail,
+  Phone,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
+
+interface PolicyDetailDrawerProps {
+  policy: PolicyItem | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRequestStatusToggle: (
+    policy: PolicyItem,
+    nextStatus: PolicyActiveStatus
+  ) => void;
+  onRequestClone: (policy: PolicyItem) => void;
+  onDownloadPdf: (policy: PolicyItem) => void;
+  isCloning?: boolean;
+}
+
+function DetailRow({
+  label,
+  value,
+  mono = false,
+  onCopy,
+}: {
+  label: string;
+  value?: string | null;
+  mono?: boolean;
+  onCopy?: () => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-2 border-b border-[var(--border-light)] last:border-b-0">
+      <span className="text-xs text-[var(--text-secondary)] shrink-0">
+        {label}
+      </span>
+      <div className="flex items-center gap-1.5 text-right min-w-0">
+        <span
+          className={
+            mono
+              ? "font-mono text-xs font-semibold text-[var(--text-primary)] break-all"
+              : "text-xs font-medium text-[var(--text-primary)] break-words"
+          }
+        >
+          {value || "—"}
+        </span>
+        {onCopy && value && value !== "—" && (
+          <button
+            type="button"
+            onClick={onCopy}
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)] cursor-pointer"
+            title={`Copy ${label}`}
+          >
+            <Copy className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function PolicyDetailDrawer({
+  policy,
+  open,
+  onOpenChange,
+  onRequestStatusToggle,
+  onRequestClone,
+  onDownloadPdf,
+  isCloning = false,
+}: PolicyDetailDrawerProps) {
+  if (!policy) return null;
+
+  const stage = getPolicyStageBadge(policy.current_status);
+  const primaryCode = policy.policy_number || policy.unique_code || "—";
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent side="right" size="lg">
+        <DrawerHeader>
+          <div className="flex flex-wrap items-center gap-2 pr-8">
+            <DrawerTitle className="font-mono text-base">
+              {primaryCode}
+            </DrawerTitle>
+            <TagBadge tone={stage.tone} dot>
+              {stage.label}
+            </TagBadge>
+            <TagBadge
+              tone={policy.status === "ACTIVE" ? "success" : "error"}
+              dot
+            >
+              {policy.status}
+            </TagBadge>
+          </div>
+          <DrawerDescription>
+            {policy.full_name} • {policy.company_name}
+          </DrawerDescription>
+        </DrawerHeader>
+
+        <DrawerBody>
+          {/* Customer & Contact */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--teal)]" />
+              Policyholder &amp; Contact
+            </h3>
+            <div>
+              <DetailRow label="Customer Name" value={policy.full_name} />
+              <DetailRow
+                label="Mobile Number"
+                value={policy.mobile}
+                mono
+                onCopy={() => void copyPolicyText(policy.mobile, "Mobile number")}
+              />
+              <DetailRow
+                label="Email Address"
+                value={policy.email || "—"}
+                onCopy={
+                  policy.email
+                    ? () => void copyPolicyText(policy.email, "Email")
+                    : undefined
+                }
+              />
+              <DetailRow
+                label="Policy / Code #"
+                value={primaryCode}
+                mono
+                onCopy={() => void copyPolicyText(primaryCode, "Policy number")}
+              />
+              {policy.proposal_number && (
+                <DetailRow
+                  label="Proposal #"
+                  value={policy.proposal_number}
+                  mono
+                  onCopy={() =>
+                    void copyPolicyText(policy.proposal_number, "Proposal number")
+                  }
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Product & Insurer */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+              <Building2 className="h-3.5 w-3.5 text-[var(--primary)]" />
+              Coverage &amp; Premium Breakdown
+            </h3>
+            <div>
+              <DetailRow label="Insurer" value={policy.company_name} />
+              <DetailRow
+                label="Category"
+                value={policy.product_category_name || "—"}
+              />
+              <DetailRow label="Product" value={policy.product_name || "—"} />
+              <DetailRow
+                label="Sub Product"
+                value={policy.sub_product_name || "—"}
+              />
+              <DetailRow
+                label="Sum Insured"
+                value={formatPolicyAmount(policy.sum_insured)}
+              />
+              <DetailRow
+                label="Base Premium"
+                value={formatPolicyAmount(policy.base_premium)}
+              />
+              <DetailRow
+                label="GST / Tax"
+                value={formatPolicyAmount(policy.gst_amount)}
+              />
+              <DetailRow
+                label="Total Premium"
+                value={formatPolicyAmount(policy.total_premium)}
+              />
+              <DetailRow label="Duration" value={policy.duration || "—"} />
+            </div>
+          </div>
+
+          {/* Dates & Ownership */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-[var(--teal)]" />
+              Dates &amp; Assignment
+            </h3>
+            <div>
+              <DetailRow
+                label="Created Date"
+                value={formatPolicyDateEnIn(policy.created_at)}
+              />
+              <DetailRow
+                label="Policy Start"
+                value={formatPolicyDateEnIn(policy.policy_start_date)}
+              />
+              <DetailRow
+                label="Policy End"
+                value={formatPolicyDateEnIn(policy.policy_end_date)}
+              />
+              <DetailRow
+                label="Risk Manager"
+                value={policy.rm_name || policy.created_by || "—"}
+              />
+              <DetailRow
+                label="Entry Mode"
+                value={policy.is_manual ? "Manual Policy" : "Digital Proposal"}
+              />
+            </div>
+          </div>
+
+          {/* Quick Contact Links */}
+          <div className="flex flex-wrap gap-2">
+            {policy.mobile && policy.mobile !== "—" && (
+              <a
+                href={`tel:${policy.mobile}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--teal)]/50 hover:bg-[var(--section-teal)]"
+              >
+                <Phone className="h-3.5 w-3.5 text-[var(--teal)]" />
+                Call Customer
+              </a>
+            )}
+            {policy.email && (
+              <a
+                href={`mailto:${policy.email}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--primary)]/50 hover:bg-[var(--section-blue)]"
+              >
+                <Mail className="h-3.5 w-3.5 text-[var(--primary)]" />
+                Send Email
+              </a>
+            )}
+            {policy.rm_name && policy.rm_name !== "—" && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs text-[var(--text-secondary)]">
+                <UserCheck className="h-3.5 w-3.5 text-[var(--teal)]" />
+                RM: {policy.rm_name}
+              </span>
+            )}
+          </div>
+        </DrawerBody>
+
+        <DrawerFooter className="flex-wrap justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              onRequestStatusToggle(
+                policy,
+                policy.status === "ACTIVE" ? "DEACTIVE" : "ACTIVE"
+              )
+            }
+          >
+            {policy.status === "ACTIVE" ? "Deactivate Policy" : "Activate Policy"}
+          </Button>
+
+          <div className="flex items-center gap-2">
+            {policy.pdf_url && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => onDownloadPdf(policy)}
+                className="gap-1.5"
+              >
+                <Download className="h-3.5 w-3.5" />
+                PDF
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              isLoading={isCloning}
+              onClick={() => onRequestClone(policy)}
+              className="gap-1.5 bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]"
+            >
+              <CopyPlus className="h-3.5 w-3.5" />
+              Clone Policy
+            </Button>
+          </div>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+  );
+}

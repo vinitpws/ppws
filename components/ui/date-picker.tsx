@@ -178,7 +178,7 @@ export function DatePicker({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={6}
-          className="z-50 w-80 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-xl outline-none"
+          className="z-[99999] w-80 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-xl outline-none"
         >
           {/* Month & Year Controls */}
           <div className="flex items-center justify-between gap-1.5 mb-3">

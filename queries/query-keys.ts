@@ -48,8 +48,10 @@ export const QUERY_KEYS = {
     RIDERS: ["quotation", "riders"],
   },
   POLICY: {
-    LIST: ["policy", "list"],
-    DASHBOARD: ["policy", "dashboard"],
+    ALL: ["policy"] as const,
+    LIST: (params?: Record<string, any>) => ["policy", "list", params],
+    DASHBOARD: (params?: Record<string, any>) => ["policy", "dashboard", params],
+    COUNTS: (params?: Record<string, any>) => ["policy", "counts", params],
     RENEW_DASHBOARD: ["policy", "renew-dashboard"],
     GROUPS: ["policy", "groups"],
   },

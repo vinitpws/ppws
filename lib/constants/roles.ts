@@ -103,6 +103,7 @@ export const ROLE_ALLOWED_ROUTES: Record<SystemRoleType, string[]> = {
     "/admin/generali-central-quick-quotation",
     "/admin/quick-quotations",
     "/admin/quotation",
+    "/admin/policy",
     "/admin/leader",
     "/admin/risk-manager",
     "/admin/sale_manager",
