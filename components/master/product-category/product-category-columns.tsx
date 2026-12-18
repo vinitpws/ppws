@@ -17,14 +17,14 @@ export const PRODUCT_CATEGORY_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
-  {
-    id: "product_category_name",
-    label: "Product Category Name",
-    defaultVisible: true,
-  },
-  { id: "status", label: "Status", defaultVisible: true },
-  { id: "created_at", label: "Created At", defaultVisible: false },
-];
+    {
+      id: "product_category_name",
+      label: "Product Category Name",
+      defaultVisible: true,
+    },
+    { id: "status", label: "Status", defaultVisible: true },
+    { id: "created_at", label: "Created At", defaultVisible: false },
+  ];
 
 export const PRODUCT_CATEGORY_INITIAL_VISIBILITY: Record<string, boolean> =
   PRODUCT_CATEGORY_COLUMN_DEFS.reduce<Record<string, boolean>>((acc, col) => {

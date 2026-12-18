@@ -36,7 +36,14 @@ export default function proxy(request: NextRequest) {
     pathname === "/sitemap.xml" ||
     pathname.includes("opengraph-image");
 
-  if (isPublicFile) {
+  const isPublicQuickQuoteRoute =
+    pathname === "/quick-quotations" ||
+    pathname.startsWith("/quick-quotations/") ||
+    pathname.startsWith("/admin/quick-quotations/quick-preview") ||
+    pathname.startsWith("/admin/bajaj-quick-quotation/quick-preview") ||
+    pathname.startsWith("/admin/generali-central-quick-quotation/quick-preview");
+
+  if (isPublicFile || isPublicQuickQuoteRoute) {
     return NextResponse.next();
   }
 

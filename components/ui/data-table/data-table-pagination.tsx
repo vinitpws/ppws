@@ -38,7 +38,7 @@ export function DataTablePagination({
   canNextPage,
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [10, 20, 50, 100],
+  pageSizeOptions = [10, 20, 50, 100, 500],
   isLoading = false,
 }: DataTablePaginationProps) {
   const currentPage = pageIndex + 1;

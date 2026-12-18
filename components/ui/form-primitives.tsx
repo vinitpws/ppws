@@ -8,7 +8,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { AlertCircle, Loader2, type LucideIcon } from "lucide-react";
+import { AlertCircle, type LucideIcon } from "lucide-react";
+import { DualRingLoader } from "@/components/ui/dual-ring-loader";
 
 export function FormFieldLabel({
   htmlFor,
@@ -50,16 +51,12 @@ export function FormLoadingOverlay({
   if (!visible) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-white/35 backdrop-blur-lg p-4"
       role="status"
       aria-live="polite"
+      aria-busy="true"
     >
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-8 py-6 shadow-xl">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--teal-dark)]" />
-        <p className="text-sm font-semibold text-[var(--text-primary)]">
-          {message}
-        </p>
-      </div>
+      <DualRingLoader size="lg" text={message} showLogo />
     </div>
   );
 }

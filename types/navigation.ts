@@ -6,6 +6,8 @@ export interface NavSubItem {
   href: string;
   allowedRoles?: SystemRoleType[];
   matchPrefix?: boolean;
+  activePathPrefixes?: string[];
+  exactHrefOnly?: boolean;
 }
 
 export interface NavItem {

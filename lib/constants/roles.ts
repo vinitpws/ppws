@@ -72,6 +72,10 @@ export const ROLE_ALLOWED_ROUTES: Record<SystemRoleType, string[]> = {
   [SystemRole.ORDER_MANAGER]: [
     "/dashboard",
     "/admin/quotations",
+    "/admin/bajaj-quick-quotation",
+    "/admin/generali-central-quick-quotation",
+    "/admin/quick-quotations",
+    "/admin/quotation",
     "/admin/policy",
     "/admin/new-policy",
     "/customer",
@@ -95,6 +99,10 @@ export const ROLE_ALLOWED_ROUTES: Record<SystemRoleType, string[]> = {
   [SystemRole.MARKETING_MANAGER]: [
     "/dashboard",
     "/admin/quotations",
+    "/admin/bajaj-quick-quotation",
+    "/admin/generali-central-quick-quotation",
+    "/admin/quick-quotations",
+    "/admin/quotation",
     "/admin/leader",
     "/admin/risk-manager",
     "/admin/sale_manager",

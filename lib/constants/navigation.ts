@@ -1,7 +1,7 @@
 import {
   LayoutDashboard,
   Database,
-  FileSpreadsheet,
+  ReceiptText,
   ShieldCheck,
   BadgePercent,
   Award,
@@ -83,12 +83,27 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
   },
   {
     title: "Quote",
-    icon: FileSpreadsheet,
+    icon: ReceiptText,
     children: [
-      { title: "Quotation Dashboard", href: "/admin/quotations" },
+      {
+        title: "Quotation Dashboard",
+        href: "/admin/quotations",
+        exactHrefOnly: true,
+        activePathPrefixes: [
+          "/admin/quotations/quotationdetails",
+        ],
+      },
       {
         title: "Quick Quotation",
         href: "/admin/quotations/quick-quotations/create",
+        matchPrefix: true,
+        activePathPrefixes: [
+          "/admin/quotations/quick-quotations",
+          "/admin/bajaj-quick-quotation",
+          "/admin/generali-central-quick-quotation",
+          "/admin/quick-quotations",
+          "/admin/quotation/travel",
+        ],
       },
       {
         title: "Full Quotation",
@@ -239,6 +254,7 @@ export function isRouteActive(
     href?: string;
     matchPrefix?: boolean;
     activePathPrefixes?: string[];
+    exactHrefOnly?: boolean;
   },
   siblings: NavSubItem[] = []
 ): boolean {
@@ -253,6 +269,7 @@ export function isRouteActive(
   if (!href) return false;
 
   if (pathname === href) return true;
+  if (target.exactHrefOnly) return false;
 
   const isChildPath = pathname.startsWith(`${href}/`);
   if (!isChildPath) return false;

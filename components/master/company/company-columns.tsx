@@ -18,24 +18,24 @@ export const COMPANY_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
-  { id: "company_logo", label: "Company Logo", defaultVisible: true },
-  { id: "insurance_company_name", label: "Company Name", defaultVisible: true },
-  { id: "helpline_no", label: "Helpline Number", defaultVisible: true },
-  { id: "city", label: "City", defaultVisible: true },
-  { id: "status", label: "Status", defaultVisible: true },
-  { id: "email", label: "Email", defaultVisible: false },
-  { id: "short_name", label: "Short Name", defaultVisible: false },
-  { id: "insurance_type", label: "Insurance Type", defaultVisible: false },
-  { id: "ado_code", label: "ADO Code", defaultVisible: false },
-  { id: "zone_head", label: "Zone Head Name", defaultVisible: false },
-  { id: "zone_head_mobile", label: "Zone Head Mobile", defaultVisible: false },
-  { id: "zone_head_email", label: "Zone Head Email", defaultVisible: false },
-  { id: "state", label: "State", defaultVisible: false },
-  { id: "pincode", label: "Pincode", defaultVisible: false },
-  { id: "address_line1", label: "Address Line 1", defaultVisible: false },
-  { id: "address_line2", label: "Address Line 2", defaultVisible: false },
-  { id: "created_at", label: "Created At", defaultVisible: false },
-];
+    { id: "company_logo", label: "Company Logo", defaultVisible: true },
+    { id: "insurance_company_name", label: "Company Name", defaultVisible: true },
+    { id: "helpline_no", label: "Helpline Number", defaultVisible: true },
+    { id: "city", label: "City", defaultVisible: true },
+    { id: "status", label: "Status", defaultVisible: true },
+    { id: "email", label: "Email", defaultVisible: false },
+    { id: "short_name", label: "Short Name", defaultVisible: false },
+    { id: "insurance_type", label: "Insurance Type", defaultVisible: false },
+    { id: "ado_code", label: "ADO Code", defaultVisible: false },
+    { id: "zone_head", label: "Zone Head Name", defaultVisible: false },
+    { id: "zone_head_mobile", label: "Zone Head Mobile", defaultVisible: false },
+    { id: "zone_head_email", label: "Zone Head Email", defaultVisible: false },
+    { id: "state", label: "State", defaultVisible: false },
+    { id: "pincode", label: "Pincode", defaultVisible: false },
+    { id: "address_line1", label: "Address Line 1", defaultVisible: false },
+    { id: "address_line2", label: "Address Line 2", defaultVisible: false },
+    { id: "created_at", label: "Created At", defaultVisible: false },
+  ];
 
 export const COMPANY_INITIAL_VISIBILITY: Record<string, boolean> =
   COMPANY_COLUMN_DEFS.reduce<Record<string, boolean>>((acc, col) => {

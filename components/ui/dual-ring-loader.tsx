@@ -1,61 +1,145 @@
+"use client";
+
+import React from "react";
 import { cn } from "@/lib/utils";
 
 interface DualRingLoaderProps {
   size?: "sm" | "md" | "lg";
   text?: string;
+  subtext?: string;
+  showLogo?: boolean;
+  darkSurface?: boolean;
   className?: string;
 }
 
+/**
+ * Animated dual-ring loader matching the clean frosted emblem style:
+ * larger crisp counter-rotating rings with no white inner background box,
+ * framing the transparent PWS mark directly over a soft aqua glow.
+ */
 export function DualRingLoader({
   size = "md",
   text,
+  subtext,
+  showLogo = true,
+  darkSurface = false,
   className,
 }: DualRingLoaderProps) {
   const sizeMap = {
-    sm: { ring: 40, border: 3 },
-    md: { ring: 56, border: 4 },
-    lg: { ring: 72, border: 4 },
+    sm: { ring: 56, border: 2.5, logoBox: 32 },
+    md: { ring: 88, border: 3, logoBox: 48 },
+    lg: { ring: 120, border: 3.5, logoBox: 66 },
   };
 
-  const { ring, border } = sizeMap[size];
+  const { ring, border, logoBox } = sizeMap[size];
 
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-5",
+        "flex flex-col items-center justify-center gap-4",
         className
       )}
     >
-      {/* Dual ring container */}
+      {/* Subtle Aqua Halo */}
       <div
-        className="dual-ring-container"
-        style={{ width: ring, height: ring }}
+        className="relative flex items-center justify-center rounded-full shadow-[0_0_70px_18px_rgba(20,184,166,0.22)]"
+        style={{ width: ring + 16, height: ring + 16 }}
       >
-        {/* Outer ring — clockwise */}
         <div
-          className="dual-ring dual-ring-outer"
-          style={{
-            width: ring,
-            height: ring,
-            borderWidth: border,
-          }}
-        />
-        {/* Inner ring — counter-clockwise */}
-        <div
-          className="dual-ring dual-ring-inner"
-          style={{
-            width: ring * 0.6,
-            height: ring * 0.6,
-            borderWidth: border - 1 || 2,
-          }}
-        />
+          className="dual-ring-container"
+          style={{ width: ring, height: ring }}
+        >
+          {/* Outer Ring — Clockwise */}
+          <div
+            className="dual-ring dual-ring-outer"
+            style={{
+              width: ring,
+              height: ring,
+              borderWidth: border,
+            }}
+          />
+          {/* Inner Ring — Counter-Clockwise */}
+          <div
+            className="dual-ring dual-ring-inner"
+            style={{
+              width: ring * 0.78,
+              height: ring * 0.78,
+              borderWidth: border,
+            }}
+          />
+
+          {/* Transparent Center Brand Emblem (No white background box) */}
+          {showLogo && (
+            <div
+              className="relative z-10 flex items-center justify-center"
+              style={{ width: logoBox, height: logoBox }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/icons/loader-logo.png"
+                alt="Prime Wealth Care"
+                className="h-full w-full object-contain drop-shadow-xs"
+              />
+            </div>
+          )}
+        </div>
       </div>
 
-      {text && (
-        <p className="text-sm font-medium text-[var(--text-secondary)] animate-pulse">
-          {text}
-        </p>
+      {(text || subtext) && (
+        <div className="text-center space-y-0.5 max-w-xs">
+          {text && (
+            <p
+              className={cn(
+                "text-sm font-semibold tracking-tight",
+                darkSurface ? "text-white" : "text-[#173F5F]"
+              )}
+            >
+              {text}
+            </p>
+          )}
+          {subtext && (
+            <p
+              className={cn(
+                "text-xs",
+                darkSurface ? "text-sky-100/85" : "text-[#475569]"
+              )}
+            >
+              {subtext}
+            </p>
+          )}
+        </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Full-screen frosted glass overlay with floating dual-ring transparent emblem.
+ */
+export function BrandLoaderOverlay({
+  open,
+  text,
+  subtext,
+}: {
+  open: boolean;
+  text?: string;
+  subtext?: string;
+}) {
+  if (!open) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-white/35 backdrop-blur-lg p-4"
+    >
+      <DualRingLoader
+        size="lg"
+        text={text}
+        subtext={subtext}
+        showLogo
+      />
     </div>
   );
 }

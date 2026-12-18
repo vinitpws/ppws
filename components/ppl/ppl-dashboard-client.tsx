@@ -165,10 +165,10 @@ export function PplDashboardClient() {
     selectedStage === "All"
       ? listQuery.data?.counts || cachedStageCounts
       : {
-          ...cachedStageCounts,
-          [selectedStage]:
-            listQuery.data?.total ?? cachedStageCounts[selectedStage],
-        };
+        ...cachedStageCounts,
+        [selectedStage]:
+          listQuery.data?.total ?? cachedStageCounts[selectedStage],
+      };
 
   const rowsData = listQuery.data?.items ?? [];
   const totalItems = listQuery.data?.total ?? 0;

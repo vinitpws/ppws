@@ -1,0 +1,201 @@
+"use client";
+
+import React from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DataTableFeatures } from "@/components/ui/data-table/data-table-features";
+import { Button } from "@/components/ui/button";
+import {
+  SortableHeader,
+  TagBadge,
+} from "@/components/ui/data-table/table-primitives";
+import type { QuotationItem } from "@/types/quotation";
+import { ArrowRight, CheckCircle2, FileText, Loader2 } from "lucide-react";
+
+export const QUOTATION_COLUMN_DEFS: {
+  id: string;
+  label: string;
+  defaultVisible: boolean;
+}[] = [
+    { id: "unique_code", label: "Quotation #", defaultVisible: true },
+    { id: "created_at", label: "Date", defaultVisible: true },
+    { id: "full_name", label: "Contact Name", defaultVisible: true },
+    { id: "mobile", label: "Mobile", defaultVisible: true },
+    { id: "product_name", label: "Product", defaultVisible: true },
+    { id: "company_name", label: "Company", defaultVisible: true },
+    { id: "sum_insured", label: "Sum Insured", defaultVisible: true },
+    { id: "duration", label: "Duration", defaultVisible: true },
+  ];
+
+export function formatQuotationDateEnIn(input?: string): string {
+  if (!input) return "—";
+  const d = new Date(input);
+  if (isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(d);
+}
+
+export function getQuotationColumns({
+  startingPolicyId,
+  onViewDetails,
+  onStartProposal,
+}: {
+  startingPolicyId: string | null;
+  onViewDetails: (row: QuotationItem) => void;
+  onStartProposal: (row: QuotationItem) => void;
+}): ColumnDef<DataTableFeatures, QuotationItem, any>[] {
+  return [
+    {
+      id: "unique_code",
+      accessorKey: "unique_code",
+      header: ({ column }) => (
+        <SortableHeader
+          label="Quotation #"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        />
+      ),
+      cell: ({ row }) => (
+        <span className="font-medium text-[var(--text-primary)] whitespace-nowrap">
+          {row.original.unique_code || "—"}
+        </span>
+      ),
+    },
+    {
+      id: "created_at",
+      accessorKey: "created_at",
+      header: ({ column }) => (
+        <SortableHeader
+          label="Date"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        />
+      ),
+      cell: ({ row }) => (
+        <span className="text-xs text-[var(--text-secondary)] whitespace-nowrap">
+          {formatQuotationDateEnIn(row.original.created_at)}
+        </span>
+      ),
+    },
+    {
+      id: "full_name",
+      accessorKey: "full_name",
+      header: ({ column }) => (
+        <SortableHeader
+          label="Contact Name"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        />
+      ),
+      cell: ({ row }) => (
+        <span className="font-medium text-[var(--text-primary)]">
+          {row.original.full_name}
+        </span>
+      ),
+    },
+    {
+      id: "mobile",
+      accessorKey: "mobile",
+      header: "Mobile",
+      cell: ({ row }) => (
+        <span className="font-mono text-xs text-[var(--text-primary)] whitespace-nowrap">
+          {row.original.mobile}
+        </span>
+      ),
+    },
+    {
+      id: "product_name",
+      accessorKey: "product_name",
+      header: "Product",
+      cell: ({ row }) =>
+        row.original.product_name ? (
+          <span className="text-xs text-[var(--text-primary)]">
+            {row.original.product_name}
+          </span>
+        ) : (
+          <span className="text-xs italic text-[var(--text-muted)]">N/A</span>
+        ),
+    },
+    {
+      id: "company_name",
+      accessorKey: "company_name",
+      header: "Company",
+      cell: ({ row }) => (
+        <TagBadge tone={row.original.is_bajaj ? "blue" : "error"} dot>
+          {row.original.is_bajaj ? "BAJAJ" : "GENERALI"}
+        </TagBadge>
+      ),
+    },
+    {
+      id: "sum_insured",
+      accessorKey: "sum_insured",
+      header: "Sum Insured",
+      cell: ({ row }) => {
+        const raw = row.original.sum_insured;
+        const num = Number(raw);
+        const formatted =
+          raw && !isNaN(num) && num > 0 ? `₹${num.toLocaleString("en-IN")}` : raw;
+        return (
+          <span className="text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">
+            {formatted || "—"}
+          </span>
+        );
+      },
+    },
+    {
+      id: "duration",
+      accessorKey: "duration",
+      header: "Duration",
+      cell: ({ row }) => (
+        <TagBadge tone="neutral">{row.original.duration || "—"}</TagBadge>
+      ),
+    },
+    {
+      id: "actions",
+      header: () => <span className="block text-center">Actions</span>,
+      cell: ({ row }) => {
+        const item = row.original;
+        const isBusy = startingPolicyId === item.uuid;
+        return (
+          <div
+            className="flex items-center justify-center gap-1.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => onViewDetails(item)}
+              className="h-8 gap-1 rounded-lg px-2.5 text-xs font-medium"
+              title="View full quotation details"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>View</span>
+            </Button>
+            <Button
+              type="button"
+              variant={item.is_policy_start ? "secondary" : "teal"}
+              size="sm"
+              disabled={isBusy}
+              onClick={() => onStartProposal(item)}
+              className="h-8 gap-1 rounded-lg px-2.5 text-[11px] font-semibold whitespace-nowrap"
+            >
+              {isBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : item.is_policy_start ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
+                  <span>Policy Started</span>
+                </>
+              ) : (
+                <>
+                  <span>PROPOSAL</span>
+                  <ArrowRight className="h-3 w-3" />
+                </>
+              )}
+            </Button>
+          </div>
+        );
+      },
+    },
+  ];
+}

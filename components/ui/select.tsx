@@ -276,7 +276,7 @@ export function SelectContent({
         data-radix-scroll-lock-ignore="true"
         onWheel={(e) => e.stopPropagation()}
         className={cn(
-          "z-50 w-[var(--radix-popover-trigger-width)] min-w-[8.5rem] max-h-72 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-primary)] shadow-xl outline-none flex flex-col",
+          "z-[99999] w-[var(--radix-popover-trigger-width)] min-w-[8.5rem] max-h-72 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-primary)] shadow-xl outline-none flex flex-col",
           "animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 duration-150",
           className
         )}

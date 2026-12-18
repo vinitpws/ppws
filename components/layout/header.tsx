@@ -23,7 +23,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] shadow-2xs transition-colors select-none">
+    <header className="shrink-0 relative z-30 w-full border-b border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] shadow-2xs transition-colors select-none">
       <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6">
         {/* Left: Sidebar Toggles & Module Search */}
         <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">

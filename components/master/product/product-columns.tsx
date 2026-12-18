@@ -16,18 +16,18 @@ export const PRODUCT_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
-  { id: "product_name", label: "Product Name", defaultVisible: true },
-  { id: "insurance_company_name", label: "Company Name", defaultVisible: true },
-  {
-    id: "product_category_name",
-    label: "Product Category",
-    defaultVisible: true,
-  },
-  { id: "status", label: "Status", defaultVisible: true },
-  { id: "major_class", label: "Major Class", defaultVisible: false },
-  { id: "contract_type", label: "Contract Type", defaultVisible: false },
-  { id: "code", label: "Product Code", defaultVisible: false },
-];
+    { id: "product_name", label: "Product Name", defaultVisible: true },
+    { id: "insurance_company_name", label: "Company Name", defaultVisible: true },
+    {
+      id: "product_category_name",
+      label: "Product Category",
+      defaultVisible: true,
+    },
+    { id: "status", label: "Status", defaultVisible: true },
+    { id: "major_class", label: "Major Class", defaultVisible: false },
+    { id: "contract_type", label: "Contract Type", defaultVisible: false },
+    { id: "code", label: "Product Code", defaultVisible: false },
+  ];
 
 export const PRODUCT_INITIAL_VISIBILITY: Record<string, boolean> =
   PRODUCT_COLUMN_DEFS.reduce<Record<string, boolean>>((acc, col) => {

@@ -26,7 +26,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col h-screen sticky top-0 border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-300 select-none z-20 shrink-0",
+        "hidden lg:flex flex-col h-dvh overflow-clip border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-300 select-none z-20 shrink-0",
         isCollapsed ? "w-[72px]" : "w-[268px]"
       )}
     >

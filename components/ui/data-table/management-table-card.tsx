@@ -28,6 +28,7 @@ interface ManagementTableCardProps {
   onPageChange: (idx: number) => void;
   onPageSizeChange: (size: number) => void;
   onRowClick?: (originalRow: any) => void;
+  getRowClassName?: (originalRow: any) => string;
   errorTitle: string;
   emptyTitle: string;
   emptyDescription: string;
@@ -50,6 +51,7 @@ export function ManagementTableCard({
   onPageChange,
   onPageSizeChange,
   onRowClick,
+  getRowClassName,
   errorTitle,
   emptyTitle,
   emptyDescription,
@@ -57,11 +59,22 @@ export function ManagementTableCard({
   const rows: any[] = table.getRowModel().rows ?? [];
   const visibleCols: any[] = table.getVisibleLeafColumns() ?? [];
   const colSpan = Math.max(1, visibleCols.length);
+  const enableInnerScroll = pageSize > 20 && rows.length > 20;
 
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
-      <Table>
-        <TableHeader>
+      <Table
+        containerClassName={
+          enableInnerScroll ? "max-h-[720px] overflow-y-auto" : undefined
+        }
+      >
+        <TableHeader
+          className={
+            enableInnerScroll
+              ? "sticky top-0 z-10 shadow-[0_1px_0_0_var(--border)]"
+              : undefined
+          }
+        >
           {table.getHeaderGroups().map((headerGroup: any) => (
             <TableRow key={headerGroup.id} className="hover:bg-transparent">
               {headerGroup.headers.map((header: any) => (
@@ -115,9 +128,11 @@ export function ManagementTableCard({
                   onRowClick ? () => onRowClick(row.original) : undefined
                 }
                 className={
-                  onRowClick
-                    ? "cursor-pointer transition-colors hover:bg-[var(--table-row-hover)]"
-                    : "transition-colors hover:bg-[var(--table-row-hover)]"
+                  getRowClassName
+                    ? `transition-colors ${onRowClick ? "cursor-pointer" : ""} ${getRowClassName(row.original)}`
+                    : onRowClick
+                      ? "cursor-pointer transition-colors hover:bg-[var(--table-row-hover)]"
+                      : "transition-colors hover:bg-[var(--table-row-hover)]"
                 }
               >
                 {(typeof row.getVisibleCells === "function"

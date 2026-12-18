@@ -17,23 +17,23 @@ export const BRANCH_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
-  { id: "name", label: "Branch Name", defaultVisible: true },
-  { id: "branch_code", label: "Branch Code", defaultVisible: true },
-  { id: "helpline_number", label: "Helpline Number", defaultVisible: true },
-  { id: "email", label: "Email ID", defaultVisible: true },
-  { id: "city", label: "City", defaultVisible: true },
-  { id: "branch_manager_name", label: "Manager", defaultVisible: true },
-  { id: "status", label: "Status", defaultVisible: true },
-  { id: "branch_manager_number", label: "Manager Number", defaultVisible: false },
-  { id: "branch_manager_email", label: "Manager Email", defaultVisible: false },
-  { id: "country", label: "Country", defaultVisible: false },
-  { id: "area_code", label: "Area Code", defaultVisible: false },
-  { id: "state", label: "State", defaultVisible: false },
-  { id: "pincode", label: "Pincode", defaultVisible: false },
-  { id: "address_line_1", label: "Address Line 1", defaultVisible: false },
-  { id: "address_line_2", label: "Address Line 2", defaultVisible: false },
-  { id: "location_link", label: "Map Location", defaultVisible: false },
-];
+    { id: "name", label: "Branch Name", defaultVisible: true },
+    { id: "branch_code", label: "Branch Code", defaultVisible: true },
+    { id: "helpline_number", label: "Helpline Number", defaultVisible: true },
+    { id: "email", label: "Email ID", defaultVisible: true },
+    { id: "city", label: "City", defaultVisible: true },
+    { id: "branch_manager_name", label: "Manager", defaultVisible: true },
+    { id: "status", label: "Status", defaultVisible: true },
+    { id: "branch_manager_number", label: "Manager Number", defaultVisible: false },
+    { id: "branch_manager_email", label: "Manager Email", defaultVisible: false },
+    { id: "country", label: "Country", defaultVisible: false },
+    { id: "area_code", label: "Area Code", defaultVisible: false },
+    { id: "state", label: "State", defaultVisible: false },
+    { id: "pincode", label: "Pincode", defaultVisible: false },
+    { id: "address_line_1", label: "Address Line 1", defaultVisible: false },
+    { id: "address_line_2", label: "Address Line 2", defaultVisible: false },
+    { id: "location_link", label: "Map Location", defaultVisible: false },
+  ];
 
 export const BRANCH_INITIAL_VISIBILITY: Record<string, boolean> =
   BRANCH_COLUMN_DEFS.reduce<Record<string, boolean>>((acc, col) => {

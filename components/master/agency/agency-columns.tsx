@@ -17,46 +17,46 @@ export const AGENCY_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
-  { id: "company_name", label: "Company", defaultVisible: true },
-  { id: "agency_name", label: "Agency Name", defaultVisible: true },
-  { id: "agency_code", label: "Code", defaultVisible: true },
-  { id: "helpline_number", label: "Helpline Number", defaultVisible: true },
-  { id: "city", label: "City", defaultVisible: true },
-  { id: "status", label: "Status", defaultVisible: true },
-  { id: "branch_name", label: "Branch Name", defaultVisible: false },
-  { id: "branch_manager_name", label: "Branch Manager", defaultVisible: false },
-  {
-    id: "branch_manager_number",
-    label: "Branch Manager Number",
-    defaultVisible: false,
-  },
-  { id: "sales_manager_name", label: "Sales Manager", defaultVisible: false },
-  {
-    id: "sales_manager_number",
-    label: "Sales Manager Number",
-    defaultVisible: false,
-  },
-  { id: "email", label: "Email", defaultVisible: false },
-  { id: "company_percentage", label: "Company %", defaultVisible: false },
-  { id: "license_no", label: "License No.", defaultVisible: false },
-  {
-    id: "license_valid_from",
-    label: "License Valid From",
-    defaultVisible: false,
-  },
-  {
-    id: "license_valid_till",
-    label: "License Valid Till",
-    defaultVisible: false,
-  },
-  { id: "imf_code", label: "IMF Code", defaultVisible: false },
-  { id: "address_line1", label: "Address Line 1", defaultVisible: false },
-  { id: "address_line2", label: "Address Line 2", defaultVisible: false },
-  { id: "state", label: "State", defaultVisible: false },
-  { id: "country", label: "Country", defaultVisible: false },
-  { id: "pincode", label: "Pincode", defaultVisible: false },
-  { id: "created_at", label: "Created At", defaultVisible: false },
-];
+    { id: "company_name", label: "Company", defaultVisible: true },
+    { id: "agency_name", label: "Agency Name", defaultVisible: true },
+    { id: "agency_code", label: "Code", defaultVisible: true },
+    { id: "helpline_number", label: "Helpline Number", defaultVisible: true },
+    { id: "city", label: "City", defaultVisible: true },
+    { id: "status", label: "Status", defaultVisible: true },
+    { id: "branch_name", label: "Branch Name", defaultVisible: false },
+    { id: "branch_manager_name", label: "Branch Manager", defaultVisible: false },
+    {
+      id: "branch_manager_number",
+      label: "Branch Manager Number",
+      defaultVisible: false,
+    },
+    { id: "sales_manager_name", label: "Sales Manager", defaultVisible: false },
+    {
+      id: "sales_manager_number",
+      label: "Sales Manager Number",
+      defaultVisible: false,
+    },
+    { id: "email", label: "Email", defaultVisible: false },
+    { id: "company_percentage", label: "Company %", defaultVisible: false },
+    { id: "license_no", label: "License No.", defaultVisible: false },
+    {
+      id: "license_valid_from",
+      label: "License Valid From",
+      defaultVisible: false,
+    },
+    {
+      id: "license_valid_till",
+      label: "License Valid Till",
+      defaultVisible: false,
+    },
+    { id: "imf_code", label: "IMF Code", defaultVisible: false },
+    { id: "address_line1", label: "Address Line 1", defaultVisible: false },
+    { id: "address_line2", label: "Address Line 2", defaultVisible: false },
+    { id: "state", label: "State", defaultVisible: false },
+    { id: "country", label: "Country", defaultVisible: false },
+    { id: "pincode", label: "Pincode", defaultVisible: false },
+    { id: "created_at", label: "Created At", defaultVisible: false },
+  ];
 
 export const AGENCY_INITIAL_VISIBILITY: Record<string, boolean> =
   AGENCY_COLUMN_DEFS.reduce<Record<string, boolean>>((acc, col) => {

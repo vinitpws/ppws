@@ -37,8 +37,14 @@ export const QUERY_KEYS = {
     SUB_PRODUCT_DETAIL: (id: string) => ["subProducts", "detail", id],
   },
   QUOTATION: {
-    DASHBOARD: ["quotation", "dashboard"],
-    COUNTS: ["quotation", "counts"],
+    ALL: ["quotations"] as const,
+    DASHBOARD: (params?: Record<string, any>) => [
+      "quotations",
+      "dashboard",
+      params,
+    ],
+    COUNTS: (userUuid?: string) => ["quotations", "counts", userUuid || "all"],
+    DETAIL: (id: string) => ["quotations", "detail", id],
     RIDERS: ["quotation", "riders"],
   },
   POLICY: {
