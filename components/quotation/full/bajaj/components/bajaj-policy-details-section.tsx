@@ -186,10 +186,6 @@ export function BajajPolicyDetailsSection({
                 placeholder="Select Category"
                 isLoading={loadingCategories}
                 error={Boolean(errors.category_uuid)}
-                className={cn(
-                  errors.category_uuid &&
-                    "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                )}
               />
               <FormFieldError message={errors.category_uuid} />
             </div>
@@ -204,10 +200,6 @@ export function BajajPolicyDetailsSection({
               placeholder="Select Bajaj Product"
               isLoading={loadingProducts}
               error={Boolean(errors.product_uuid)}
-              className={cn(
-                errors.product_uuid &&
-                  "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-              )}
             />
             <FormFieldError message={errors.product_uuid} />
           </div>
@@ -226,10 +218,6 @@ export function BajajPolicyDetailsSection({
               disabled={!values.product_uuid}
               isLoading={loadingSubProducts}
               error={Boolean(errors.sub_product_uuid)}
-              className={cn(
-                errors.sub_product_uuid &&
-                  "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-              )}
             />
             <FormFieldError message={errors.sub_product_uuid} />
           </div>
@@ -251,10 +239,6 @@ export function BajajPolicyDetailsSection({
                 disabled={!values.sub_product_uuid}
                 isLoading={loadingSumInsured}
                 error={Boolean(errors.sum_insured)}
-                className={cn(
-                  errors.sum_insured &&
-                    "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                )}
               />
               <FormFieldError message={errors.sum_insured} />
             </div>
@@ -274,10 +258,6 @@ export function BajajPolicyDetailsSection({
                 placeholder="Select Tenure"
                 searchable={false}
                 error={Boolean(errors.duration)}
-                className={cn(
-                  errors.duration &&
-                    "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                )}
               />
               <FormFieldError message={errors.duration} />
             </div>
@@ -318,8 +298,7 @@ export function BajajPolicyDetailsSection({
                   placeholder="Enter 6-digit pincode"
                   className={cn(
                     "h-11 rounded-lg border-[var(--input-border)] pr-10",
-                    errors.pin_code &&
-                      "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                    errors.pin_code && "border-[#C83E4D]"
                   )}
                 />
                 {loadingPincode && (
@@ -357,7 +336,7 @@ export function BajajPolicyDetailsSection({
                 placeholder="City name"
                 className={cn(
                   "h-11 rounded-lg border-[var(--input-border)] bg-slate-50 dark:bg-slate-900/50 cursor-not-allowed text-[var(--text-body)]",
-                  errors.city && "ring-2 ring-red-400 bg-red-50/50"
+                  errors.city && "border-[#C83E4D]"
                 )}
               />
               <FormFieldError message={errors.city} />
@@ -373,7 +352,7 @@ export function BajajPolicyDetailsSection({
                 placeholder="State name"
                 className={cn(
                   "h-11 rounded-lg border-[var(--input-border)] bg-slate-50 dark:bg-slate-900/50 cursor-not-allowed text-[var(--text-body)]",
-                  errors.state && "ring-2 ring-red-400 bg-red-50/50"
+                  errors.state && "border-[#C83E4D]"
                 )}
               />
               <FormFieldError message={errors.state} />
@@ -393,7 +372,7 @@ export function BajajPolicyDetailsSection({
                 placeholder="Auto-filled Zone"
                 className={cn(
                   "h-11 rounded-lg border-[var(--input-border)] bg-slate-50 dark:bg-slate-900/50 cursor-not-allowed text-[var(--text-body)]",
-                  errors.zone && "ring-2 ring-red-400 bg-red-50/50"
+                  errors.zone && "border-[#C83E4D]"
                 )}
               />
               <FormFieldError message={errors.zone} />

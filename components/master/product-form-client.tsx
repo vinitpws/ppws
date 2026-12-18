@@ -22,6 +22,10 @@ import { useCompaniesQuery } from "@/queries/master/company.queries";
 import { useProductCategoriesQuery } from "@/queries/master/product-category.queries";
 import type { MasterStatus, ProductFormValues } from "@/types/product-master";
 import {
+  getProductAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
+import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
@@ -141,6 +145,23 @@ export function ProductFormClient({ mode }: { mode: "create" | "edit" }) {
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
+  useRegisterAutoFill({
+    id: "master-product-form",
+    label: "Product",
+    onFill: () => {
+      setValues(
+        getProductAutoFillValues({
+          companyOptions,
+          categoryOptions,
+          currentCompany: values.insurance_company_uuid,
+          currentCategory: values.product_category_uuid,
+        })
+      );
+      setErrors({});
+      toast.success("Product form auto-filled.");
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

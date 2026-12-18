@@ -1,4 +1,12 @@
+const normalizedEnvironment = (
+  process.env.NEXT_PUBLIC_ENVIRONMENT || "production"
+)
+  .trim()
+  .toLowerCase();
+
 export const APP_ENV = {
+  environment: normalizedEnvironment,
+  isLocal: normalizedEnvironment === "local",
   apiBaseUrl:
     process.env.NEXT_PUBLIC_API_URL || "https://test.primewealthcare.in/v1",
   frontendUrl:

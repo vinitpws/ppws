@@ -24,6 +24,10 @@ import {
   useUpdateBranchMutation,
 } from "@/queries/master/branch.queries";
 import type { BranchFormValues } from "@/types/branch";
+import {
+  getBranchAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import { AlertCircle, ArrowLeft, CheckCircle2, Save } from "lucide-react";
 import { toast } from "sonner";
 
@@ -103,6 +107,16 @@ export function BranchFormClient({ mode }: { mode: "create" | "edit" }) {
     raw: string,
     maxLen: number
   ) => updateField(field, raw.replace(/\D/g, "").slice(0, maxLen));
+
+  useRegisterAutoFill({
+    id: "master-branch-form",
+    label: "Branch",
+    onFill: () => {
+      setValues(getBranchAutoFillValues());
+      setErrors({});
+      toast.success("Branch form auto-filled.");
+    },
+  });
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 

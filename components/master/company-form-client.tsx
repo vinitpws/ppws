@@ -31,6 +31,11 @@ import {
 } from "@/queries/master/company.queries";
 import type { CompanyFormValues, InsuranceType } from "@/types/company";
 import {
+  createCompanyLogoSampleFile,
+  getCompanyAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
+import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
@@ -138,6 +143,23 @@ export function CompanyFormClient({ mode }: { mode: "create" | "edit" }) {
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
+  useRegisterAutoFill({
+    id: "master-company-form",
+    label: "Company",
+    onFill: async () => {
+      const sample = getCompanyAutoFillValues({
+        company_logo: values.company_logo,
+        company_logo_preview: values.company_logo_preview,
+      });
+      setValues(sample);
+      setErrors({});
+      if (!values.company_logo) {
+        await handleLogoUpload(createCompanyLogoSampleFile());
+      }
+      toast.success("Company form auto-filled.");
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

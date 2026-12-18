@@ -23,6 +23,10 @@ import type {
   ProductCategoryFormValues,
 } from "@/types/product-master";
 import {
+  getProductCategoryAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
+import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
@@ -85,6 +89,16 @@ export function ProductCategoryFormClient({
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
+  useRegisterAutoFill({
+    id: "master-product-category-form",
+    label: "Product Category",
+    onFill: () => {
+      setValues(getProductCategoryAutoFillValues());
+      setErrors({});
+      toast.success("Product category form auto-filled.");
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

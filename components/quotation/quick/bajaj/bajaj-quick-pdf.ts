@@ -32,7 +32,7 @@ export function generateAndDownloadBajajQuotationPdf(
   const bajajLogo = session.companyLogo || fd.company_logo || "";
   const insurerLogoHtml = bajajLogo
     ? `<img src="${bajajLogo}" alt="Bajaj General Insurance" style="height: 64px; max-width: 150px; object-fit: contain; border-radius: 6px; display: block;" />`
-    : `<div style="padding: 8px 14px; border: 1.5px solid #205F99; border-radius: 6px; color: #205F99; font-weight: 700; font-size: 9pt; letter-spacing: 0.5px;">BAJAJ ALLIANZ</div>`;
+    : `<div style="padding: 8px 14px; border: 1.5px solid #205F99; border-radius: 6px; color: #205F99; font-weight: 700; font-size: 9pt; letter-spacing: 0.5px;">BAJAJ GENERAL INSURANCE</div>`;
 
   const memberRows = fd.members
     .map(

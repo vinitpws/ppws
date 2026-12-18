@@ -40,6 +40,12 @@ import {
   useQuotationSumInsuredQuery,
 } from "@/queries/quotation/quick-quotation.queries";
 import { ageFromDob, parseStrictDob } from "@/helpers/quotation.helper";
+import {
+  getGcFullAutoFillValues,
+  pickFirstOptionValue,
+  pickPreferredSumInsured,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import { cn } from "@/lib/utils";
 import type {
   GcBmiState,
@@ -86,6 +92,7 @@ export function GCFullQuotationFormClient() {
 
   const [values, setValues] = useState<GcFullFormValues>(createInitialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [autoFillPending, setAutoFillPending] = useState(false);
   const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({
     1: true,
   });
@@ -200,6 +207,82 @@ export function GCFullQuotationFormClient() {
       })),
     [sumInsuredQuery.data]
   );
+
+  useRegisterAutoFill({
+    id: "full-quotation-gc",
+    label: "Generali Central Full Quotation",
+    onFill: () => {
+      setValues((prev) =>
+        getGcFullAutoFillValues({
+          current: prev,
+          categoryOptions,
+          productOptions,
+          subProductOptions,
+          sumInsuredOptions,
+        })
+      );
+      setExpandedMap({ 1: true, 2: true });
+      setErrors({});
+      setAutoFillPending(true);
+      toast.success("Generali Central full quotation auto-filled.");
+    },
+  });
+
+  useEffect(() => {
+    if (!autoFillPending) return;
+
+    if (!values.category_uuid) {
+      const nextCat = pickFirstOptionValue(categoryOptions, ["HEALTH"]);
+      if (nextCat) {
+        setValues((prev) => ({ ...prev, category_uuid: nextCat }));
+      }
+      return;
+    }
+
+    if (!values.product_uuid) {
+      const nextProd = pickFirstOptionValue(productOptions, [
+        "FG HEALTH ABSOLUTE",
+        "HEALTH ABSOLUTE",
+      ]);
+      if (nextProd) {
+        setValues((prev) => ({ ...prev, product_uuid: nextProd }));
+      }
+      return;
+    }
+
+    if (!values.sub_product_uuid) {
+      const nextSub = pickFirstOptionValue(subProductOptions, ["PLATINUM"]);
+      if (nextSub) {
+        setValues((prev) => ({ ...prev, sub_product_uuid: nextSub }));
+      }
+      return;
+    }
+
+    if (!values.family_sum_insured) {
+      const nextSi = pickPreferredSumInsured(sumInsuredOptions);
+      if (nextSi) {
+        setValues((prev) => ({
+          ...prev,
+          family_sum_insured: nextSi,
+          members: prev.members.map((m) => ({ ...m, sum_insured: nextSi })),
+        }));
+        setAutoFillPending(false);
+      }
+      return;
+    }
+
+    setAutoFillPending(false);
+  }, [
+    autoFillPending,
+    categoryOptions,
+    productOptions,
+    subProductOptions,
+    sumInsuredOptions,
+    values.category_uuid,
+    values.product_uuid,
+    values.sub_product_uuid,
+    values.family_sum_insured,
+  ]);
 
   // Live BMI computation per member (keyed by member id)
   const bmiState = useMemo(() => {

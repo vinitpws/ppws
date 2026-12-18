@@ -45,6 +45,12 @@ import {
   useQuotationSumInsuredQuery,
 } from "@/queries/quotation/quick-quotation.queries";
 import { cn } from "@/lib/utils";
+import {
+  getBajajQuickAutoFillValues,
+  pickFirstOptionValue,
+  pickPreferredSumInsured,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import type {
   BajajFamilyType,
   BajajQuickFormValues,
@@ -120,6 +126,7 @@ export function BajajQuickQuotationFormClient({
   );
   const [selectedPostOfficeIdx, setSelectedPostOfficeIdx] = useState<number>(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [autoFillPending, setAutoFillPending] = useState(false);
   const previousPayloadRef = useRef<Record<string, any> | null>(null);
   const didRestoreRef = useRef(false);
 
@@ -352,6 +359,74 @@ export function BajajQuickQuotationFormClient({
     [sumInsuredQuery.data]
   );
 
+  useRegisterAutoFill({
+    id: "quick-quotation-bajaj",
+    label: "Bajaj Quick Quote",
+    onFill: () => {
+      setSelectedPostOfficeIdx(0);
+      setValues((prev) =>
+        getBajajQuickAutoFillValues({
+          current: prev,
+          productOptions,
+          subProductOptions,
+          sumInsuredOptions,
+        })
+      );
+      setErrors({});
+      setAutoFillPending(true);
+      toast.success("Bajaj quick quotation auto-filled.");
+    },
+  });
+
+  useEffect(() => {
+    if (!autoFillPending) return;
+
+    if (!values.product_uuid) {
+      const nextProd = pickFirstOptionValue(productOptions, [
+        "FLOATER",
+        "HEALTH",
+      ]);
+      if (nextProd) {
+        setValues((prev) => ({ ...prev, product_uuid: nextProd }));
+      }
+      return;
+    }
+
+    if (!values.sub_product_uuid) {
+      const nextSub = pickFirstOptionValue(subProductOptions, [
+        "PLAN 9",
+        "MHCP",
+      ]);
+      if (nextSub) {
+        setValues((prev) => ({ ...prev, sub_product_uuid: nextSub }));
+      }
+      return;
+    }
+
+    if (!values.sum_insured) {
+      const nextSi = pickPreferredSumInsured(sumInsuredOptions);
+      if (nextSi) {
+        setValues((prev) => ({
+          ...prev,
+          sum_insured: nextSi,
+          members: prev.members.map((m) => ({ ...m, sum_insured: nextSi })),
+        }));
+        setAutoFillPending(false);
+      }
+      return;
+    }
+
+    setAutoFillPending(false);
+  }, [
+    autoFillPending,
+    productOptions,
+    subProductOptions,
+    sumInsuredOptions,
+    values.product_uuid,
+    values.sub_product_uuid,
+    values.sum_insured,
+  ]);
+
   const clearError = (key: string) => {
     setErrors((prev) => {
       if (!prev[key]) return prev;
@@ -546,12 +621,12 @@ export function BajajQuickQuotationFormClient({
       <BrandLoaderOverlay
         open={submitMutation.isPending}
         text="Generating Bajaj Quick Quote..."
-        subtext="Connecting to Bajaj Allianz engine for live base premium & loadings"
+        subtext="Connecting to Bajaj General Insurance engine for live base premium & loadings"
       />
 
       <PageHeader
         title="Bajaj Quick Quotation"
-        description="Instant Bajaj Allianz quotation with automated pincode zone & rider calculation."
+        description="Instant Bajaj General Insurance quotation with automated pincode zone & rider calculation."
         breadcrumbs={[
           { label: "Home", href: paths.quotationHome },
           { label: "Quote", href: paths.companySelect },
@@ -559,7 +634,7 @@ export function BajajQuickQuotationFormClient({
         ]}
         badge={
           <span className="inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EAF3FA] px-2.5 py-0.5 text-xs font-semibold text-[#205F99]">
-            BAJAJ ALLIANZ
+            BAJAJ GENERAL INSURANCE
           </span>
         }
         actions={

@@ -28,6 +28,10 @@ import type {
   SumInsuredRow,
 } from "@/types/product-master";
 import {
+  getSubProductAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
+import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
@@ -160,6 +164,24 @@ export function SubProductFormClient({ mode }: { mode: "create" | "edit" }) {
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
+  useRegisterAutoFill({
+    id: "master-sub-product-form",
+    label: "Sub Product",
+    onFill: () => {
+      const sample = getSubProductAutoFillValues({
+        productOptions,
+        currentProduct: values.product_uuid,
+      });
+      setEditingSumId(null);
+      setEditingRiderId(null);
+      setValues(sample.values);
+      setSumInsuredRows(sample.sumInsuredRows);
+      setRiderRows(sample.riderRows);
+      setErrors({});
+      toast.success("Sub Product form auto-filled.");
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

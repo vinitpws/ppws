@@ -60,6 +60,12 @@ import {
   useQuotationSumInsuredQuery,
 } from "@/queries/quotation/quick-quotation.queries";
 import { computeDefaultPolicyDates } from "@/helpers/quotation.helper";
+import {
+  getBajajFullAutoFillValues,
+  pickFirstOptionValue,
+  pickPreferredSumInsured,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import { extractPostOffices } from "@/utils/zone.utils";
 import type {
   BajajFullBusinessType,
@@ -132,6 +138,7 @@ export function BajajFullQuotationFormClient() {
   );
   const [selectedPostOfficeIdx, setSelectedPostOfficeIdx] = useState<number>(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [autoFillPending, setAutoFillPending] = useState(false);
   const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({
     1: true,
   });
@@ -445,6 +452,120 @@ export function BajajFullQuotationFormClient() {
       })),
     [occupationsQuery.data]
   );
+
+  useRegisterAutoFill({
+    id: "full-quotation-bajaj",
+    label: "Bajaj Full Quotation",
+    onFill: () => {
+      setSelectedPostOfficeIdx(0);
+      setValues((prev) =>
+        getBajajFullAutoFillValues({
+          current: prev,
+          products: productsQuery.data ?? [],
+          subProducts: subProductsQuery.data ?? [],
+          sumInsuredOptions,
+          occupationOptions,
+        })
+      );
+      setExpandedMap({ 1: true, 2: true });
+      setErrors({});
+      setAutoFillPending(true);
+      toast.success("Bajaj full quotation auto-filled.");
+    },
+  });
+
+  useEffect(() => {
+    if (!autoFillPending) return;
+
+    const needsOcc =
+      occupationOptions.length > 0 &&
+      values.members.some((m) => !m.occupation_code);
+    if (needsOcc) {
+      const occ = pickFirstOptionValue(occupationOptions);
+      if (occ) {
+        setValues((prev) => ({
+          ...prev,
+          members: prev.members.map((m) =>
+            m.occupation_code ? m : { ...m, occupation_code: occ }
+          ),
+        }));
+        return;
+      }
+    }
+
+    if (!values.product_uuid) {
+      const nextProd = pickFirstOptionValue(productOptions, [
+        "FLOATER",
+        "FAMILY",
+        "HEALTH",
+      ]);
+      if (nextProd) {
+        const prod = (productsQuery.data ?? []).find((p) => p.uuid === nextProd);
+        const code = String(
+          prod?.raw?.product_code ||
+            prod?.raw?.code ||
+            BAJAJ_PRODUCT_CODES.FAMILY
+        );
+        setValues((prev) => ({
+          ...prev,
+          product_uuid: nextProd,
+          product_code: code,
+        }));
+      }
+      return;
+    }
+
+    if (!values.sub_product_uuid) {
+      const nextSub = pickFirstOptionValue(subProductOptions, [
+        "PLAN 9",
+        "MHCP",
+      ]);
+      if (nextSub) {
+        const sub = (subProductsQuery.data ?? []).find(
+          (s) => s.uuid === nextSub
+        );
+        const isP1 = detectIsPlan1(sub?.sub_product_name, sub?.raw);
+        setValues((prev) => ({
+          ...prev,
+          sub_product_uuid: nextSub,
+          plan: isP1 ? "Plan 1" : "Plan 9",
+          sub_plan: isP1 ? "MHCP Plan 1" : "MHCP Plan 9",
+        }));
+      }
+      return;
+    }
+
+    if (!values.sum_insured) {
+      const nextSi = pickPreferredSumInsured(sumInsuredOptions);
+      if (nextSi) {
+        setValues((prev) => ({
+          ...prev,
+          sum_insured: nextSi,
+          members: prev.members.map((m) => ({ ...m, sum_insured: nextSi })),
+        }));
+        if (!needsOcc) {
+          setAutoFillPending(false);
+        }
+      }
+      return;
+    }
+
+    if (!needsOcc) {
+      setAutoFillPending(false);
+    }
+  }, [
+    autoFillPending,
+    occupationOptions,
+    productOptions,
+    productsQuery.data,
+    subProductOptions,
+    subProductsQuery.data,
+    sumInsuredOptions,
+    values.members,
+    values.product_uuid,
+    values.sub_product_uuid,
+    values.sum_insured,
+  ]);
 
   const clearError = (key: string) => {
     setErrors((prev) => {
@@ -1116,12 +1237,12 @@ export function BajajFullQuotationFormClient() {
             ? "Updating Bajaj Full Quotation..."
             : "Generating Bajaj Full Quote..."
         }
-        subtext="Connecting to Bajaj Allianz engine for live underwriting, riders, BMI & taxes"
+        subtext="Connecting to Bajaj General Insurance engine for live underwriting, riders, BMI & taxes"
       />
 
       <PageHeader
         title="Bajaj Full Quotation"
-        description="Comprehensive Bajaj Allianz full quotation with automated pincode zone, riders, occupation & BMI calculation."
+        description="Comprehensive Bajaj General Insurance full quotation with automated pincode zone, riders, occupation & BMI calculation."
         breadcrumbs={[
           { label: "Home", href: "/admin/quotations" },
           { label: "Quote", href: "/admin/quotations/full-quotations/create" },
@@ -1130,7 +1251,7 @@ export function BajajFullQuotationFormClient() {
         badge={
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EAF3FA] px-2.5 py-0.5 text-xs font-semibold text-[#205F99]">
-              BAJAJ ALLIANZ
+              BAJAJ GENERAL INSURANCE
             </span>
             {isEditRestore && (
               <span className="inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">

@@ -31,6 +31,10 @@ import {
 import { useCompaniesQuery } from "@/queries/master/company.queries";
 import { useBranchesQuery } from "@/queries/master/branch.queries";
 import type { AgencyFormValues } from "@/types/agency";
+import {
+  getAgencyAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import { AlertCircle, ArrowLeft, CheckCircle2, Save } from "lucide-react";
 import { toast } from "sonner";
 
@@ -173,6 +177,23 @@ export function AgencyFormClient({ mode }: { mode: "create" | "edit" }) {
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
+  useRegisterAutoFill({
+    id: "master-agency-form",
+    label: "Agency",
+    onFill: () => {
+      setValues(
+        getAgencyAutoFillValues({
+          companyOptions,
+          branchOptions,
+          currentCompany: values.select_company,
+          currentBranch: values.select_branch,
+        })
+      );
+      setErrors({});
+      toast.success("Agency form auto-filled.");
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

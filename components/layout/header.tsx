@@ -7,6 +7,7 @@ import { Menu, Sun, Moon, Search, PanelLeftClose, PanelLeft, X } from "lucide-re
 import { NotificationPopover } from "./notification-popover";
 import { UserProfileDropdown } from "./user-profile-dropdown";
 import { ModuleSearch } from "./module-search";
+import { AutoFillHeaderButton } from "./auto-fill-button";
 
 export function Header() {
   const { isCollapsed, toggleCollapse, openMobile } = useSidebar();
@@ -58,8 +59,10 @@ export function Header() {
           </div>
         </div>
 
-        {/* Right Controls: Mobile Search Toggle, Theme, Notifications, Profile */}
+        {/* Right Controls: Auto Fill (Local), Mobile Search Toggle, Theme, Notifications, Profile */}
         <div className="flex items-center justify-end gap-2 shrink-0">
+          <AutoFillHeaderButton />
+
           {/* Mobile Search Toggle */}
           <button
             type="button"

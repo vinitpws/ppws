@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { LogIn, Zap } from "lucide-react";
+import { AutoFillHeaderButton } from "@/components/layout/auto-fill-button";
 
 export default function PublicQuickQuoteLayout({
   children,
@@ -24,13 +25,16 @@ export default function PublicQuickQuoteLayout({
           </span>
         </Link>
 
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-2 rounded-lg bg-[#176B64] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#10534E]"
-        >
-          <LogIn className="h-3.5 w-3.5" />
-          Advisor Sign In
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <AutoFillHeaderButton />
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#176B64] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#10534E]"
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            Advisor Sign In
+          </Link>
+        </div>
       </header>
 
       <main className="flex-1">{children}</main>

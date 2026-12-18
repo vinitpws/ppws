@@ -37,6 +37,12 @@ import {
   useQuotationSumInsuredQuery,
 } from "@/queries/quotation/quick-quotation.queries";
 import { cn } from "@/lib/utils";
+import {
+  getGcQuickAutoFillValues,
+  pickFirstOptionValue,
+  pickPreferredSumInsured,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import type {
   GCFamilyType,
   GCQuickFormValues,
@@ -86,6 +92,7 @@ export function GCQuickQuotationFormClient({
 
   const [values, setValues] = useState<GCQuickFormValues>(createInitialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [autoFillPending, setAutoFillPending] = useState(false);
   const previousPayloadRef = useRef<Record<string, any> | null>(null);
   const didRestoreRef = useRef(false);
 
@@ -185,6 +192,81 @@ export function GCQuickQuotationFormClient({
       })),
     [sumInsuredQuery.data]
   );
+
+  useRegisterAutoFill({
+    id: "quick-quotation-gc",
+    label: "Generali Central Quick Quote",
+    onFill: () => {
+      setValues((prev) =>
+        getGcQuickAutoFillValues({
+          current: prev,
+          categoryOptions,
+          productOptions,
+          subProductOptions,
+          sumInsuredOptions,
+        })
+      );
+      setErrors({});
+      setAutoFillPending(true);
+      toast.success("Generali Central quick quotation auto-filled.");
+    },
+  });
+
+  useEffect(() => {
+    if (!autoFillPending) return;
+
+    if (!values.main_product) {
+      const nextCat = pickFirstOptionValue(categoryOptions, ["HEALTH"]);
+      if (nextCat) {
+        setValues((prev) => ({ ...prev, main_product: nextCat }));
+      }
+      return;
+    }
+
+    if (!values.product_type) {
+      const nextProd = pickFirstOptionValue(productOptions, [
+        "FG HEALTH ABSOLUTE",
+        "HEALTH ABSOLUTE",
+      ]);
+      if (nextProd) {
+        setValues((prev) => ({ ...prev, product_type: nextProd }));
+      }
+      return;
+    }
+
+    if (!values.cover_type) {
+      const nextCover = pickFirstOptionValue(subProductOptions, ["PLATINUM"]);
+      if (nextCover) {
+        setValues((prev) => ({ ...prev, cover_type: nextCover }));
+      }
+      return;
+    }
+
+    if (!values.family_sum_insured) {
+      const nextSi = pickPreferredSumInsured(sumInsuredOptions);
+      if (nextSi) {
+        setValues((prev) => ({
+          ...prev,
+          family_sum_insured: nextSi,
+          members: prev.members.map((m) => ({ ...m, sum_insured: nextSi })),
+        }));
+        setAutoFillPending(false);
+      }
+      return;
+    }
+
+    setAutoFillPending(false);
+  }, [
+    autoFillPending,
+    categoryOptions,
+    productOptions,
+    subProductOptions,
+    sumInsuredOptions,
+    values.main_product,
+    values.product_type,
+    values.cover_type,
+    values.family_sum_insured,
+  ]);
 
   const selectedProductName = useMemo(() => {
     const found = (productsQuery.data ?? []).find(

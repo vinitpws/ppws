@@ -41,10 +41,7 @@ export function BajajFamilyTypeSection({
   return (
     <div
       data-error-key="family_type"
-      className={cn(
-        "flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)]/45 p-4 sm:p-5 space-y-3.5 transition-all",
-        error && "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-      )}
+      className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)]/45 p-4 sm:p-5 space-y-3.5 transition-all"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/60 text-[#205F99] dark:text-sky-400">

@@ -212,16 +212,11 @@ export function BajajMemberCard({
     });
   };
 
-  const hasCardError = Object.keys(errors).some((k) =>
-    k.startsWith(`${errPrefix}.`)
-  );
-
   return (
     <div
       className={cn(
         "overflow-hidden rounded-xl border border-[var(--border)] border-l-4 border-l-[#205F99] bg-[var(--surface)] shadow-2xs transition-all",
         member.is_head && "ring-1 ring-[#205F99]/20",
-        hasCardError && "ring-2 ring-red-400/70",
         !isPresent && "pointer-events-none select-none"
       )}
     >
@@ -336,8 +331,7 @@ export function BajajMemberCard({
                   placeholder="ENTER FIRST NAME"
                   className={cn(
                     "h-11 rounded-lg border-[var(--input-border)]",
-                    errors[`${errPrefix}.first_name`] &&
-                      "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                    errors[`${errPrefix}.first_name`] && "border-[#C83E4D]"
                   )}
                 />
                 <FormFieldError message={errors[`${errPrefix}.first_name`]} />
@@ -358,8 +352,7 @@ export function BajajMemberCard({
                   placeholder="ENTER MIDDLE NAME"
                   className={cn(
                     "h-11 rounded-lg border-[var(--input-border)]",
-                    errors[`${errPrefix}.middle_name`] &&
-                      "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                    errors[`${errPrefix}.middle_name`] && "border-[#C83E4D]"
                   )}
                 />
                 <FormFieldError message={errors[`${errPrefix}.middle_name`]} />
@@ -380,8 +373,7 @@ export function BajajMemberCard({
                   placeholder="ENTER LAST NAME"
                   className={cn(
                     "h-11 rounded-lg border-[var(--input-border)]",
-                    errors[`${errPrefix}.last_name`] &&
-                      "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                    errors[`${errPrefix}.last_name`] && "border-[#C83E4D]"
                   )}
                 />
                 <FormFieldError message={errors[`${errPrefix}.last_name`]} />
@@ -421,10 +413,6 @@ export function BajajMemberCard({
                   placeholder="Select Relation"
                   searchable={false}
                   error={Boolean(errors[`${errPrefix}.relation`])}
-                  className={cn(
-                    errors[`${errPrefix}.relation`] &&
-                      "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                  )}
                 />
                 <FormFieldError message={errors[`${errPrefix}.relation`]} />
               </div>
@@ -462,10 +450,6 @@ export function BajajMemberCard({
                   }}
                   placeholder="DD-MM-YYYY"
                   error={Boolean(errors[`${errPrefix}.dob`])}
-                  className={cn(
-                    errors[`${errPrefix}.dob`] &&
-                      "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                  )}
                 />
                 <FormFieldError message={errors[`${errPrefix}.dob`]} />
               </div>
@@ -481,10 +465,6 @@ export function BajajMemberCard({
                   placeholder="Select Gender"
                   searchable={false}
                   error={Boolean(errors[`${errPrefix}.gender`])}
-                  className={cn(
-                    errors[`${errPrefix}.gender`] &&
-                      "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                  )}
                 />
                 <FormFieldError message={errors[`${errPrefix}.gender`]} />
               </div>
@@ -511,10 +491,6 @@ export function BajajMemberCard({
                   placeholder="Select Marital Status"
                   searchable={false}
                   error={Boolean(errors[`${errPrefix}.marital_status`])}
-                  className={cn(
-                    errors[`${errPrefix}.marital_status`] &&
-                      "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                  )}
                 />
                 <FormFieldError
                   message={errors[`${errPrefix}.marital_status`]}
@@ -534,10 +510,6 @@ export function BajajMemberCard({
                   placeholder="Select Occupation"
                   isLoading={loadingOccupations}
                   error={Boolean(errors[`${errPrefix}.occupation_code`])}
-                  className={cn(
-                    errors[`${errPrefix}.occupation_code`] &&
-                      "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                  )}
                 />
                 <FormFieldError
                   message={errors[`${errPrefix}.occupation_code`]}
@@ -566,8 +538,7 @@ export function BajajMemberCard({
                   placeholder="e.g. 50000"
                   className={cn(
                     "h-11 rounded-lg border-[var(--input-border)]",
-                    errors[`${errPrefix}.monthly_income`] &&
-                      "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                    errors[`${errPrefix}.monthly_income`] && "border-[#C83E4D]"
                   )}
                 />
                 {monthlyNum > 0 && (
@@ -592,10 +563,6 @@ export function BajajMemberCard({
                     placeholder="Select Member Sum Insured"
                     isLoading={loadingSumInsured}
                     error={Boolean(errors[`${errPrefix}.sum_insured`])}
-                    className={cn(
-                      errors[`${errPrefix}.sum_insured`] &&
-                        "ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
-                    )}
                   />
                   <FormFieldError
                     message={errors[`${errPrefix}.sum_insured`]}
@@ -630,8 +597,7 @@ export function BajajMemberCard({
                     placeholder="10-digit mobile"
                     className={cn(
                       "h-11 rounded-l-none rounded-r-lg border-[var(--input-border)]",
-                      errors[`${errPrefix}.mobile`] &&
-                        "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                      errors[`${errPrefix}.mobile`] && "border-[#C83E4D]"
                     )}
                   />
                 </div>
@@ -662,7 +628,7 @@ export function BajajMemberCard({
                     className={cn(
                       "h-11 rounded-l-none rounded-r-lg border-[var(--input-border)]",
                       errors[`${errPrefix}.alternate_mobile`] &&
-                        "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                        "border-[#C83E4D]"
                     )}
                   />
                 </div>
@@ -682,8 +648,7 @@ export function BajajMemberCard({
                   placeholder="Optional email address"
                   className={cn(
                     "h-11 rounded-lg border-[var(--input-border)]",
-                    errors[`${errPrefix}.email`] &&
-                      "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                    errors[`${errPrefix}.email`] && "border-[#C83E4D]"
                   )}
                 />
                 <FormFieldError message={errors[`${errPrefix}.email`]} />
@@ -734,8 +699,7 @@ export function BajajMemberCard({
                       placeholder="HEIGHT IN CM"
                       className={cn(
                         "h-11 rounded-lg border-[var(--input-border)]",
-                        errors[`${errPrefix}.height`] &&
-                          "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                        errors[`${errPrefix}.height`] && "border-[#C83E4D]"
                       )}
                     />
                   ) : (
@@ -755,8 +719,7 @@ export function BajajMemberCard({
                           placeholder="Feet"
                           className={cn(
                             "h-11 rounded-lg border-[var(--input-border)] pr-8",
-                            errors[`${errPrefix}.height`] &&
-                              "border-red-400 ring-2 ring-red-400 bg-red-50/50"
+                            errors[`${errPrefix}.height`] && "border-[#C83E4D]"
                           )}
                         />
                         <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-[var(--text-secondary)]">
@@ -783,8 +746,7 @@ export function BajajMemberCard({
                           placeholder="Inch"
                           className={cn(
                             "h-11 rounded-lg border-[var(--input-border)] pr-8",
-                            errors[`${errPrefix}.height`] &&
-                              "border-red-400 ring-2 ring-red-400 bg-red-50/50"
+                            errors[`${errPrefix}.height`] && "border-[#C83E4D]"
                           )}
                         />
                         <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-[var(--text-secondary)]">
@@ -817,8 +779,7 @@ export function BajajMemberCard({
                     placeholder="WEIGHT IN KG"
                     className={cn(
                       "h-11 rounded-lg border-[var(--input-border)]",
-                      errors[`${errPrefix}.weight`] &&
-                        "border-red-400 ring-2 ring-red-400 bg-red-50/50 dark:bg-red-950/20"
+                      errors[`${errPrefix}.weight`] && "border-[#C83E4D]"
                     )}
                   />
                   <FormFieldError message={errors[`${errPrefix}.weight`]} />

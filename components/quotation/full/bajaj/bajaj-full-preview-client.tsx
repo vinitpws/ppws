@@ -934,9 +934,10 @@ export function BajajFullQuotationPreviewClient() {
         </div>
 
         {/* Middle Row: Left Controls Card (7 cols) + Right Members & Premium Summary (5 cols) */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
           {/* LEFT: Sum Insured Grid, Plan Variant, Policy Term & Policy Summary */}
-          <div className="xl:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-6 shadow-2xs">
+          <div className="xl:col-span-7 flex h-full flex-col gap-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xs">
+            <div className="space-y-6 shrink-0">
             {fd.family_type === "FAMILY" && sumInsuredOptions.length > 0 && (
               <div className="space-y-3">
                 <h3 className="text-sm font-bold text-[var(--text-primary)]">
@@ -1017,10 +1018,11 @@ export function BajajFullQuotationPreviewClient() {
                 })}
               </div>
             </div>
+            </div>
 
             {/* Policy Details & Location Summary */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)]/50 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-1 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)]/50 p-4 gap-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                   Policy Coverage &amp; Location Summary
                 </h4>
@@ -1037,91 +1039,140 @@ export function BajajFullQuotationPreviewClient() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)] block">
+              <div className="grid flex-1 auto-rows-fr grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
                     Business Type
                   </span>
-                  <span className="font-bold text-[var(--text-primary)]">
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
                     {fd.business_type}
                   </span>
                 </div>
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)] block">
+                <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
+                    Plan / Variant
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)] truncate">
+                    {sessionState.subProductName || fd.sub_plan || fd.plan}
+                  </span>
+                </div>
+                <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
+                    Payment Mode
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                    {fd.payment_frequency === "FULL"
+                      ? "One-Time (Full)"
+                      : fd.payment_frequency.replace("_", "-")}
+                  </span>
+                </div>
+                <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
                     Location / Zone
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
-                    <MapPin className="h-3 w-3 text-[#0277BD]" />
-                    {[fd.city, fd.pin_code, formatZoneDisplay(fd.zone)]
-                      .filter(Boolean)
-                      .join(" • ")}
+                  <span className="mt-1 inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0277BD]" />
+                    <span className="truncate">
+                      {[fd.city, fd.pin_code, formatZoneDisplay(fd.zone)]
+                        .filter(Boolean)
+                        .join(" • ")}
+                    </span>
                   </span>
                 </div>
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)] block">
+                <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
                     Policy Period
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
-                    <CalendarClock className="h-3 w-3 text-[#0277BD]" />
-                    {fd.policy_start_date && fd.policy_end_date
-                      ? `${fd.policy_start_date} – ${fd.policy_end_date}`
-                      : `${fd.duration} Year(s)`}
+                  <span className="mt-1 inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
+                    <CalendarClock className="h-3.5 w-3.5 shrink-0 text-[#0277BD]" />
+                    <span>
+                      {fd.policy_start_date && fd.policy_end_date
+                        ? `${fd.policy_start_date} – ${fd.policy_end_date}`
+                        : `${fd.duration} Year(s)`}
+                    </span>
                   </span>
                 </div>
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)] block">
+                <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
+                    Coverage Sum Insured
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)] tabular-nums">
+                    {fd.family_type === "FAMILY" && fd.sum_insured
+                      ? inr(fd.sum_insured)
+                      : "Individual SI"}
+                  </span>
+                </div>
+                <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
                     PED / Disease Wait
                   </span>
-                  <span className="font-bold text-[var(--text-primary)]">
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
                     {fd.ped_waiting_period}m / {fd.specific_disease_waiting}m
                   </span>
                 </div>
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)] block">
+                <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
                     Pre / Post Hosp.
                   </span>
-                  <span className="font-bold text-[var(--text-primary)]">
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
                     {fd.pre_hospitalization}d / {fd.post_hospitalization}d
                   </span>
                 </div>
-                {isPlan9 && (
+                {isPlan9 ? (
                   <>
-                    <div>
-                      <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)] block">
+                    <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
                         Voluntary Co-Pay
                       </span>
-                      <span className="font-bold text-[var(--text-primary)]">
+                      <span className="mt-1 block font-bold text-[var(--text-primary)]">
                         {fd.voluntary_co_pay || "0% (Nil)"}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)] block">
+                    <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
                         Deductible
                       </span>
-                      <span className="font-bold text-[var(--text-primary)]">
+                      <span className="mt-1 block font-bold text-[var(--text-primary)]">
                         {Number(fd.voluntary_aggregate_deductible) > 0
                           ? inr(fd.voluntary_aggregate_deductible)
                           : "₹0 (Nil)"}
                       </span>
                     </div>
-                    <div>
-                      <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)] block">
-                        Consumables / Bonus
+                    <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
+                        Consumables
                       </span>
-                      <span className="font-bold text-[var(--text-primary)]">
-                        {fd.consumable} / {fd.cumulative_bonus_options || "NA"}
+                      <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                        {fd.consumable || "No"}
+                      </span>
+                    </div>
+                    <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
+                        Cumulative Bonus
+                      </span>
+                      <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                        {fd.cumulative_bonus_options || "Not Applicable"}
                       </span>
                     </div>
                   </>
+                ) : (
+                  <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-2xs">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] block">
+                      Family Type
+                    </span>
+                    <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                      {fd.family_type}
+                    </span>
+                  </div>
                 )}
               </div>
             </div>
           </div>
 
           {/* RIGHT: Premium Summary on top + Collapsible Insured Members Details underneath */}
-          <div className="xl:col-span-5 space-y-5">
+          <div className="xl:col-span-5 flex h-full flex-col gap-5">
             {/* Premium Summary Card */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5 shadow-2xs">
+            <div className="shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5 shadow-2xs">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
                   <IndianRupee className="h-5 w-5" />
@@ -1188,11 +1239,14 @@ export function BajajFullQuotationPreviewClient() {
             </div>
 
             {/* Collapsible Insured Members Details Card */}
-            <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
               <button
                 type="button"
                 onClick={() => setMembersExpanded((v) => !v)}
-                className="w-full flex items-center justify-between border-b border-[var(--border)] px-5 py-4 text-left hover:bg-[var(--surface-hover)]/40 transition-colors cursor-pointer"
+                className={cn(
+                  "w-full flex items-center justify-between px-5 py-4 text-left hover:bg-[var(--surface-hover)]/40 transition-colors cursor-pointer",
+                  membersExpanded && "border-b border-[var(--border)]"
+                )}
               >
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
@@ -1233,24 +1287,6 @@ export function BajajFullQuotationPreviewClient() {
                       }}
                     />
                   ))}
-
-                  {sessionState.selectedRiderLabels.length > 0 && (
-                    <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--text-primary)] mr-1">
-                        <ShieldCheck className="h-3.5 w-3.5 text-[#0277BD]" />
-                        Policy Riders:
-                      </span>
-                      {sessionState.selectedRiderLabels.map((lbl) => (
-                        <span
-                          key={lbl}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] dark:border-sky-800 bg-[#EAF3FA] dark:bg-sky-950/50 px-2 py-0.5 text-[11px] font-medium text-[#0277BD] dark:text-sky-300"
-                        >
-                          <CheckCircle2 className="h-3 w-3" />
-                          {lbl}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
             </div>
