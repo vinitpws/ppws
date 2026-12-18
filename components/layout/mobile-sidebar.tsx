@@ -1,0 +1,67 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { useAuth } from "@/hooks/use-auth";
+import { ROLE_LABELS, SystemRole } from "@/lib/constants/roles";
+import { X } from "lucide-react";
+import { SidebarBrand } from "./sidebar-brand";
+import { SidebarNav } from "./sidebar-nav";
+
+export function MobileSidebar() {
+  const pathname = usePathname();
+  const { isMobileOpen, closeMobile } = useSidebar();
+  const { role } = useAuth();
+
+  const currentRole = role || SystemRole.ADMIN;
+
+  // Auto-close drawer on route change
+  useEffect(() => {
+    closeMobile();
+  }, [pathname, closeMobile]);
+
+  if (!isMobileOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden">
+      {/* Backdrop Overlay */}
+      <div
+        className="fixed inset-0 bg-[#173F5F]/45 backdrop-blur-xs transition-opacity"
+        onClick={closeMobile}
+        aria-hidden="true"
+      />
+
+      {/* Drawer */}
+      <aside className="fixed inset-y-0 left-0 w-[290px] max-w-[85vw] bg-[var(--surface-secondary)] shadow-2xl flex flex-col border-r border-[var(--border)] animate-in slide-in-from-left duration-200">
+        {/* Brand Header */}
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4">
+          <SidebarBrand onNavigate={closeMobile} />
+          <button
+            type="button"
+            onClick={closeMobile}
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-secondary)] cursor-pointer shrink-0 transition-colors"
+            aria-label="Close navigation menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Navigation Items */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3.5">
+          <SidebarNav role={currentRole} onItemClick={closeMobile} />
+        </div>
+
+        {/* Footer */}
+        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)]/70 px-4 py-3 flex items-center justify-between">
+          <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+            Prime Wealth Care
+          </span>
+          <span className="text-[10px] font-medium text-[var(--text-secondary)] truncate">
+            {ROLE_LABELS[currentRole]}
+          </span>
+        </div>
+      </aside>
+    </div>
+  );
+}
