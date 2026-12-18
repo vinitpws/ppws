@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import {
   SIDEBAR_MENU_ITEMS,
   getVisibleMenuItems,
@@ -16,7 +16,7 @@ import { NavItem } from "@/types/navigation";
 import { cn } from "@/lib/utils";
 
 interface SidebarNavProps {
-  role: SystemRoleType;
+  roles: SystemRoleType[];
   isCollapsed?: boolean;
   onItemClick?: () => void;
 }
@@ -33,43 +33,37 @@ interface FlyoutState {
  * when the desktop sidebar is collapsed.
  */
 export function SidebarNav({
-  role,
+  roles,
   isCollapsed = false,
   onItemClick,
 }: SidebarNavProps) {
   const pathname = usePathname();
 
   const visibleItems = useMemo(
-    () => getVisibleMenuItems(SIDEBAR_MENU_ITEMS, role),
-    [role]
+    () => getVisibleMenuItems(SIDEBAR_MENU_ITEMS, roles),
+    [roles]
   );
 
-  // Track expanded parent submenus by title
+  // Track expanded parent submenu (single-open accordion: opening one closes others)
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>(
     () => {
-      const initial: Record<string, boolean> = {};
       for (const item of visibleItems) {
         if (item.children && isParentMenuActive(pathname, item)) {
-          initial[item.title] = true;
+          return { [item.title]: true };
         }
       }
-      return initial;
+      return {};
     }
   );
 
-  // Auto-expand the parent menu item whose submenu matches the current URL
+  // Auto-expand only the parent menu item whose submenu matches the current URL
   useEffect(() => {
-    setExpandedMenus((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const item of visibleItems) {
-        if (item.children && isParentMenuActive(pathname, item) && !next[item.title]) {
-          next[item.title] = true;
-          changed = true;
-        }
+    for (const item of visibleItems) {
+      if (item.children && isParentMenuActive(pathname, item)) {
+        setExpandedMenus({ [item.title]: true });
+        return;
       }
-      return changed ? next : prev;
-    });
+    }
   }, [pathname, visibleItems]);
 
   // Portal hover flyout state for collapsed desktop mode
@@ -126,15 +120,12 @@ export function SidebarNav({
   };
 
   const toggleMenu = (title: string) => {
-    setExpandedMenus((prev) => ({
-      ...prev,
-      [title]: !prev[title],
-    }));
+    setExpandedMenus((prev) => (prev[title] ? {} : { [title]: true }));
   };
 
   return (
     <>
-      <nav aria-label="Main navigation" className="space-y-1">
+      <nav aria-label="Main navigation" className="space-y-2.5">
         {visibleItems.map((item) => {
           const Icon = item.icon;
           const hasChildren = Boolean(item.children && item.children.length > 0);
@@ -153,10 +144,10 @@ export function SidebarNav({
                   "group relative flex items-center rounded-lg transition-colors duration-150 select-none cursor-pointer",
                   isCollapsed
                     ? "justify-center p-2.5"
-                    : "gap-3 px-3 py-2.5 text-[13px]",
+                    : "gap-3.5 px-3.5 py-2.5 text-[13px]",
                   isActive
                     ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--teal-dark)]"
-                    : "text-[var(--text-primary)] font-medium hover:bg-[var(--surface-hover)] hover:text-[var(--primary-hover)]"
+                    : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
                 )}
               >
                 <Icon
@@ -164,7 +155,7 @@ export function SidebarNav({
                     "h-[18px] w-[18px] shrink-0 transition-colors",
                     isActive
                       ? "text-[var(--teal-dark)]"
-                      : "text-[var(--text-secondary)] group-hover:text-[var(--primary)]"
+                      : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
                   )}
                 />
                 {!isCollapsed && (
@@ -177,7 +168,7 @@ export function SidebarNav({
           }
 
           return (
-            <div key={item.title} className="space-y-0.5">
+            <div key={item.title} className="space-y-1">
               <button
                 type="button"
                 onClick={() => !isCollapsed && toggleMenu(item.title)}
@@ -188,10 +179,10 @@ export function SidebarNav({
                   "group relative flex w-full items-center rounded-lg transition-colors duration-150 select-none cursor-pointer text-left",
                   isCollapsed
                     ? "justify-center p-2.5"
-                    : "gap-3 px-3 py-2.5 text-[13px]",
+                    : "gap-3.5 px-3.5 py-2.5 text-[13px]",
                   isActive
                     ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--teal-dark)]"
-                    : "text-[var(--text-primary)] font-medium hover:bg-[var(--surface-hover)] hover:text-[var(--primary-hover)]"
+                    : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
                 )}
               >
                 <Icon
@@ -199,7 +190,7 @@ export function SidebarNav({
                     "h-[18px] w-[18px] shrink-0 transition-colors",
                     isActive
                       ? "text-[var(--teal-dark)]"
-                      : "text-[var(--text-secondary)] group-hover:text-[var(--primary)]"
+                      : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
                   )}
                 />
                 {!isCollapsed && (
@@ -213,43 +204,57 @@ export function SidebarNav({
                         isExpanded ? "rotate-180" : "rotate-0",
                         isActive
                           ? "text-[var(--teal-dark)]"
-                          : "text-[var(--text-secondary)]"
+                          : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
                       )}
                     />
                   </>
                 )}
               </button>
 
-              {/* Expanded Submenu List */}
+              {/* Expanded Submenu List with Curved Tree Branch Connectors */}
               {!isCollapsed && isExpanded && item.children && (
-                <div className="ml-4 pl-3 border-l border-[var(--border)] space-y-0.5 py-0.5">
-                  {item.children.map((sub) => {
+                <div className="relative ml-6 mt-0.5 mb-1">
+                  {item.children.map((sub, idx) => {
                     const isSubActive = isRouteActive(
                       pathname,
                       sub,
                       item.children
                     );
+                    const isLast = idx === item.children!.length - 1;
                     return (
                       <Link
                         key={sub.href}
                         href={sub.href}
                         onClick={onItemClick}
-                        className={cn(
-                          "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[12.5px] transition-colors duration-150 select-none cursor-pointer",
-                          isSubActive
-                            ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold"
-                            : "text-[var(--text-body)] font-medium hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"
-                        )}
+                        className="group/sub relative flex items-center pl-6 pr-2.5 py-2 text-[13px] select-none cursor-pointer"
                       >
+                        {/* Continuous vertical trunk line for non-last items */}
+                        {!isLast && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-0 top-0 bottom-0 w-[1.5px] bg-[var(--input-border)]"
+                          />
+                        )}
+                        {/* Smooth curved L-branch connector */}
                         <span
+                          aria-hidden="true"
                           className={cn(
-                            "h-1.5 w-1.5 rounded-full shrink-0 transition-colors",
+                            "pointer-events-none absolute left-0 top-0 h-1/2 w-4 rounded-bl-[10px] border-b-[1.5px] border-l-[1.5px] transition-colors duration-150",
                             isSubActive
-                              ? "bg-[var(--teal-dark)]"
-                              : "bg-[var(--text-muted)]"
+                              ? "z-10 border-[var(--teal)]"
+                              : "border-[var(--input-border)] group-hover/sub:z-10 group-hover/sub:border-[var(--teal)]"
                           )}
                         />
-                        <span className="truncate">{sub.title}</span>
+                        <span
+                          className={cn(
+                            "truncate transition-colors duration-150",
+                            isSubActive
+                              ? "font-bold text-[var(--teal-dark)] dark:text-[var(--teal)]"
+                              : "font-medium text-[var(--text-body)] group-hover/sub:text-[var(--teal-dark)]"
+                          )}
+                        >
+                          {sub.title}
+                        </span>
                       </Link>
                     );
                   })}
@@ -299,21 +304,23 @@ export function SidebarNav({
                         onItemClick?.();
                       }}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors",
+                        "group/sub flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors",
                         isSubActive
                           ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold"
-                          : "text-[var(--text-body)] font-medium hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"
+                          : "text-[var(--text-body)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
                       )}
                     >
-                      <span
-                        className={cn(
-                          "h-1.5 w-1.5 rounded-full shrink-0",
-                          isSubActive
-                            ? "bg-[var(--teal-dark)]"
-                            : "bg-[var(--text-muted)]"
-                        )}
-                      />
-                      <span className="truncate">{sub.title}</span>
+                      <span className="flex items-center gap-2 min-w-0">
+                        <ChevronRight
+                          className={cn(
+                            "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
+                            isSubActive
+                              ? "text-[var(--teal-dark)] translate-x-0.5"
+                              : "text-[var(--text-muted)] group-hover/sub:text-[var(--teal-dark)] group-hover/sub:translate-x-0.5"
+                          )}
+                        />
+                        <span className="truncate">{sub.title}</span>
+                      </span>
                     </Link>
                   );
                 })}
@@ -330,7 +337,7 @@ export function SidebarNav({
                     "flex items-center rounded-lg px-3 py-2 text-xs transition-colors",
                     isRouteActive(pathname, flyout.item)
                       ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold"
-                      : "text-[var(--text-body)] font-medium hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"
+                      : "text-[var(--text-body)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
                   )}
                 >
                   Open {flyout.item.title}

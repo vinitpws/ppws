@@ -8,7 +8,7 @@ import { Toaster as Sonner } from "sonner";
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 export function Toaster({ ...props }: ToasterProps) {
-  const { theme = "system", resolvedTheme } = useTheme();
+  const { theme = "light", resolvedTheme } = useTheme();
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
@@ -44,7 +44,7 @@ export function Toaster({ ...props }: ToasterProps) {
             ? "group-[.toast]:!text-slate-400 text-xs"
             : "group-[.toast]:!text-slate-500 text-xs",
           actionButton:
-            "group-[.toast]:!bg-[var(--primary)] group-[.toast]:!text-white font-medium rounded-xl text-xs",
+            "group-[.toast]:!bg-[var(--teal-dark)] group-[.toast]:!text-white font-medium rounded-xl text-xs",
           cancelButton: isDark
             ? "group-[.toast]:!bg-slate-800 group-[.toast]:!text-slate-200 font-medium rounded-xl text-xs"
             : "group-[.toast]:!bg-slate-100 group-[.toast]:!text-slate-700 font-medium rounded-xl text-xs",

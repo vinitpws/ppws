@@ -1,14 +1,16 @@
 export interface ApiResponse<T = any> {
   success: boolean;
-  status?: "success" | "error" | string;
+  status?: string;
   message?: string;
   data?: T;
   error?: any;
+  errors?: Record<string, any>;
   statusCode?: number;
 }
 
 export interface PaginatedResponse<T = any> {
   success: boolean;
+  status?: string;
   data: T[];
   pagination: {
     total: number;

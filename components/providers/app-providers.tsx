@@ -7,7 +7,6 @@ import { JotaiProvider } from "./jotai-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa/pwa-register";
-import { PwaInstallBanner } from "@/components/pwa/pwa-install-banner";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -18,7 +17,6 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             {children}
             <Toaster />
             <PwaRegister />
-            <PwaInstallBanner />
           </TooltipProvider>
         </QueryProvider>
       </JotaiProvider>

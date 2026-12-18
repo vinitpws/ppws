@@ -57,7 +57,35 @@ export default function proxy(request: NextRequest) {
 
   // 3. Role-based Route Permissions Gating
   if (token && role && isProtectedRoute) {
-    // Super Admin and Admin have access everywhere
+    // Admin-only PPL & Master Entry routes: redirect unauthorized users back to /dashboard
+    if (
+      (pathname === "/ppl" ||
+        pathname.startsWith("/ppl/") ||
+        pathname.startsWith("/ppl-dashboard") ||
+        pathname === "/admin/master/company" ||
+        pathname.startsWith("/admin/master/company/") ||
+        pathname === "/admin/master/agency" ||
+        pathname.startsWith("/admin/master/agency/") ||
+        pathname === "/admin/master/productcategory" ||
+        pathname.startsWith("/admin/master/productcategory/") ||
+        pathname === "/admin/master/product" ||
+        pathname.startsWith("/admin/master/product/") ||
+        pathname === "/admin/master/sub-product" ||
+        pathname.startsWith("/admin/master/sub-product/")) &&
+      role !== SystemRole.ADMIN
+    ) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+    if (
+      (pathname === "/admin/master/branch" ||
+        pathname.startsWith("/admin/master/branch/")) &&
+      role !== SystemRole.ADMIN &&
+      role !== SystemRole.SUPER_ADMIN
+    ) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+
+    // Super Admin and Admin have access to all other workspace routes
     if (role === SystemRole.SUPER_ADMIN || role === SystemRole.ADMIN) {
       return NextResponse.next();
     }

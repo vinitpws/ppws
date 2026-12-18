@@ -25,10 +25,9 @@ import {
   SelectItem,
 } from "@/components/ui/select"
 import { useAuth } from "@/hooks/use-auth"
+import { usePwaInstall } from "@/hooks/use-pwa-install"
 import {
   useCurrentUserQuery,
-  useUserSessionsQuery,
-  useRevokeSessionMutation,
   useUpdateProfileMutation,
   useChangePasswordMutation,
   useUploadAvatarMutation,
@@ -41,10 +40,8 @@ import {
   User,
   ShieldCheck,
   Lock,
-  Laptop,
   Smartphone,
-  Tablet,
-  Trash2,
+  Download,
   Camera,
   Upload,
   RefreshCw,
@@ -79,8 +76,7 @@ export default function ProfilePage() {
 
   // Queries & Mutations
   const profileQuery = useCurrentUserQuery()
-  const sessionsQuery = useUserSessionsQuery()
-  const revokeSessionMutation = useRevokeSessionMutation()
+  const { isInstalled, installApp } = usePwaInstall()
   const updateProfileMutation = useUpdateProfileMutation()
   const changePasswordMutation = useChangePasswordMutation()
   const uploadAvatarMutation = useUploadAvatarMutation()
@@ -89,7 +85,6 @@ export default function ProfilePage() {
   const [copiedId, setCopiedId] = useState(false)
 
   // Confirmation Alert Dialog States
-  const [sessionToRevoke, setSessionToRevoke] = useState<any | null>(null)
   const [showRemoveAvatarConfirm, setShowRemoveAvatarConfirm] = useState(false)
 
   // Form states
@@ -177,18 +172,7 @@ export default function ProfilePage() {
     `${personalForm.first_name} ${personalForm.last_name}`.trim() ||
     activeUser?.email ||
     "Enterprise Admin"
-  const initials = getInitials(displayName || "EA")
-
-  // Determine active sessions list from query or /api/v1/auth/me response
-  const activeSessionsList: any[] =
-    sessionsQuery.data && sessionsQuery.data.length > 0
-      ? sessionsQuery.data
-      : (activeUser as any)?.session?.activeSessions ||
-        (activeUser as any)?.sessions ||
-        []
-
-  const totalSessionsCount =
-    (activeUser as any)?.session?.totalActive || activeSessionsList.length || 1
+  const initials = getInitials(displayName || "PW")
 
   // Avatar Upload Handlers
   const handleAvatarFileClick = () => {
@@ -292,20 +276,13 @@ export default function ProfilePage() {
     }
   }
 
-  const getDeviceIcon = (deviceType: string = "DESKTOP") => {
-    const type = deviceType.toUpperCase()
-    if (type === "MOBILE") return <Smartphone className="h-5 w-5" />
-    if (type === "TABLET") return <Tablet className="h-5 w-5" />
-    return <Laptop className="h-5 w-5" />
-  }
-
   return (
     <div className="flex min-h-full w-full flex-col">
       <PageHeader
         title="My Profile & Security"
-        description="Manage your enterprise account, security credentials, active sessions, and personal preferences."
+        description="Manage your Prime Wealth Care account, security credentials, app installation, and preferences."
         breadcrumbs={[
-          { label: "Dashboard", href: "/admin" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Profile" },
         ]}
         actions={
@@ -314,14 +291,13 @@ export default function ProfilePage() {
             size="sm"
             onClick={() => {
               profileQuery.refetch()
-              sessionsQuery.refetch()
             }}
-            disabled={profileQuery.isRefetching || sessionsQuery.isRefetching}
+            disabled={profileQuery.isRefetching}
             className="gap-2 text-xs"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${
-                profileQuery.isRefetching || sessionsQuery.isRefetching
+                profileQuery.isRefetching
                   ? "animate-spin text-[var(--primary)]"
                   : ""
               }`}
@@ -395,10 +371,6 @@ export default function ProfilePage() {
                         {(ROLE_LABELS as Record<string, string>)[role] || role}
                       </Badge>
                     )}
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Active
-                    </span>
                   </div>
 
                   <p
@@ -428,7 +400,7 @@ export default function ProfilePage() {
                           title="Copy user ID"
                         >
                           {copiedId ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                            <Check className="h-3.5 w-3.5 text-[var(--primary)]" />
                           ) : (
                             <Copy className="h-3.5 w-3.5" />
                           )}
@@ -487,16 +459,6 @@ export default function ProfilePage() {
                 <span>Security & Password</span>
               </TabsTrigger>
               <TabsTrigger
-                value="sessions"
-                className="gap-2 px-4 py-1.5 text-xs font-semibold cursor-pointer rounded-lg transition-all"
-              >
-                <Laptop className="h-4 w-4" />
-                <span>Active Sessions</span>
-                <span className="ml-1 rounded-full bg-black/10 px-2 py-0.5 text-[11px] font-bold text-current dark:bg-white/20">
-                  {totalSessionsCount}
-                </span>
-              </TabsTrigger>
-              <TabsTrigger
                 value="general"
                 className="gap-2 px-4 py-1.5 text-xs font-semibold cursor-pointer rounded-lg transition-all"
               >
@@ -508,8 +470,7 @@ export default function ProfilePage() {
             <span className="text-xs text-[var(--text-muted)] hidden md:inline">
               {activeTab === "personal" && "Manage profile contact information and identity"}
               {activeTab === "security" && "Enterprise passwords and access control credentials"}
-              {activeTab === "sessions" && "Active devices and authorized login tokens"}
-              {activeTab === "general" && "Localization, timezone, and system notification preferences"}
+              {activeTab === "general" && "Localization, PWA installation, and notification preferences"}
             </span>
           </div>
 
@@ -861,117 +822,46 @@ export default function ProfilePage() {
             </Card>
           </TabsContent>
 
-          {/* TAB 3: ACTIVE SESSIONS (DEDICATED SEPARATE TAB) */}
-          <TabsContent value="sessions" className="w-full space-y-6">
+          {/* TAB 3: GENERAL & PREFERENCES */}
+          <TabsContent value="general" className="w-full space-y-6">
+            {/* Install PWA Card */}
             <Card className="w-full">
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Active Device Sessions</CardTitle>
-                    <CardDescription>
-                      Authorized devices and browsers currently signed into your
-                      account. Revoke any unrecognized access immediately.
-                    </CardDescription>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--section-blue)] text-[var(--primary)]">
+                      <Smartphone className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <CardTitle>Install Prime Wealth Care App (PWA)</CardTitle>
+                      <CardDescription>
+                        Download and install this portal directly onto your phone
+                        or desktop for quick one-tap access.
+                      </CardDescription>
+                    </div>
                   </div>
-                  <Badge variant="outline" className="font-mono text-xs">
-                    {totalSessionsCount} Active
-                  </Badge>
+                  <Button
+                    type="button"
+                    variant={isInstalled ? "secondary" : "default"}
+                    size="sm"
+                    onClick={() => void installApp()}
+                    className="gap-2 shrink-0"
+                  >
+                    {isInstalled ? (
+                      <>
+                        <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
+                        App Installed
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-4 w-4" />
+                        Install App
+                      </>
+                    )}
+                  </Button>
                 </div>
               </CardHeader>
-              <CardContent>
-                {activeSessionsList.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-[var(--text-muted)]">
-                    No active sessions found.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[var(--border-light)]">
-                    {activeSessionsList.map((sess: any) => {
-                      const isCurrent = Boolean(
-                        sess.isCurrent ||
-                        sess.id === (activeUser as any)?.currentSession?.id ||
-                        sess.id === (activeUser as any)?.session?.current?.id
-                      )
-
-                      return (
-                        <div
-                          key={sess.id}
-                          className="flex flex-col justify-between gap-4 py-4.5 sm:flex-row sm:items-center"
-                        >
-                          <div className="flex items-start gap-4 sm:items-center">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]">
-                              {getDeviceIcon(sess.deviceType)}
-                            </div>
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                                  {sess.deviceName || "Unknown Browser"}
-                                </p>
-                                {isCurrent && (
-                                  <span className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600">
-                                    Current Device
-                                  </span>
-                                )}
-                                {sess.ipAddress && (
-                                  <span className="rounded border border-[var(--border-light)] bg-[var(--surface-secondary)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
-                                    IP: {sess.ipAddress}
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
-                                <span>
-                                  Last active:{" "}
-                                  {formatDate(
-                                    sess.lastActiveAt || sess.lastUsedAt,
-                                    "medium"
-                                  )}
-                                </span>
-                                {sess.createdAt && (
-                                  <>
-                                    <span>•</span>
-                                    <span>
-                                      Signed in:{" "}
-                                      {formatDate(sess.createdAt, "short")}
-                                    </span>
-                                  </>
-                                )}
-                                {sess.userAgent && (
-                                  <>
-                                    <span>•</span>
-                                    <span
-                                      className="max-w-[200px] truncate"
-                                      title={sess.userAgent}
-                                    >
-                                      {sess.userAgent}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {!isCurrent && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setSessionToRevoke(sess)}
-                              className="shrink-0 cursor-pointer gap-1.5 self-start text-xs text-[var(--error)] hover:bg-[var(--error)]/10 hover:text-[var(--error)] sm:self-center"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              Revoke Session
-                            </Button>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </CardContent>
             </Card>
-          </TabsContent>
-
-          {/* TAB 4: GENERAL & PREFERENCES */}
-          <TabsContent value="general" className="w-full space-y-6">
             {/* Regional & Localization */}
             <Card className="w-full">
               <CardHeader>
@@ -1237,7 +1127,7 @@ export default function ProfilePage() {
                     <p className="mt-1 text-xs text-[var(--text-secondary)]">
                       {formatDate(
                         activeUser?.lastLoginAt ||
-                          (activeUser as any)?.updatedAt,
+                        (activeUser as any)?.updatedAt,
                         "medium"
                       )}
                     </p>
@@ -1269,27 +1159,6 @@ export default function ProfilePage() {
           </TabsContent>
         </Tabs>
       </div>
-
-      {/* Session Revocation Confirmation Dialog */}
-      <ConfirmDialog
-        open={Boolean(sessionToRevoke)}
-        onOpenChange={(open) => !open && setSessionToRevoke(null)}
-        title="Revoke Device Session?"
-        description={`Are you sure you want to revoke the session on "${
-          sessionToRevoke?.deviceName || "this device"
-        }"? This device will be immediately signed out and will need to log in again.`}
-        confirmText="Yes, Revoke Session"
-        cancelText="No, Keep Session"
-        variant="danger"
-        isLoading={revokeSessionMutation.isPending}
-        onConfirm={() => {
-          if (sessionToRevoke?.id) {
-            revokeSessionMutation.mutate(sessionToRevoke.id, {
-              onSettled: () => setSessionToRevoke(null),
-            })
-          }
-        }}
-      />
 
       {/* Remove Profile Photo Confirmation Dialog */}
       <ConfirmDialog
@@ -1345,7 +1214,6 @@ function ProfilePageSkeleton() {
         </Card>
 
         <div className="flex gap-2">
-          <Skeleton className="h-11 w-44 rounded-xl" />
           <Skeleton className="h-11 w-44 rounded-xl" />
           <Skeleton className="h-11 w-44 rounded-xl" />
           <Skeleton className="h-11 w-44 rounded-xl" />

@@ -30,6 +30,8 @@ export interface UserProfile {
   role: SystemRoleType;
   roles?: SystemRoleType[];
   user_roles?: string[];
+  user_branches?: string[];
+  user_branches_uuid?: string[];
   permissions?: string[];
   verification?: UserVerification;
   profile?: UserNestedProfile;
@@ -52,32 +54,24 @@ export interface UserProfile {
   emp_code?: string;
   designation?: string;
   department?: string;
-  blood_group?: string;
-  marital_status?: string;
-  marriage_date?: string | null;
-  date_of_birth?: string;
-  date_of_joining?: string;
   branch_id?: number;
   pws_branch_uuid?: string;
-  user_branches?: string[];
-  user_branches_uuid?: string[];
   leader_id?: number;
   leader_uuid?: string;
-  is_ppl?: boolean;
-  flat?: string;
-  area?: string;
-  landmark?: string | null;
-  state?: string;
-  city?: string;
-  pincode?: string;
+  date_of_birth?: string;
   gender?: "MALE" | "FEMALE" | "OTHER" | string;
+  blood_group?: string;
+  marital_status?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
   timezone?: string;
   locale?: string;
   lastLoginAt?: string;
   createdAt?: string;
   updatedAt?: string;
-  created_at?: string;
-  updated_at?: string;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface LoginPayload {
@@ -101,10 +95,10 @@ export interface AuthTokens {
 }
 
 export interface AuthResponseData {
-  accessToken?: string;
-  refreshToken?: string;
   access_token?: string;
   refresh_token?: string;
+  accessToken?: string;
+  refreshToken?: string;
   expiresIn?: string;
   userId?: string;
   user: UserProfile | string;

@@ -70,29 +70,24 @@ class ApiClient {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ refresh_token: refreshToken }),
+        body: JSON.stringify({ refresh_token: refreshToken, refreshToken }),
       });
 
-      const json: ApiResponse<{
-        accessToken?: string;
-        refreshToken?: string;
-        access_token?: string;
-        refresh_token?: string;
-      }> = await res.json();
-
+      const json = await res.json();
       const isOk =
-        res.ok && (json.success === true || json.status === "success");
-      const nextAccessToken =
-        json.data?.access_token || json.data?.accessToken;
-      const nextRefreshToken =
-        json.data?.refresh_token || json.data?.refreshToken || refreshToken;
+        res.ok &&
+        (json?.success === true || json?.status === "success");
+      const newAccessToken =
+        json?.data?.access_token || json?.data?.accessToken;
+      const newRefreshToken =
+        json?.data?.refresh_token || json?.data?.refreshToken || refreshToken;
 
-      if (isOk && nextAccessToken) {
+      if (isOk && newAccessToken) {
         const currentUser = getStoredUser();
         if (currentUser) {
-          saveSession(nextAccessToken, nextRefreshToken, currentUser);
+          saveSession(newAccessToken, newRefreshToken, currentUser);
         }
-        return nextAccessToken;
+        return newAccessToken;
       } else {
         clearSession();
         return null;
@@ -193,20 +188,17 @@ class ApiClient {
           success: false,
           message: errorMessage,
           error: data?.error,
+          errors: data?.errors,
           statusCode: response.status,
         };
       }
 
-      const isSuccess =
-        typeof data?.success === "boolean"
-          ? data.success
-          : data?.status
-            ? data.status === "success"
-            : true;
-
       return {
         ...data,
-        success: isSuccess,
+        success:
+          typeof data?.success === "boolean"
+            ? data.success
+            : data?.status !== "error" && data?.status !== "fail",
         statusCode: response.status,
       } as ApiResponse<T>;
     } catch (err: any) {

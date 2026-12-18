@@ -60,7 +60,7 @@ const CORE_PWC_ROUTES = [
  */
 export const ROLE_ALLOWED_ROUTES: Record<SystemRoleType, string[]> = {
   [SystemRole.SUPER_ADMIN]: CORE_PWC_ROUTES,
-  [SystemRole.ADMIN]: CORE_PWC_ROUTES,
+  [SystemRole.ADMIN]: [...CORE_PWC_ROUTES, "/ppl", "/ppl-dashboard"],
   [SystemRole.PRODUCT_MANAGER]: [
     "/dashboard",
     "/admin/master/productcategory",

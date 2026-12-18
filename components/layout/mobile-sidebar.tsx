@@ -12,9 +12,11 @@ import { SidebarNav } from "./sidebar-nav";
 export function MobileSidebar() {
   const pathname = usePathname();
   const { isMobileOpen, closeMobile } = useSidebar();
-  const { role } = useAuth();
+  const { user, role } = useAuth();
 
   const currentRole = role || SystemRole.ADMIN;
+  const currentRoles =
+    user?.roles && user.roles.length > 0 ? user.roles : [currentRole];
 
   // Auto-close drawer on route change
   useEffect(() => {
@@ -33,7 +35,7 @@ export function MobileSidebar() {
       />
 
       {/* Drawer */}
-      <aside className="fixed inset-y-0 left-0 w-[290px] max-w-[85vw] bg-[var(--surface-secondary)] shadow-2xl flex flex-col border-r border-[var(--border)] animate-in slide-in-from-left duration-200">
+      <aside className="fixed inset-y-0 left-0 w-[290px] max-w-[85vw] bg-[var(--surface)] shadow-2xl flex flex-col border-r border-[var(--border)] animate-in slide-in-from-left duration-200">
         {/* Brand Header */}
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4">
           <SidebarBrand onNavigate={closeMobile} />
@@ -48,12 +50,12 @@ export function MobileSidebar() {
         </div>
 
         {/* Navigation Items */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3.5">
-          <SidebarNav role={currentRole} onItemClick={closeMobile} />
+        <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-4">
+          <SidebarNav roles={currentRoles} onItemClick={closeMobile} />
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)]/70 px-4 py-3 flex items-center justify-between">
+        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--background)] px-4 py-3 flex items-center justify-between">
           <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
             Prime Wealth Care
           </span>

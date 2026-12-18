@@ -17,6 +17,7 @@ export interface NavItem {
   /** @deprecated Prefer allowedRoles */
   roles?: SystemRoleType[];
   matchPrefix?: boolean;
+  activePathPrefixes?: string[];
   children?: NavSubItem[];
 }
 

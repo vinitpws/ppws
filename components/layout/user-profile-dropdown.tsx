@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
+import { usePwaInstall } from "@/hooks/use-pwa-install";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,25 +18,20 @@ import { Badge } from "@/components/ui/badge";
 import { getInitials } from "@/lib/formatters/string";
 import { ROLE_LABELS } from "@/lib/constants/roles";
 import {
-  isPwaStandalone,
-  openPwaInstallPrompt,
-} from "@/components/pwa/pwa-install-banner";
-import {
   User,
   LogOut,
-  Laptop,
-  ChevronDown,
   Download,
+  CheckCircle2,
+  ChevronDown,
 } from "lucide-react";
 
 export function UserProfileDropdown() {
   const { user, role, logout, isLoading } = useAuth();
+  const { isInstalled, installApp } = usePwaInstall();
   const [mounted, setMounted] = React.useState(false);
-  const [standalone, setStandalone] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
-    setStandalone(isPwaStandalone());
   }, []);
 
   const displayName =
@@ -43,52 +39,48 @@ export function UserProfileDropdown() {
       ? user.display_name ||
         `${user.first_name || ""} ${user.last_name || ""}`.trim() ||
         user.email ||
-        "Prime Wealth User"
-      : "Prime Wealth User";
+        "Enterprise User"
+      : "Enterprise User";
 
   const email =
     mounted && user?.email ? user.email : "advisor@primewealthcare.com";
   const roleLabel = mounted && role ? ROLE_LABELS[role] || "Staff" : "Staff";
   const initials = mounted && displayName ? getInitials(displayName) : "PW";
-  const avatarSrc =
-    mounted && (user?.avatar_url || user?.profile_picture_url)
-      ? user.avatar_url || user.profile_picture_url
-      : undefined;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-2.5 rounded-lg border border-white/25 bg-white/10 p-1 pr-2.5 text-left text-white hover:bg-[var(--teal-dark)] transition-colors cursor-pointer select-none"
+          className="flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-1.5 md:px-2.5 text-left text-[var(--text-primary)] shadow-2xs hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer select-none"
         >
-          <Avatar className="h-7 w-7 border-white/30">
-            {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
+          <Avatar className="h-6.5 w-6.5 border border-[var(--border)]">
+            {user?.avatar_url && <AvatarImage src={user.avatar_url} />}
             <AvatarFallback
-              className="bg-white/95 text-[var(--teal-dark)] font-bold"
+              className="bg-[var(--section-blue)] text-[var(--primary)] text-[10px] font-bold"
               suppressHydrationWarning
             >
               {initials}
             </AvatarFallback>
           </Avatar>
-          <div className="hidden md:flex flex-col">
+          <div className="hidden md:flex flex-col justify-center gap-0.5">
             <span
-              className="text-xs font-semibold text-white leading-tight max-w-[140px] truncate"
+              className="text-xs font-semibold text-[var(--text-primary)] leading-none max-w-[125px] truncate"
               suppressHydrationWarning
             >
               {displayName}
             </span>
             <span
-              className="text-[10px] text-white/80 leading-tight"
+              className="text-[10px] text-[var(--text-secondary)] leading-none"
               suppressHydrationWarning
             >
               {roleLabel}
             </span>
           </div>
-          <ChevronDown className="h-3.5 w-3.5 text-white/80 hidden md:block" />
+          <ChevronDown className="h-3.5 w-3.5 text-[var(--text-secondary)] hidden md:block shrink-0" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p
@@ -103,7 +95,7 @@ export function UserProfileDropdown() {
             >
               {email}
             </p>
-            <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+            <div className="pt-1.5">
               <Badge
                 variant="default"
                 className="text-[10px]"
@@ -111,16 +103,6 @@ export function UserProfileDropdown() {
               >
                 {roleLabel}
               </Badge>
-              {mounted && user?.emp_code && (
-                <span className="rounded bg-[var(--surface-secondary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-primary)]">
-                  {user.emp_code}
-                </span>
-              )}
-              {mounted && user?.user_branches?.[0] && (
-                <span className="rounded bg-[var(--teal-light)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--teal-dark)] truncate max-w-[140px]">
-                  {user.user_branches[0]}
-                </span>
-              )}
             </div>
           </div>
         </DropdownMenuLabel>
@@ -132,21 +114,19 @@ export function UserProfileDropdown() {
               <span>Profile Settings</span>
             </DropdownMenuItem>
           </Link>
-          <Link href="/profile#sessions">
-            <DropdownMenuItem className="gap-2 cursor-pointer">
-              <Laptop className="h-4 w-4 text-[var(--text-muted)]" />
-              <span>Active Sessions</span>
-            </DropdownMenuItem>
-          </Link>
-          {mounted && !standalone && (
-            <DropdownMenuItem
-              onClick={() => openPwaInstallPrompt()}
-              className="gap-2 text-[var(--teal-dark)] focus:text-[var(--teal-dark)] cursor-pointer font-medium"
-            >
-              <Download className="h-4 w-4" />
-              <span>Install App</span>
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem
+            onClick={() => void installApp()}
+            className="gap-2 cursor-pointer"
+          >
+            {isInstalled ? (
+              <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
+            ) : (
+              <Download className="h-4 w-4 text-[var(--primary)]" />
+            )}
+            <span className="flex-1">
+              {isInstalled ? "App Installed (PWA)" : "Install App (PWA)"}
+            </span>
+          </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem

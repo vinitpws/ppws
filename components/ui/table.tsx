@@ -79,7 +79,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-11 px-4 text-left align-middle font-semibold text-xs text-[var(--text-primary)] tracking-wide uppercase [&:has([role=checkbox])]:pr-0",
+      "h-11 px-4 text-center align-middle font-semibold text-xs text-[var(--text-primary)] tracking-wide uppercase [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}
@@ -94,7 +94,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "p-4 align-middle text-sm text-[var(--text-body)] [&:has([role=checkbox])]:pr-0",
+      "p-4 align-middle text-[13px] font-normal text-[var(--text-body)] [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}

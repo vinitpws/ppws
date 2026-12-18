@@ -10,7 +10,7 @@ import { SidebarNav } from "./sidebar-nav";
 
 export function Sidebar() {
   const { isCollapsed } = useSidebar();
-  const { role } = useAuth();
+  const { user, role } = useAuth();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -18,11 +18,15 @@ export function Sidebar() {
   }, []);
 
   const currentRole = role || SystemRole.ADMIN;
+  const currentRoles =
+    isMounted && user?.roles && user.roles.length > 0
+      ? user.roles
+      : [currentRole];
 
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col h-screen sticky top-0 border-r border-[var(--border)] bg-[var(--surface-secondary)] transition-all duration-300 select-none z-20 shrink-0",
+        "hidden lg:flex flex-col h-screen sticky top-0 border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-300 select-none z-20 shrink-0",
         isCollapsed ? "w-[72px]" : "w-[268px]"
       )}
     >
@@ -37,14 +41,14 @@ export function Sidebar() {
       </div>
 
       {/* Navigation List */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-2.5 py-3.5">
-        <SidebarNav role={currentRole} isCollapsed={isCollapsed} />
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4">
+        <SidebarNav roles={currentRoles} isCollapsed={isCollapsed} />
       </div>
 
       {/* Sidebar Footer */}
       {!isCollapsed && (
         <div className="shrink-0 border-t border-[var(--border)] p-3">
-          <div className="rounded-lg bg-[var(--surface)] px-3 py-2.5 border border-[var(--border)] flex items-center justify-between shadow-2xs">
+          <div className="rounded-lg bg-[var(--background)] px-3 py-2.5 border border-[var(--border)] flex items-center justify-between shadow-2xs">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-[var(--text-primary)] leading-tight truncate">
                 Prime Wealth Care

@@ -33,14 +33,14 @@ export function SidebarBrand({
       {!logoError ? (
         isCollapsed ? (
           <div
-            className="h-8 w-[36px] overflow-hidden shrink-0 flex items-center justify-start"
+            className="h-10 w-10 overflow-hidden shrink-0 flex items-center justify-center rounded-lg bg-[var(--surface)] p-1 border border-[var(--border)] shadow-2xs"
             title="Prime Wealth Care"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/Final-logo.svg"
+              src="/icons/pws-mark.png"
               alt="Prime Wealth Care"
-              className="h-8 w-[116.7px] max-w-none block object-left select-none"
+              className="h-full w-full object-contain select-none"
               onError={() => setLogoError(true)}
             />
           </div>
@@ -50,7 +50,7 @@ export function SidebarBrand({
             <img
               src="/Final-logo.svg"
               alt="Prime Wealth Care"
-              className="h-10 w-auto max-w-[196px] object-contain object-left select-none"
+              className="h-12 w-auto max-w-[224px] object-contain object-left select-none"
               onError={() => setLogoError(true)}
             />
           </div>

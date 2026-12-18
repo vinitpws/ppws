@@ -4,23 +4,23 @@ import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-border)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--teal)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] active:opacity-95 shadow-xs",
+          "bg-[var(--teal-dark)] text-white hover:bg-[var(--teal-hover)] active:opacity-95 shadow-xs",
         secondary:
           "bg-[var(--secondary)] text-[var(--secondary-text)] hover:bg-[var(--secondary-hover)] font-semibold shadow-xs",
         teal:
           "bg-[var(--teal-dark)] text-white hover:bg-[var(--teal-hover)] active:opacity-95 shadow-xs",
         outline:
-          "border border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] hover:border-[var(--primary)]/50",
+          "border border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--section-teal)] hover:border-[var(--teal)]/50",
         ghost:
-          "text-[var(--text-primary)] hover:bg-[var(--surface-hover)] hover:text-[var(--primary)]",
+          "text-[var(--text-primary)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]",
         destructive:
           "bg-[var(--error)] text-white hover:opacity-90 shadow-xs",
-        link: "text-[var(--primary)] underline-offset-4 hover:underline p-0 h-auto",
+        link: "text-[var(--teal-dark)] underline-offset-4 hover:underline p-0 h-auto",
       },
       size: {
         default: "h-10 px-4 py-2",

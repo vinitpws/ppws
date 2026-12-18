@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthPageShell>
-      <div className="relative z-10 w-full rounded-3xl border border-white/40 bg-white p-6 font-sans shadow-2xl shadow-[#0E2940]/40 sm:p-8">
+      <div className="relative z-10 w-full max-w-[440px] rounded-3xl border-0 bg-white/95 p-6 font-sans shadow-2xl shadow-black/25 backdrop-blur-xl sm:max-w-[470px] sm:p-8">
           {/* Brand Header: Large Logo & Tagline */}
           <div className="mb-6 flex flex-col items-center text-center">
             <Link
@@ -102,7 +102,7 @@ export default function ForgotPasswordPage() {
                 <Link href="/login" className="block">
                   <Button
                     type="button"
-                    className="h-11 w-full cursor-pointer gap-2 rounded-lg border-0 bg-[#205F99] text-sm font-semibold text-white shadow-md transition-all hover:bg-[#174875] active:scale-[0.99] !outline-none focus:!outline-none focus:ring-2 focus:ring-[#205F99] sm:h-12"
+                    className="h-11 w-full cursor-pointer gap-2 rounded-lg border-0 bg-[#176B64] text-sm font-semibold text-white shadow-md transition-all hover:bg-[#10534E] active:scale-[0.99] !outline-none focus:!outline-none focus:ring-2 focus:ring-[#238F83] sm:h-12"
                   >
                     Return to Sign In
                     <ArrowRight className="h-4 w-4" />
@@ -162,7 +162,7 @@ export default function ForgotPasswordPage() {
                 <div className="pt-2">
                   <Button
                     type="submit"
-                    className="h-11 w-full cursor-pointer gap-2 rounded-lg border-0 bg-[#205F99] text-sm font-semibold text-white shadow-md transition-all hover:bg-[#174875] active:scale-[0.99] !outline-none focus:!outline-none focus:ring-2 focus:ring-[#205F99] sm:h-12"
+                    className="h-11 w-full cursor-pointer gap-2 rounded-lg border-0 bg-[#176B64] text-sm font-semibold text-white shadow-md transition-all hover:bg-[#10534E] active:scale-[0.99] !outline-none focus:!outline-none focus:ring-2 focus:ring-[#238F83] sm:h-12"
                     isLoading={forgotMutation.isPending}
                   >
                     Send Recovery Link

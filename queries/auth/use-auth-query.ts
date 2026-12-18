@@ -6,7 +6,14 @@ import { apiClient } from "@/lib/api/client";
 import { AUTH_ENDPOINTS } from "@/lib/api/endpoints/auth.endpoints";
 import { QUERY_KEYS } from "@/queries/query-keys";
 import { authAtom } from "@/stores/auth-atom";
-import { saveSession, clearSession, normalizeUserProfile, updateStoredUser, getStoredUser } from "@/lib/auth/session";
+import {
+  saveAuthTokens,
+  saveSession,
+  clearSession,
+  normalizeUserProfile,
+  updateStoredUser,
+  getStoredUser,
+} from "@/lib/auth/session";
 import { ROLE_DEFAULT_ROUTES } from "@/lib/constants/roles";
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from "@/lib/constants/messages.constants";
 import {
@@ -23,7 +30,7 @@ import { ApiResponse } from "@/lib/api/types";
 import { UPLOAD_ENDPOINTS } from "@/lib/api/endpoints/app.endpoints";
 
 /**
- * Hook to retrieve current user profile GET /user/me
+ * Hook to retrieve current user profile GET /api/v1/auth/me
  */
 export function useCurrentUserQuery() {
   const setAuth = useSetAtom(authAtom);
@@ -49,18 +56,12 @@ export function useCurrentUserQuery() {
   });
 }
 
-/**
- * Hook to list active device sessions GET /api/v1/auth/sessions
- */
 export function useUserSessionsQuery() {
   return useQuery({
     queryKey: QUERY_KEYS.AUTH.SESSIONS,
     queryFn: async () => {
-      const res = await apiClient.get<any>(AUTH_ENDPOINTS.SESSIONS);
+      const res = await apiClient.get<any>(AUTH_ENDPOINTS.GETME);
       if (res.success && res.data) {
-        if (Array.isArray(res.data)) {
-          return res.data as UserSession[];
-        }
         if (Array.isArray(res.data.sessions)) {
           return res.data.sessions as UserSession[];
         }
@@ -73,15 +74,12 @@ export function useUserSessionsQuery() {
   });
 }
 
-/**
- * Hook to revoke an active session DELETE /api/v1/auth/sessions/:id
- */
 export function useRevokeSessionMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (sessionId: string) => {
-      const res = await apiClient.delete(AUTH_ENDPOINTS.REVOKE_SESSION(sessionId));
+    mutationFn: async (_sessionId: string) => {
+      const res = await apiClient.post(AUTH_ENDPOINTS.LOGOUT);
       if (!res.success) {
         throw new Error(res.message || "Failed to revoke session");
       }
@@ -98,9 +96,6 @@ export function useRevokeSessionMutation() {
   });
 }
 
-/**
- * Hook for profile updates PUT /api/v1/auth/profile
- */
 export function useUpdateProfileMutation() {
   const queryClient = useQueryClient();
   const setAuth = useSetAtom(authAtom);
@@ -108,7 +103,7 @@ export function useUpdateProfileMutation() {
   return useMutation({
     mutationFn: async (payload: UpdateProfilePayload) => {
       const res = await apiClient.put<UserProfile>(
-        AUTH_ENDPOINTS.UPDATE_PROFILE,
+        AUTH_ENDPOINTS.PROFILE,
         payload
       );
       if (!res.success || !res.data) {
@@ -140,7 +135,7 @@ export function useUpdateProfileMutation() {
 export function useChangePasswordMutation() {
   return useMutation({
     mutationFn: async (payload: ChangePasswordPayload) => {
-      const res = await apiClient.post(AUTH_ENDPOINTS.CHANGE_PASSWORD, payload);
+      const res = await apiClient.post(AUTH_ENDPOINTS.UPDATE_PASSWORD, payload);
       if (!res.success) {
         throw new Error(res.message || "Failed to update password");
       }
@@ -200,7 +195,7 @@ export function useUploadAvatarMutation() {
 
       // Update backend user profile with the new avatar_url
       const updateRes = await apiClient.put<UserProfile>(
-        AUTH_ENDPOINTS.UPDATE_PROFILE,
+        AUTH_ENDPOINTS.PROFILE,
         {
           avatar_url: imageUrl,
         }
@@ -244,41 +239,51 @@ export function useLoginMutation() {
 
   return useMutation({
     mutationFn: async (payload: LoginPayload) => {
-      const res = await apiClient.post<AuthResponseData>(
+      const loginRes = await apiClient.post<AuthResponseData>(
         AUTH_ENDPOINTS.LOGIN,
         payload,
         { skipAuth: true }
       );
-      if (!res.success || !res.data) {
-        throw new Error(res.message || ERROR_MESSAGES.AUTH.INVALID_CREDENTIALS);
+
+      if (!loginRes.success || !loginRes.data) {
+        throw new Error(
+          loginRes.message || ERROR_MESSAGES.AUTH.INVALID_CREDENTIALS
+        );
       }
 
-      const accessToken = res.data.access_token || res.data.accessToken || "";
-      const refreshToken = res.data.refresh_token || res.data.refreshToken || "";
+      const accessToken =
+        loginRes.data.access_token || loginRes.data.accessToken;
+      const refreshToken =
+        loginRes.data.refresh_token || loginRes.data.refreshToken || "";
+
       if (!accessToken) {
-        throw new Error(ERROR_MESSAGES.AUTH.INVALID_CREDENTIALS);
+        throw new Error(
+          loginRes.message || ERROR_MESSAGES.AUTH.INVALID_CREDENTIALS
+        );
       }
 
-      let rawUser: any = res.data.user;
-      if (!rawUser || typeof rawUser === "string" || !rawUser.email) {
-        const meRes = await apiClient.get<UserProfile>(AUTH_ENDPOINTS.GETME, {
-          skipAuth: true,
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        });
-        if (meRes.success && meRes.data) {
-          rawUser = meRes.data;
-        } else if (typeof rawUser === "string") {
-          rawUser = { uuid: rawUser, email: payload.email };
-        }
+      // Persist tokens immediately so GET /user/me attaches Bearer authorization
+      saveAuthTokens(accessToken, refreshToken);
+
+      const meRes = await apiClient.get<UserProfile>(AUTH_ENDPOINTS.GETME);
+      if (meRes.success && meRes.data) {
+        return {
+          accessToken,
+          refreshToken,
+          user: normalizeUserProfile(meRes.data),
+        };
       }
 
-      return {
-        accessToken,
-        refreshToken,
-        user: normalizeUserProfile(rawUser),
-      };
+      if (loginRes.data.user && typeof loginRes.data.user === "object") {
+        return {
+          accessToken,
+          refreshToken,
+          user: normalizeUserProfile(loginRes.data.user),
+        };
+      }
+
+      clearSession();
+      throw new Error(meRes.message || "Failed to load user profile");
     },
     onSuccess: ({ accessToken, refreshToken, user }) => {
       saveSession(accessToken, refreshToken, user);
@@ -340,7 +345,7 @@ export function useLogoutMutation() {
 export function useForgotPasswordMutation() {
   return useMutation({
     mutationFn: async (payload: ForgotPasswordPayload) => {
-      const res = await apiClient.post(AUTH_ENDPOINTS.FORGOT_PASSWORD, payload, {
+      const res = await apiClient.post(AUTH_ENDPOINTS.FORGET_PASSWORD_OTP, payload, {
         skipAuth: true,
       });
       if (!res.success) {
@@ -357,13 +362,10 @@ export function useForgotPasswordMutation() {
   });
 }
 
-/**
- * Hook for reset password POST /api/v1/auth/reset-password
- */
 export function useResetPasswordMutation() {
   return useMutation({
     mutationFn: async (payload: ResetPasswordPayload) => {
-      const res = await apiClient.post(AUTH_ENDPOINTS.RESET_PASSWORD, payload, {
+      const res = await apiClient.post(AUTH_ENDPOINTS.SUBMIT_NEW_PASSWORD, payload, {
         skipAuth: true,
       });
       if (!res.success) {

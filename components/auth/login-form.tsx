@@ -68,7 +68,7 @@ export function LoginForm() {
   }
 
   return (
-    <div className="relative z-10 w-full rounded-3xl border border-white/40 bg-white p-6 font-sans shadow-2xl shadow-[#0E2940]/40 sm:p-8">
+    <div className="relative z-10 w-full max-w-[420px] rounded-3xl border border-white/40 bg-white/95 p-6 font-sans shadow-2xl shadow-[#173F5F]/30 backdrop-blur-xl sm:max-w-[440px] sm:p-8">
       {/* Brand Header: Proper Large Logo & Tagline */}
       <div className="flex flex-col items-center text-center">
         {/* Proper Large Logo */}
@@ -209,7 +209,7 @@ export function LoginForm() {
         <div className="pt-2">
           <Button
             type="submit"
-            className="h-11 w-full cursor-pointer gap-2 rounded-lg border-0 bg-[#205F99] text-sm font-semibold text-white shadow-md transition-all hover:bg-[#174875] active:scale-[0.99] !outline-none focus:!outline-none focus:ring-2 focus:ring-[#205F99] sm:h-12"
+            className="h-11 w-full cursor-pointer gap-2 rounded-lg border-0 bg-[#176B64] text-sm font-semibold text-white shadow-md transition-all hover:bg-[#10534E] active:scale-[0.99] !outline-none focus:!outline-none focus:ring-2 focus:ring-[#238F83] sm:h-12"
             isLoading={loginMutation.isPending}
           >
             Log In to Dashboard

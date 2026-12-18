@@ -5,7 +5,6 @@ export const LEADER_ENDPOINTS = {
   RISK_MANAGERS: "/riskmanager",
   STATES: "/riskmanager/dropdown/states",
   CITIES: "/riskmanager/dropdown/:id",
-  CITY_BY_STATE: (id: string) => `/riskmanager/dropdown/${id}`,
   RISK_MANAGERS_LIST: "/riskmanager/list_risk_managers",
   RISK_MANAGERS_UNDER_SALES_MANAGER: "/policy/salesmanager/riskmanager",
   SALES_MANAGERS: "/sales_manager",

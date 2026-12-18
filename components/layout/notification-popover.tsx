@@ -42,12 +42,12 @@ export function NotificationPopover() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white hover:bg-[var(--teal-dark)] transition-colors cursor-pointer"
+          className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] shadow-2xs hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           aria-label="View notifications"
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[10px] font-bold text-white shadow-xs ring-2 ring-[var(--teal)] animate-in zoom-in">
+            <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[10px] font-bold text-white shadow-xs ring-2 ring-[var(--surface)] animate-in zoom-in">
               {unreadCount}
             </span>
           )}
@@ -88,11 +88,10 @@ export function NotificationPopover() {
               <div
                 key={item.id}
                 onClick={() => markAsRead(item.id)}
-                className={`p-3.5 transition-colors cursor-pointer flex gap-3 items-start ${
-                  item.read
-                    ? "bg-[var(--surface)] opacity-75"
-                    : "bg-[var(--surface-secondary)]/50"
-                } hover:bg-[var(--surface-secondary)]`}
+                className={`p-3.5 transition-colors cursor-pointer flex gap-3 items-start ${item.read
+                  ? "bg-[var(--surface)] opacity-75"
+                  : "bg-[var(--surface-secondary)]/50"
+                  } hover:bg-[var(--surface-secondary)]`}
               >
                 <div className="mt-0.5 shrink-0">{getIcon(item.type)}</div>
                 <div className="flex-1 min-w-0">

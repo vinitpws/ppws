@@ -8,17 +8,21 @@ import {
 } from "./cookies";
 
 const STORAGE_KEYS = {
-  TOKEN: "pwc_access_token",
-  REFRESH_TOKEN: "pwc_refresh_token",
-  USER: "pwc_user_profile",
+  TOKEN: "pws_access_token",
+  REFRESH_TOKEN: "pws_refresh_token",
+  USER: "pws_user_profile",
 } as const;
 
-const VALID_ROLES = new Set<string>(Object.values(SystemRole));
+function resolveSystemRole(rawUser: any): SystemRoleType {
+  const candidate =
+    rawUser?.role ||
+    (Array.isArray(rawUser?.user_roles) && rawUser.user_roles[0]) ||
+    (Array.isArray(rawUser?.roles) && rawUser.roles[0]) ||
+    rawUser?.designation;
 
-function resolveRole(rawRole: unknown): SystemRoleType {
-  if (typeof rawRole === "string") {
-    const upper = rawRole.trim().toUpperCase().replace(/\s+/g, "_");
-    if (VALID_ROLES.has(upper)) {
+  if (typeof candidate === "string") {
+    const upper = candidate.trim().toUpperCase().replace(/\s+/g, "_");
+    if (upper in SystemRole) {
       return upper as SystemRoleType;
     }
   }
@@ -26,74 +30,74 @@ function resolveRole(rawRole: unknown): SystemRoleType {
 }
 
 export function normalizeUserProfile(rawUser: any): UserProfile {
-  if (!rawUser) {
+  if (!rawUser || typeof rawUser === "string") {
     return {
-      id: "",
+      id: typeof rawUser === "string" ? rawUser : "",
+      uuid: typeof rawUser === "string" ? rawUser : "",
       email: "",
       role: SystemRole.ADMIN,
     };
   }
 
-  if (typeof rawUser === "string") {
-    return {
-      id: rawUser,
-      uuid: rawUser,
-      email: "",
-      role: SystemRole.ADMIN,
-    };
-  }
-
-  const rawRolesList: string[] = Array.isArray(rawUser.user_roles)
-    ? rawUser.user_roles
-    : Array.isArray(rawUser.roles)
-      ? rawUser.roles
-      : [];
-
-  const primaryRoleSource =
-    rawRolesList[0] || rawUser.role || rawUser.designation;
-  const role = resolveRole(primaryRoleSource);
-  const roles: SystemRoleType[] =
-    rawRolesList.length > 0 ? rawRolesList.map(resolveRole) : [role];
-
+  const role = resolveSystemRole(rawUser);
   const profile = rawUser.profile || {};
+
+  const id = rawUser.uuid || rawUser.id || "";
+  const email =
+    rawUser.office_email ||
+    rawUser.initial_email ||
+    rawUser.email ||
+    "";
+  const phone =
+    rawUser.office_mobile ||
+    rawUser.initial_mobile ||
+    rawUser.phone ||
+    "";
+
   const firstName =
     profile.firstName || rawUser.firstName || rawUser.first_name || "";
   const middleName =
-    profile.middleName || rawUser.middleName || rawUser.middle_name || null;
+    profile.middleName || rawUser.middleName || rawUser.middle_name || "";
   const lastName =
     profile.lastName || rawUser.lastName || rawUser.last_name || "";
 
-  const email =
-    rawUser.email || rawUser.office_email || rawUser.initial_email || "";
-  const phone =
-    rawUser.phone || rawUser.office_mobile || rawUser.initial_mobile || "";
-
+  const fullName = [firstName, lastName].filter(Boolean).join(" ").trim();
   const displayName =
     profile.displayName ||
     rawUser.displayName ||
     rawUser.display_name ||
-    [firstName, lastName].filter(Boolean).join(" ").trim() ||
+    fullName ||
     rawUser.admin_user ||
     email ||
     "User";
 
   const avatarUrl =
+    rawUser.profile_picture_url ||
     profile.avatarUrl ||
     rawUser.avatarUrl ||
     rawUser.avatar_url ||
-    rawUser.profile_picture_url;
+    undefined;
 
-  const id = rawUser.id || rawUser.uuid || "";
+  const dateOfBirth = profile.dateOfBirth || rawUser.date_of_birth || undefined;
+  const gender = profile.gender || rawUser.gender || undefined;
+
+  const rawRoles: string[] = Array.isArray(rawUser.user_roles) && rawUser.user_roles.length > 0
+    ? rawUser.user_roles
+    : Array.isArray(rawUser.roles) && rawUser.roles.length > 0
+      ? rawUser.roles
+      : [role];
 
   return {
     ...rawUser,
     id,
-    uuid: rawUser.uuid || id,
+    uuid: id,
     email,
     phone,
     role,
-    roles,
-    user_roles: rawRolesList.length > 0 ? rawRolesList : [role],
+    roles: rawRoles.map((r) => {
+      const upper = String(r).trim().toUpperCase().replace(/\s+/g, "_");
+      return upper in SystemRole ? (upper as SystemRoleType) : role;
+    }),
     permissions: Array.isArray(rawUser.permissions) ? rawUser.permissions : [],
     status: rawUser.status || "ACTIVE",
     verification: rawUser.verification,
@@ -104,8 +108,8 @@ export function normalizeUserProfile(rawUser: any): UserProfile {
       lastName,
       displayName,
       avatarUrl,
-      dateOfBirth: profile.dateOfBirth || rawUser.date_of_birth,
-      gender: profile.gender || rawUser.gender,
+      dateOfBirth,
+      gender,
     },
     first_name: firstName,
     firstName,
@@ -116,8 +120,22 @@ export function normalizeUserProfile(rawUser: any): UserProfile {
     displayName,
     avatar_url: avatarUrl,
     avatarUrl,
-    profile_picture_url: rawUser.profile_picture_url || avatarUrl,
+    date_of_birth: dateOfBirth,
+    gender,
   };
+}
+
+export function saveAuthTokens(
+  accessToken: string,
+  refreshToken: string
+): void {
+  setClientCookie(COOKIE_KEYS.ACCESS_TOKEN, accessToken, 7);
+  setClientCookie(COOKIE_KEYS.REFRESH_TOKEN, refreshToken, 30);
+
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEYS.TOKEN, accessToken);
+    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
+  }
 }
 
 function buildCookieUserSummary(user: UserProfile) {
@@ -125,17 +143,11 @@ function buildCookieUserSummary(user: UserProfile) {
     id: user.id,
     uuid: user.uuid,
     email: user.email,
-    phone: user.phone,
     role: user.role,
-    roles: user.roles,
+    display_name: user.display_name,
     first_name: user.first_name,
     last_name: user.last_name,
-    display_name: user.display_name,
     avatar_url: user.avatar_url,
-    emp_code: user.emp_code,
-    designation: user.designation,
-    department: user.department,
-    user_branches: user.user_branches,
   };
 }
 
@@ -146,8 +158,7 @@ export function saveSession(
 ): void {
   const normalizedUser = normalizeUserProfile(user);
 
-  setClientCookie(COOKIE_KEYS.ACCESS_TOKEN, accessToken, 7);
-  setClientCookie(COOKIE_KEYS.REFRESH_TOKEN, refreshToken, 30);
+  saveAuthTokens(accessToken, refreshToken);
   setClientCookie(COOKIE_KEYS.ROLE, normalizedUser.role, 7);
   setClientCookie(
     COOKIE_KEYS.USER,
@@ -156,8 +167,6 @@ export function saveSession(
   );
 
   if (typeof window !== "undefined") {
-    localStorage.setItem(STORAGE_KEYS.TOKEN, accessToken);
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
     localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(normalizedUser));
   }
 }

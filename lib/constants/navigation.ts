@@ -11,11 +11,13 @@ import {
   Users,
   Wallet,
   ClipboardCheck,
+  ClipboardList,
   Layers,
   UserPlus,
 } from "lucide-react";
-import { SystemRoleType } from "@/lib/constants/roles";
+import { SystemRole, SystemRoleType } from "@/lib/constants/roles";
 import { NavItem, NavSection, NavSubItem } from "@/types/navigation";
+import type { LucideIcon } from "lucide-react";
 
 /**
  * Prime Wealth Care Sidebar Menu Structure.
@@ -30,15 +32,53 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
     matchPrefix: true,
   },
   {
+    title: "PPL",
+    href: "/ppl",
+    icon: ClipboardList,
+    allowedRoles: [SystemRole.ADMIN],
+    matchPrefix: true,
+    activePathPrefixes: ["/ppl", "/ppl-dashboard"],
+  },
+  {
     title: "Master Entry",
     icon: Database,
     children: [
-      { title: "Branch", href: "/admin/master/branch" },
-      { title: "Companies", href: "/admin/master/company" },
-      { title: "Agency", href: "/admin/master/agency" },
-      { title: "Product Category", href: "/admin/master/productcategory" },
-      { title: "Product", href: "/admin/master/product" },
-      { title: "Sub Product", href: "/admin/master/sub-product" },
+      {
+        title: "Branch",
+        href: "/admin/master/branch",
+        allowedRoles: [SystemRole.ADMIN, SystemRole.SUPER_ADMIN],
+        matchPrefix: true,
+      },
+      {
+        title: "Companies",
+        href: "/admin/master/company",
+        allowedRoles: [SystemRole.ADMIN],
+        matchPrefix: true,
+      },
+      {
+        title: "Agency",
+        href: "/admin/master/agency",
+        allowedRoles: [SystemRole.ADMIN],
+        matchPrefix: true,
+      },
+      {
+        title: "Product Category",
+        href: "/admin/master/productcategory",
+        allowedRoles: [SystemRole.ADMIN],
+        matchPrefix: true,
+      },
+      {
+        title: "Product",
+        href: "/admin/master/product",
+        allowedRoles: [SystemRole.ADMIN],
+        matchPrefix: true,
+      },
+      {
+        title: "Sub Product",
+        href: "/admin/master/sub-product",
+        allowedRoles: [SystemRole.ADMIN],
+        matchPrefix: true,
+      },
     ],
   },
   {
@@ -156,26 +196,27 @@ export const NAVIGATION_CONFIG: NavSection[] = [
 
 function isRoleAllowed(
   allowedRoles: SystemRoleType[] | undefined,
-  role: SystemRoleType
+  userRoles: SystemRoleType | SystemRoleType[]
 ): boolean {
   if (!allowedRoles || allowedRoles.length === 0) return true;
-  return allowedRoles.includes(role);
+  const activeRoles = Array.isArray(userRoles) ? userRoles : [userRoles];
+  return activeRoles.some((r) => allowedRoles.includes(r));
 }
 
 /**
- * Filters menu items and nested submenu children by the active user role.
+ * Filters menu items and nested submenu children against the user's roles array.
  */
 export function getVisibleMenuItems(
   items: NavItem[],
-  role: SystemRoleType
+  userRoles: SystemRoleType | SystemRoleType[]
 ): NavItem[] {
   return items.reduce<NavItem[]>((acc, item) => {
     const roles = item.allowedRoles ?? item.roles;
-    if (!isRoleAllowed(roles, role)) return acc;
+    if (!isRoleAllowed(roles, userRoles)) return acc;
 
     if (item.children) {
       const visibleChildren = item.children.filter((child) =>
-        isRoleAllowed(child.allowedRoles, role)
+        isRoleAllowed(child.allowedRoles, userRoles)
       );
       if (visibleChildren.length === 0) return acc;
       acc.push({ ...item, children: visibleChildren });
@@ -189,15 +230,25 @@ export function getVisibleMenuItems(
 
 /**
  * Checks whether a leaf or submenu route matches the current pathname.
- * Honors explicit `matchPrefix` (e.g. /employee, /admin/role, /admin/permission)
- * and prevents parent-like sibling routes (e.g. /admin/policy vs /admin/policy/renew)
- * from double-highlighting when a sibling matches more specifically.
+ * Honors explicit `matchPrefix` and `activePathPrefixes` (e.g. /ppl and /ppl-dashboard/:id)
+ * and prevents sibling routes from double-highlighting when a sibling matches more specifically.
  */
 export function isRouteActive(
   pathname: string,
-  target: { href?: string; matchPrefix?: boolean },
+  target: {
+    href?: string;
+    matchPrefix?: boolean;
+    activePathPrefixes?: string[];
+  },
   siblings: NavSubItem[] = []
 ): boolean {
+  if (target.activePathPrefixes && target.activePathPrefixes.length > 0) {
+    const matchesCustomPrefix = target.activePathPrefixes.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+    if (matchesCustomPrefix) return true;
+  }
+
   const href = target.href;
   if (!href) return false;
 
@@ -230,4 +281,104 @@ export function isParentMenuActive(pathname: string, item: NavItem): boolean {
     );
   }
   return false;
+}
+
+export interface SearchableModuleItem {
+  title: string;
+  section: string;
+  href: string;
+  icon: LucideIcon;
+  acronym: string;
+}
+
+function buildAcronym(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join("");
+}
+
+/**
+ * Flattens visible sidebar modules & submenu routes for search & quick navigation.
+ */
+export function getSearchableModules(
+  userRoles: SystemRoleType | SystemRoleType[]
+): SearchableModuleItem[] {
+  const visible = getVisibleMenuItems(SIDEBAR_MENU_ITEMS, userRoles);
+  const results: SearchableModuleItem[] = [];
+
+  for (const item of visible) {
+    if (item.href) {
+      results.push({
+        title: item.title,
+        section: "Core",
+        href: item.href,
+        icon: item.icon,
+        acronym: buildAcronym(item.title),
+      });
+    }
+    if (item.children) {
+      for (const sub of item.children) {
+        results.push({
+          title: sub.title,
+          section: item.title,
+          href: sub.href,
+          icon: item.icon,
+          acronym: buildAcronym(`${item.title} ${sub.title}`),
+        });
+      }
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Searches sidebar modules by title, parent section, route path, or word acronyms
+ * (e.g. "qq" -> Quick Quotation, "rp" -> Role & Permission, "cmp" -> Create Manual Policy).
+ */
+export function searchSidebarModules(
+  query: string,
+  userRoles: SystemRoleType | SystemRoleType[]
+): SearchableModuleItem[] {
+  const all = getSearchableModules(userRoles);
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return all;
+
+  const compactQuery = normalized.replace(/[^a-z0-9]/g, "");
+
+  const scored = all
+    .map((mod) => {
+      const titleLower = mod.title.toLowerCase();
+      const sectionLower = mod.section.toLowerCase();
+      const hrefLower = mod.href.toLowerCase();
+      const titleAcronym = buildAcronym(mod.title);
+
+      let score = 0;
+      if (titleLower === normalized) score = 100;
+      else if (titleLower.startsWith(normalized)) score = 90;
+      else if (
+        compactQuery.length >= 2 &&
+        (titleAcronym === compactQuery || titleAcronym.startsWith(compactQuery))
+      )
+        score = 80;
+      else if (
+        compactQuery.length >= 2 &&
+        mod.acronym.includes(compactQuery)
+      )
+        score = 70;
+      else if (titleLower.includes(normalized)) score = 65;
+      else if (sectionLower.startsWith(normalized)) score = 55;
+      else if (sectionLower.includes(normalized)) score = 45;
+      else if (hrefLower.includes(normalized)) score = 35;
+
+      return { mod, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  return scored.map((entry) => entry.mod);
 }

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SelectContextType {
@@ -15,6 +15,7 @@ interface SelectContextType {
 }
 
 const SelectContext = React.createContext<SelectContextType | undefined>(undefined);
+const SelectSearchContext = React.createContext<string>("");
 
 function useSelect() {
   const context = React.useContext(SelectContext);
@@ -160,10 +161,10 @@ export const SelectTrigger = React.forwardRef<
         type="button"
         className={cn(
           "flex w-full items-center justify-between border border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] transition-all cursor-pointer select-none",
-          "hover:border-[var(--primary)]/60 hover:bg-[var(--surface-secondary)]/40",
-          "focus:outline-none focus:ring-2 focus:ring-[var(--focus-border)]/25 focus:border-[var(--focus-border)]",
+          "hover:border-[var(--teal)]/60 hover:bg-[var(--section-teal)]/50",
+          "focus:outline-none focus:ring-2 focus:ring-[var(--teal)]/20 focus:border-[var(--teal)]",
           "disabled:cursor-not-allowed disabled:opacity-50",
-          open && "ring-2 ring-[var(--focus-border)]/25 border-[var(--focus-border)] shadow-xs",
+          open && "ring-2 ring-[var(--teal)]/20 border-[var(--teal)] shadow-xs",
           size === "sm" && "h-9 rounded-lg px-3 py-1.5 text-xs",
           size === "default" && "h-11 rounded-lg px-3.5 py-2 text-sm",
           size === "lg" && "h-12 rounded-xl px-4 py-2.5 text-base",
@@ -175,7 +176,7 @@ export const SelectTrigger = React.forwardRef<
         <ChevronDown
           className={cn(
             "h-4 w-4 text-[var(--text-muted)] transition-transform duration-200 shrink-0 ml-2",
-            open && "rotate-180 text-[var(--primary)]"
+            open && "rotate-180 text-[var(--teal-dark)]"
           )}
         />
       </button>
@@ -212,14 +213,26 @@ export function SelectContent({
   className,
   align = "start",
   sideOffset = 6,
+  searchable = false,
+  searchPlaceholder = "Search option...",
 }: {
   children: React.ReactNode;
   className?: string;
   align?: "start" | "center" | "end";
   sideOffset?: number;
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }) {
+  const { open } = useSelect();
+  const [searchQuery, setSearchQuery] = React.useState("");
   const contentRef = React.useRef<HTMLDivElement>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) {
+      setSearchQuery("");
+    }
+  }, [open]);
 
   React.useEffect(() => {
     const el = contentRef.current;
@@ -274,7 +287,34 @@ export function SelectContent({
           className="flex-1 min-h-0 overflow-y-auto space-y-0.5 p-0.5 overscroll-contain touch-pan-y"
           style={{ overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}
         >
-          {children}
+          {searchable && (
+            <div className="sticky top-0 z-10 bg-[var(--surface)] pb-1.5 pt-0.5 px-0.5 border-b border-[var(--border-light)] mb-1">
+              <div className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  placeholder={searchPlaceholder}
+                  className="h-8 w-full rounded-lg border border-[var(--input-border)] bg-[var(--background)] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--teal)] focus:ring-2 focus:ring-[var(--teal)]/20"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2 text-[var(--text-muted)] hover:text-[var(--teal-dark)] cursor-pointer"
+                    aria-label="Clear filter"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <SelectSearchContext.Provider value={searchQuery}>
+            {children}
+          </SelectSearchContext.Provider>
         </div>
       </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
@@ -293,13 +333,27 @@ export function SelectItem({
   disabled?: boolean;
 }) {
   const { value: selectedValue, onValueChange, setOpen, registerLabel } = useSelect();
+  const searchQuery = React.useContext(SelectSearchContext);
   const isSelected = selectedValue === value;
+
+  const textLabel = React.useMemo(
+    () => getTextContent(children) || value,
+    [children, value]
+  );
 
   React.useEffect(() => {
     if (typeof children === "string") {
       registerLabel(value, children);
     }
   }, [value, children, registerLabel]);
+
+  if (
+    searchQuery.trim() &&
+    !textLabel.toLowerCase().includes(searchQuery.trim().toLowerCase()) &&
+    !value.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  ) {
+    return null;
+  }
 
   const handleSelect = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -317,14 +371,14 @@ export function SelectItem({
         "relative flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-xs sm:text-sm font-medium transition-colors select-none cursor-pointer outline-none text-left",
         isSelected
           ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold"
-          : "text-[var(--text-primary)] hover:bg-[var(--surface-hover)] hover:text-[var(--primary)]",
+          : "text-[var(--text-primary)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)] focus-visible:bg-[var(--section-teal)] focus-visible:text-[var(--teal-dark)]",
         disabled && "pointer-events-none opacity-40",
         className
       )}
     >
       <div className="flex-1 min-w-0 text-left">{children}</div>
       {isSelected && (
-        <Check className="h-4 w-4 text-[var(--teal-dark)] shrink-0 ml-2 animate-in zoom-in-50 duration-150" />
+        <Check className="h-4 w-4 text-[var(--success)] shrink-0 ml-2 animate-in zoom-in-50 duration-150" />
       )}
     </button>
   );
