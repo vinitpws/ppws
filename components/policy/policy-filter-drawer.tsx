@@ -27,19 +27,21 @@ import type {
   RiskManagerOption,
 } from "@/types/quick-quotation";
 import type {
-  PolicyActiveStatus,
+  PolicyCompanyFilter,
   PolicyDashboardFilters,
   PolicyDatePreset,
 } from "@/types/policy";
 import { Building2 } from "lucide-react";
 
 export interface PolicyDrawerFilterDraft {
-  companyUuid: string;
+  companyFilter: PolicyCompanyFilter;
   rmUuid: string;
-  activeStatus: PolicyActiveStatus | "ALL";
+  businessType: string;
+  paymentType: string;
+  tenure: string;
   datePreset: PolicyDatePreset;
-  fromDate: string;
-  toDate: string;
+  startDate: string;
+  endDate: string;
 }
 
 interface PolicyFilterDrawerProps {
@@ -63,30 +65,30 @@ function formatIsoDate(date: Date): string {
 }
 
 export function resolvePolicyDatePreset(preset: PolicyDatePreset): {
-  fromDate: string;
-  toDate: string;
+  startDate: string;
+  endDate: string;
 } {
   const now = new Date();
   if (preset === "today") {
     const d = formatIsoDate(now);
-    return { fromDate: d, toDate: d };
+    return { startDate: d, endDate: d };
   }
   if (preset === "yesterday") {
     const y = new Date(now);
     y.setDate(y.getDate() - 1);
     const d = formatIsoDate(y);
-    return { fromDate: d, toDate: d };
+    return { startDate: d, endDate: d };
   }
   if (preset === "last_7_days") {
     const start = new Date(now);
     start.setDate(start.getDate() - 6);
-    return { fromDate: formatIsoDate(start), toDate: formatIsoDate(now) };
+    return { startDate: formatIsoDate(start), endDate: formatIsoDate(now) };
   }
   if (preset === "this_month") {
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { fromDate: formatIsoDate(start), toDate: formatIsoDate(now) };
+    return { startDate: formatIsoDate(start), endDate: formatIsoDate(now) };
   }
-  return { fromDate: "", toDate: "" };
+  return { startDate: "", endDate: "" };
 }
 
 export function PolicyFilterDrawer({
@@ -102,30 +104,34 @@ export function PolicyFilterDrawer({
   onReset,
 }: PolicyFilterDrawerProps) {
   const [draft, setDraft] = useState<PolicyDrawerFilterDraft>({
-    companyUuid: filters.companyUuid,
+    companyFilter: filters.companyFilter,
     rmUuid: filters.rmUuid,
-    activeStatus: filters.activeStatus,
+    businessType: filters.businessType,
+    paymentType: filters.paymentType,
+    tenure: filters.tenure,
     datePreset: filters.datePreset,
-    fromDate: filters.fromDate,
-    toDate: filters.toDate,
+    startDate: filters.startDate,
+    endDate: filters.endDate,
   });
 
   useEffect(() => {
     if (open) {
       setDraft({
-        companyUuid: filters.companyUuid,
+        companyFilter: filters.companyFilter,
         rmUuid: filters.rmUuid,
-        activeStatus: filters.activeStatus,
+        businessType: filters.businessType,
+        paymentType: filters.paymentType,
+        tenure: filters.tenure,
         datePreset: filters.datePreset,
-        fromDate: filters.fromDate,
-        toDate: filters.toDate,
+        startDate: filters.startDate,
+        endDate: filters.endDate,
       });
     }
   }, [open, filters]);
 
   const rmOptions = useMemo(
     () => [
-      { label: "All Risk Managers", value: "__ALL__" },
+      { label: "All Risk Managers", value: "ALL" },
       ...riskManagers.map((rm) => ({
         label: rm.branch ? `${rm.name} (${rm.branch})` : rm.name,
         value: rm.uuid,
@@ -134,17 +140,22 @@ export function PolicyFilterDrawer({
     [riskManagers]
   );
 
+  const extraCompanies = useMemo(
+    () => companies.filter((c) => !c.isBajaj && !c.isGenerali),
+    [companies]
+  );
+
   const handlePresetChange = (preset: PolicyDatePreset) => {
     if (preset === "custom") {
       setDraft((prev) => ({ ...prev, datePreset: "custom" }));
       return;
     }
-    const { fromDate, toDate } = resolvePolicyDatePreset(preset);
+    const { startDate, endDate } = resolvePolicyDatePreset(preset);
     setDraft((prev) => ({
       ...prev,
       datePreset: preset,
-      fromDate,
-      toDate,
+      startDate,
+      endDate,
     }));
   };
 
@@ -164,7 +175,7 @@ export function PolicyFilterDrawer({
         <DrawerHeader>
           <DrawerTitle>Filter Policies</DrawerTitle>
           <DrawerDescription>
-            Filter policy records by insurance company, status, risk manager, or date range.
+            Refine policy records by company, risk manager, business type, payment mode, tenure, or date range.
           </DrawerDescription>
         </DrawerHeader>
 
@@ -176,34 +187,33 @@ export function PolicyFilterDrawer({
                 <Building2 className="h-3.5 w-3.5 text-[var(--teal)]" />
                 Insurance Company
               </DrawerLabel>
-              {draft.companyUuid && (
+              {draft.companyFilter !== "PARALLEL" && (
                 <button
                   type="button"
                   onClick={() =>
-                    setDraft((prev) => ({ ...prev, companyUuid: "" }))
+                    setDraft((prev) => ({ ...prev, companyFilter: "PARALLEL" }))
                   }
                   className="text-[11px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                 >
-                  Clear Insurer
+                  Reset Company
                 </button>
               )}
             </div>
 
             <Select
-              value={draft.companyUuid || "__ALL__"}
+              value={draft.companyFilter || "PARALLEL"}
               onValueChange={(val) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  companyUuid: val === "__ALL__" ? "" : val,
-                }))
+                setDraft((prev) => ({ ...prev, companyFilter: val }))
               }
             >
               <SelectTrigger disabled={isCompaniesLoading}>
-                <SelectValue placeholder="All Insurers" />
+                <SelectValue placeholder="All Companies (Parallel)" />
               </SelectTrigger>
-              <SelectContent searchable searchPlaceholder="Search insurer...">
-                <SelectItem value="__ALL__">All Insurers</SelectItem>
-                {companies.map((comp) => (
+              <SelectContent searchable searchPlaceholder="Search company...">
+                <SelectItem value="PARALLEL">All Companies (Parallel)</SelectItem>
+                <SelectItem value="GENERALI_CENTRAL">Generali Central</SelectItem>
+                <SelectItem value="BAJAJ">Bajaj General</SelectItem>
+                {extraCompanies.map((comp) => (
                   <SelectItem key={comp.uuid} value={comp.uuid}>
                     {comp.insurance_company_name || comp.short_name}
                   </SelectItem>
@@ -212,35 +222,12 @@ export function PolicyFilterDrawer({
             </Select>
           </DrawerField>
 
-          {/* Policy Active Status */}
-          <DrawerField>
-            <DrawerLabel>Record Status</DrawerLabel>
-            <Select
-              value={draft.activeStatus}
-              onValueChange={(val) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  activeStatus: val as PolicyActiveStatus | "ALL",
-                }))
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="All Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Status</SelectItem>
-                <SelectItem value="ACTIVE">ACTIVE</SelectItem>
-                <SelectItem value="DEACTIVE">DEACTIVE</SelectItem>
-              </SelectContent>
-            </Select>
-          </DrawerField>
-
           {/* Assigned Risk Manager (ADMIN / LEADER only) */}
           {canFilterByRm && (
             <DrawerField>
               <div className="flex items-center justify-between">
-                <DrawerLabel>Assigned Risk Manager</DrawerLabel>
-                {draft.rmUuid && (
+                <DrawerLabel>Risk Manager</DrawerLabel>
+                {draft.rmUuid && draft.rmUuid !== "ALL" && (
                   <button
                     type="button"
                     onClick={() =>
@@ -255,11 +242,11 @@ export function PolicyFilterDrawer({
 
               <AppSelect
                 options={rmOptions}
-                value={draft.rmUuid || "__ALL__"}
+                value={draft.rmUuid || "ALL"}
                 onChange={(val) =>
                   setDraft((prev) => ({
                     ...prev,
-                    rmUuid: val === "__ALL__" ? "" : val,
+                    rmUuid: val === "ALL" ? "" : val,
                   }))
                 }
                 placeholder="All Risk Managers"
@@ -269,7 +256,83 @@ export function PolicyFilterDrawer({
             </DrawerField>
           )}
 
-          {/* Date Preset & Range */}
+          {/* Business Type & Payment Type */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <DrawerField>
+              <DrawerLabel>Business Type</DrawerLabel>
+              <Select
+                value={draft.businessType || "ALL"}
+                onValueChange={(val) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    businessType: val === "ALL" ? "" : val,
+                  }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="All Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All Types</SelectItem>
+                  <SelectItem value="NEW">New</SelectItem>
+                  <SelectItem value="RENEW">Renew</SelectItem>
+                  <SelectItem value="PORT">Port</SelectItem>
+                  <SelectItem value="ROLLOVER">Rollover</SelectItem>
+                </SelectContent>
+              </Select>
+            </DrawerField>
+
+            <DrawerField>
+              <DrawerLabel>Payment Type</DrawerLabel>
+              <Select
+                value={draft.paymentType || "ALL"}
+                onValueChange={(val) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    paymentType: val === "ALL" ? "" : val,
+                  }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="All Payment Modes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All Payment Modes</SelectItem>
+                  <SelectItem value="PAYU">PayU</SelectItem>
+                  <SelectItem value="FIBE">Fibe</SelectItem>
+                  <SelectItem value="ONLINE">Online</SelectItem>
+                  <SelectItem value="CHEQUE">Cheque</SelectItem>
+                  <SelectItem value="CASH">Cash</SelectItem>
+                </SelectContent>
+              </Select>
+            </DrawerField>
+          </div>
+
+          {/* Tenure */}
+          <DrawerField>
+            <DrawerLabel>Tenure</DrawerLabel>
+            <Select
+              value={draft.tenure || "ALL"}
+              onValueChange={(val) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  tenure: val === "ALL" ? "" : val,
+                }))
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="All Tenures" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Tenures</SelectItem>
+                <SelectItem value="1">1 Year</SelectItem>
+                <SelectItem value="2">2 Years</SelectItem>
+                <SelectItem value="3">3 Years</SelectItem>
+              </SelectContent>
+            </Select>
+          </DrawerField>
+
+          {/* Date Preset & DatePicker Range */}
           <DrawerField>
             <DrawerLabel>Date Filter Preset</DrawerLabel>
             <Select
@@ -300,16 +363,16 @@ export function PolicyFilterDrawer({
                 </DrawerLabel>
                 <DatePicker
                   id="policy-filter-from-date"
-                  value={draft.fromDate}
+                  value={draft.startDate}
                   onChange={(iso) =>
                     setDraft((prev) => ({
                       ...prev,
                       datePreset: "custom",
-                      fromDate: iso,
-                      toDate:
-                        iso && prev.toDate && prev.toDate < iso
+                      startDate: iso,
+                      endDate:
+                        iso && prev.endDate && prev.endDate < iso
                           ? ""
-                          : prev.toDate,
+                          : prev.endDate,
                     }))
                   }
                 />
@@ -320,13 +383,13 @@ export function PolicyFilterDrawer({
                 </DrawerLabel>
                 <DatePicker
                   id="policy-filter-to-date"
-                  value={draft.toDate}
-                  minDate={draft.fromDate || undefined}
+                  value={draft.endDate}
+                  minDate={draft.startDate || undefined}
                   onChange={(iso) =>
                     setDraft((prev) => ({
                       ...prev,
                       datePreset: "custom",
-                      toDate: iso,
+                      endDate: iso,
                     }))
                   }
                 />

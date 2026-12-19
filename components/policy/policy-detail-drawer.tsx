@@ -97,7 +97,10 @@ export function PolicyDetailDrawer({
   if (!policy) return null;
 
   const stage = getPolicyStageBadge(policy.current_status);
-  const primaryCode = policy.policy_number || policy.unique_code || "—";
+  const primaryCode =
+    policy.policy_number ||
+    (policy.unique_code !== "—" ? policy.unique_code : "");
+  const headerTitle = primaryCode || policy.full_name;
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
@@ -105,7 +108,7 @@ export function PolicyDetailDrawer({
         <DrawerHeader>
           <div className="flex flex-wrap items-center gap-2 pr-8">
             <DrawerTitle className="font-mono text-base">
-              {primaryCode}
+              {headerTitle}
             </DrawerTitle>
             <TagBadge tone={stage.tone} dot>
               {stage.label}
@@ -147,10 +150,14 @@ export function PolicyDetailDrawer({
                 }
               />
               <DetailRow
-                label="Policy / Code #"
-                value={primaryCode}
-                mono
-                onCopy={() => void copyPolicyText(primaryCode, "Policy number")}
+                label="Policy Number"
+                value={primaryCode || "Not Generated"}
+                mono={Boolean(primaryCode)}
+                onCopy={
+                  primaryCode
+                    ? () => void copyPolicyText(primaryCode, "Policy number")
+                    : undefined
+                }
               />
               {policy.proposal_number && (
                 <DetailRow
@@ -223,7 +230,7 @@ export function PolicyDetailDrawer({
               />
               <DetailRow
                 label="Risk Manager"
-                value={policy.rm_name || policy.created_by || "—"}
+                value={policy.rm_name || "Not Assigned"}
               />
               <DetailRow
                 label="Entry Mode"

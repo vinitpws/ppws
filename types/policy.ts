@@ -1,20 +1,48 @@
 export type PolicyStatusFilter =
   | "ALL"
-  | "IN_PROCESS"
-  | "SUBMITTED"
-  | "ISSUED"
-  | "LOST";
+  | "PENDING"
+  | "ACTIVE"
+  | "DEACTIVE"
+  | "CANCELLED";
 
 export type PolicyActiveStatus = "ACTIVE" | "DEACTIVE";
 
+export type PolicyCompanyFilter = "PARALLEL" | "ALL" | "BAJAJ" | "GENERALI_CENTRAL" | string;
+
 export type PolicyCompanyType = "BAJAJ" | "GENERALI_CENTRAL" | "OTHER";
 
-export interface PolicyCardsCount {
+export type PolicyDatePreset =
+  | "all"
+  | "today"
+  | "yesterday"
+  | "last_7_days"
+  | "this_month"
+  | "custom";
+
+export interface PolicyMetricBucket {
+  count: number;
+  premium: number;
+}
+
+export interface CompanyStatItem {
+  company_uuid?: string;
+  company_name: string;
+  short_name: string;
+  company_type: PolicyCompanyType;
+  pending: PolicyMetricBucket;
+  active: PolicyMetricBucket;
+  deactive: PolicyMetricBucket;
+  cancel: PolicyMetricBucket;
+  renew: PolicyMetricBucket;
+  lapse: PolicyMetricBucket;
   total_policy: number;
-  in_process: number;
-  submitted: number;
-  issued: number;
-  lost: number;
+}
+
+export interface PolicyCardsCountResponse {
+  combinedCardCounts: CompanyStatItem;
+  companiesStatsList: CompanyStatItem[];
+  gcCompanyCard: CompanyStatItem | null;
+  bajajCompanyCard: CompanyStatItem | null;
 }
 
 export interface PolicyItem {
@@ -24,6 +52,7 @@ export interface PolicyItem {
   policy_number: string;
   proposal_number: string;
   created_at: string;
+  login_date: string;
   policy_start_date: string;
   policy_end_date: string;
   full_name: string;
@@ -32,6 +61,9 @@ export interface PolicyItem {
   product_name: string | null;
   sub_product_name: string;
   product_category_name: string;
+  business_type: string;
+  source: string;
+  payment_mode: string;
   company_uuid: string;
   company_name: string;
   company_short_name: string;
@@ -43,7 +75,6 @@ export interface PolicyItem {
   total_premium: string;
   duration: string;
   policy_type: string;
-  business_type: string;
   current_status: string;
   status: PolicyActiveStatus;
   rm_uuid: string;
@@ -52,20 +83,30 @@ export interface PolicyItem {
   pdf_url?: string;
   payment_link?: string;
   is_manual: boolean;
+  is_cloned?: boolean;
+  client_status?: string;
+  ipp_type?: string;
   step?: string;
+  total_steps?: string;
   raw?: Record<string, any>;
 }
 
 export interface PolicyListParams {
   page: number;
   per_page: number;
-  current_status?: string;
+  ipp_type?: string;
+  status?: PolicyActiveStatus;
   search?: string;
   user_uuid?: string;
+  company_filter?: string;
   company_uuid?: string;
-  status?: PolicyActiveStatus | "ALL";
-  from_date?: string;
-  to_date?: string;
+  business_type?: string;
+  payment_type?: string;
+  tenure?: string;
+  start_date?: string;
+  end_date?: string;
+  field_name?: string;
+  order_type?: "asc" | "desc";
 }
 
 export interface PolicyListResult {
@@ -76,20 +117,14 @@ export interface PolicyListResult {
   totalPages: number;
 }
 
-export type PolicyDatePreset =
-  | "all"
-  | "today"
-  | "yesterday"
-  | "last_7_days"
-  | "this_month"
-  | "custom";
-
 export interface PolicyDashboardFilters {
   statusFilter: PolicyStatusFilter;
-  companyUuid: string;
+  companyFilter: PolicyCompanyFilter;
   rmUuid: string;
-  activeStatus: PolicyActiveStatus | "ALL";
+  businessType: string;
+  paymentType: string;
+  tenure: string;
   datePreset: PolicyDatePreset;
-  fromDate: string;
-  toDate: string;
+  startDate: string;
+  endDate: string;
 }

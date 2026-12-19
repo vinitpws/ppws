@@ -13,7 +13,6 @@ import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
-  getPolicyStageBadge,
 } from "@/helpers/policy.helper";
 import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
 import {
@@ -22,13 +21,11 @@ import {
   Copy,
   CopyPlus,
   Download,
-  Eye,
   Inbox,
   Loader2,
-  Phone,
+  SquarePen,
   UserCheck,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface PolicyMobileListProps {
   items: PolicyItem[];
@@ -160,89 +157,107 @@ export function PolicyMobileList({
               No policies found
             </p>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Adjust your search, insurer, or status filters, or create a manual policy.
+              Adjust your search or filters in the filter drawer.
             </p>
           </CardContent>
         </Card>
       ) : (
         items.map((item) => {
-          const primaryCode = item.policy_number || item.unique_code || "—";
-          const stageBadge = getPolicyStageBadge(item.current_status);
+          const primaryCode =
+            item.policy_number ||
+            (item.unique_code !== "—" ? item.unique_code : "");
           const isCloning = pendingCloneId === item.uuid;
 
           return (
             <Card
               key={item.uuid || item.id}
               onClick={() => onViewDetails(item)}
-              className={cn(
-                "border border-[var(--border)] bg-[var(--surface)] transition-all cursor-pointer hover:border-[var(--teal)]/45 active:scale-[0.995]"
-              )}
+              className="border border-[var(--border)] bg-[var(--surface)] transition-all cursor-pointer hover:border-[var(--teal)]/45 active:scale-[0.995]"
             >
               <CardContent className="p-4 space-y-3">
-                {/* Header Row: Code + Insurer + Stage */}
+                {/* Header Row: Policy Number + Company (plain text) + Step */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1">
                       <span className="font-mono text-xs font-bold text-[var(--primary)] truncate">
-                        {primaryCode}
+                        {primaryCode || "—"}
                       </span>
-                      <MobileCopyChip value={primaryCode} label="Policy number" />
+                      {primaryCode && (
+                        <MobileCopyChip
+                          value={primaryCode}
+                          label="Policy number"
+                        />
+                      )}
                     </div>
                     <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
                       <Calendar className="h-3 w-3 shrink-0" />
-                      {formatPolicyDateEnIn(item.created_at)}
+                      {item.login_date
+                        ? formatPolicyDateEnIn(item.login_date)
+                        : formatPolicyDateEnIn(item.created_at)}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                     <span className="text-xs font-medium text-[var(--text-secondary)]">
-                      {item.company_short_name || item.company_name}
+                      {item.company_name || item.company_short_name || "—"}
                     </span>
-                    <TagBadge tone={stageBadge.tone} dot>
-                      {stageBadge.label}
-                    </TagBadge>
+                    {item.step && (
+                      <TagBadge tone="warning">
+                        {item.total_steps
+                          ? `${item.step}/${item.total_steps}`
+                          : item.step}
+                      </TagBadge>
+                    )}
                   </div>
                 </div>
 
-                {/* Customer & Product */}
+                {/* Policy Holder & Product */}
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-[var(--text-primary)]">
                     {item.full_name}
                   </p>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
-                    <span className="inline-flex items-center gap-1 font-mono">
-                      <Phone className="h-3 w-3 text-[var(--text-muted)]" />
-                      {item.mobile}
-                      <MobileCopyChip value={item.mobile} label="Mobile number" />
-                    </span>
-                    {item.rm_name && item.rm_name !== "—" && (
-                      <span className="inline-flex items-center gap-1">
-                        <UserCheck className="h-3 w-3 text-[var(--text-muted)]" />
-                        {item.rm_name}
+                  <p className="text-xs text-[var(--text-body)]">
+                    {item.product_name || "—"}
+                    {item.business_type ? ` • ${item.business_type}` : ""}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <span className="inline-flex items-center gap-1">
+                      <UserCheck className="h-3 w-3 text-[var(--text-muted)]" />
+                      <span className="text-[var(--text-muted)]">Risk Manager:</span>{" "}
+                      <span
+                        className={
+                          item.rm_name?.trim()
+                            ? "font-medium text-[var(--text-primary)]"
+                            : "italic text-[var(--text-muted)]"
+                        }
+                      >
+                        {item.rm_name?.trim() || "Unassigned"}
                       </span>
+                    </span>
+                    {item.source && (
+                      <TagBadge tone="neutral">{item.source}</TagBadge>
+                    )}
+                    {item.payment_mode && (
+                      <TagBadge tone="blue">{item.payment_mode}</TagBadge>
                     )}
                   </div>
-                  <p className="text-xs text-[var(--text-body)]">
-                    {item.product_name || "Standard Plan"}
-                    {item.duration ? ` • ${item.duration}` : ""}
-                  </p>
                 </div>
 
                 {/* Metrics Strip */}
                 <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border-light)] bg-[var(--background)] p-2.5">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Sum Insured
+                      Category
                     </p>
-                    <p className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">
-                      {formatPolicyAmount(item.sum_insured)}
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">
+                      {item.product_category_name || "—"}
                     </p>
                   </div>
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Total Premium
+                      Premium
                     </p>
-                    <p className="text-xs font-bold text-[var(--teal-dark)] tabular-nums">
+                    <p className="text-xs font-bold text-[var(--success)] tabular-nums">
                       {formatPolicyAmount(item.total_premium)}
                     </p>
                   </div>
@@ -269,7 +284,7 @@ export function PolicyMobileList({
                       onClick={() => onViewDetails(item)}
                       className="h-8 gap-1 rounded-lg px-2.5 text-xs"
                     >
-                      <Eye className="h-3.5 w-3.5" />
+                      <SquarePen className="h-3.5 w-3.5" />
                       View
                     </Button>
                     <Button

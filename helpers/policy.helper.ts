@@ -1,7 +1,11 @@
 import { formatCurrency } from "@/lib/formatters/currency";
 import { downloadCsvFile, openPrintReportWindow } from "@/lib/utils/export";
 import type { TagBadgeTone } from "@/components/ui/data-table/table-primitives";
-import type { PolicyItem, PolicyStatusFilter } from "@/types/policy";
+import type {
+  CompanyStatItem,
+  PolicyItem,
+  PolicyStatusFilter,
+} from "@/types/policy";
 import { toast } from "sonner";
 
 /**
@@ -19,7 +23,7 @@ export function formatPolicyDateEnIn(input?: string): string {
 }
 
 /**
- * Formats INR premium or sum insured safely.
+ * Formats INR premium or sum insured safely with exact decimals when present.
  */
 export function formatPolicyAmount(
   value?: string | number | null,
@@ -29,9 +33,103 @@ export function formatPolicyAmount(
   const cleaned = String(value).replace(/[₹,\s]/g, "").trim();
   const num = Number(cleaned);
   if (!isNaN(num) && num > 0) {
-    return formatCurrency(num, "INR", "en-IN", fallback).replace(/\.00$/, "");
+    return formatCurrency(num, "INR", "en-IN", fallback);
   }
   return String(value).trim() || fallback;
+}
+
+/**
+ * Formats compact numbers for KPI cards (e.g. 12480 -> "12.5K").
+ */
+export function formatCompactNumber(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  if (Math.abs(value) < 1000) return value.toLocaleString("en-IN");
+  return new Intl.NumberFormat("en-IN", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+/**
+ * Formats compact Indian currency for KPI REV display (e.g. 1450000 -> "₹14.5L").
+ */
+export function formatCompactCurrency(value: number): string {
+  if (!Number.isFinite(value) || value === 0) return "₹0";
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+  if (abs >= 10000000) {
+    return `${sign}₹${(abs / 10000000).toFixed(2).replace(/\.00$/, "")}Cr`;
+  }
+  if (abs >= 100000) {
+    return `${sign}₹${(abs / 100000).toFixed(2).replace(/\.00$/, "")}L`;
+  }
+  if (abs >= 1000) {
+    return `${sign}₹${(abs / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+  }
+  return `${sign}₹${abs.toLocaleString("en-IN")}`;
+}
+
+/**
+ * Formats exact INR currency for hover tooltips.
+ */
+export function formatExactCurrency(value: number): string {
+  if (!Number.isFinite(value)) return "₹0.00";
+  return formatCurrency(value, "INR", "en-IN", "₹0.00");
+}
+
+/**
+ * Resolves the query params passed to `listPolicyapi` for a given `PolicyStatusFilter`.
+ */
+export function mapStatusFilterToApiParams(statusFilter: PolicyStatusFilter): {
+  ipp_type?: string;
+  status?: "ACTIVE" | "DEACTIVE";
+} {
+  switch (statusFilter) {
+    case "PENDING":
+      return { ipp_type: "PENDING", status: "ACTIVE" };
+    case "ACTIVE":
+      return { ipp_type: "POLICY", status: "ACTIVE" };
+    case "DEACTIVE":
+      return { ipp_type: undefined, status: "DEACTIVE" };
+    case "CANCELLED":
+      return { ipp_type: "CANCELLED", status: "ACTIVE" };
+    case "ALL":
+    default:
+      return { ipp_type: undefined, status: undefined };
+  }
+}
+
+/**
+ * Finds the matching `CompanyStatItem` when a specific company filter is selected.
+ */
+export function findSelectedCompanyStat(
+  companyFilter: string,
+  companiesStatsList: CompanyStatItem[],
+  gcCompanyCard: CompanyStatItem | null,
+  bajajCompanyCard: CompanyStatItem | null
+): CompanyStatItem | null {
+  if (!companyFilter || companyFilter === "PARALLEL" || companyFilter === "ALL") {
+    return null;
+  }
+
+  const upper = companyFilter.trim().toUpperCase();
+  if (upper === "BAJAJ" && bajajCompanyCard) return bajajCompanyCard;
+  if (
+    (upper === "GENERALI_CENTRAL" || upper === "GENERALI" || upper === "GC") &&
+    gcCompanyCard
+  ) {
+    return gcCompanyCard;
+  }
+
+  return (
+    companiesStatsList.find((item) => {
+      if (item.company_uuid && item.company_uuid === companyFilter) return true;
+      if (item.company_type === upper) return true;
+      if (item.short_name.toUpperCase() === upper) return true;
+      if (item.company_name.toUpperCase() === upper) return true;
+      return false;
+    }) || null
+  );
 }
 
 /**
@@ -40,7 +138,6 @@ export function formatPolicyAmount(
 export function getPolicyStageBadge(rawStatus?: string): {
   label: string;
   tone: TagBadgeTone;
-  normalized: PolicyStatusFilter | "OTHER";
 } {
   const upper = String(rawStatus || "")
     .trim()
@@ -48,13 +145,14 @@ export function getPolicyStageBadge(rawStatus?: string): {
     .replace(/\s+/g, "_");
 
   if (
+    upper === "POLICY" ||
     upper === "ISSUED" ||
     upper === "COMPLETED" ||
     upper === "APPROVED" ||
     upper === "POLICY_ISSUED" ||
     upper === "ACTIVE"
   ) {
-    return { label: "Issued", tone: "success", normalized: "ISSUED" };
+    return { label: "Active", tone: "success" };
   }
 
   if (
@@ -64,36 +162,36 @@ export function getPolicyStageBadge(rawStatus?: string): {
     upper === "UNDER_PROCESS" ||
     upper === "PROPOSAL_SUBMITTED"
   ) {
-    return { label: "Submitted", tone: "blue", normalized: "SUBMITTED" };
+    return { label: "Submitted", tone: "blue" };
   }
 
   if (
+    upper === "PENDING" ||
+    upper === "PROPOSAL" ||
     upper === "IN_PROCESS" ||
     upper === "IN_PROGRESS" ||
-    upper === "PENDING" ||
     upper === "DRAFT"
   ) {
-    return { label: "In Process", tone: "warning", normalized: "IN_PROCESS" };
+    return { label: "Proposal", tone: "warning" };
   }
 
   if (
-    upper === "LOST" ||
     upper === "CANCELLED" ||
+    upper === "CANCEL" ||
+    upper === "LOST" ||
     upper === "REJECTED" ||
     upper === "DECLINED" ||
     upper === "EXPIRED"
   ) {
     return {
-      label: upper === "CANCELLED" ? "Cancelled" : upper === "REJECTED" ? "Rejected" : "Lost",
+      label: upper === "REJECTED" ? "Rejected" : "Cancelled",
       tone: "error",
-      normalized: "LOST",
     };
   }
 
   return {
-    label: rawStatus?.trim() || "In Process",
+    label: rawStatus?.trim() || "Proposal",
     tone: "neutral",
-    normalized: "OTHER",
   };
 }
 
@@ -127,36 +225,34 @@ export function exportPoliciesToExcel(items: PolicyItem[]) {
   downloadCsvFile(
     `policies-${new Date().toISOString().slice(0, 10)}.csv`,
     [
-      "Policy / Code #",
       "Policy Number",
-      "Date",
-      "Customer Name",
-      "Mobile",
-      "Email",
-      "Insurer",
-      "Product",
-      "Sum Insured",
-      "Total Premium",
-      "Duration",
+      "Policy Holder Name",
+      "Product Name",
+      "Category",
+      "Business Type",
       "Risk Manager",
-      "Stage",
+      "Login Date",
+      "Source",
+      "Step",
       "Status",
+      "Premium",
+      "Company",
+      "Payment",
     ],
     items.map((r) => [
-      r.unique_code || "—",
-      r.policy_number || "—",
-      formatPolicyDateEnIn(r.created_at),
+      r.policy_number || r.unique_code || "—",
       r.full_name,
-      r.mobile,
-      r.email || "—",
-      r.company_name || (r.is_bajaj ? "BAJAJ" : "GENERALI"),
       r.product_name || "N/A",
-      r.sum_insured || "—",
-      r.total_premium || "—",
-      r.duration || "—",
-      r.rm_name || r.created_by || "—",
-      getPolicyStageBadge(r.current_status).label,
+      r.product_category_name || "—",
+      r.business_type || "—",
+      r.rm_name || "—",
+      formatPolicyDateEnIn(r.login_date),
+      r.source || "—",
+      r.step ? `${r.step}${r.total_steps ? `/${r.total_steps}` : ""}` : "—",
       r.status,
+      r.total_premium || "—",
+      r.company_name || "—",
+      r.payment_mode || "—",
     ]),
     "Exported policies to Excel CSV."
   );
@@ -171,18 +267,20 @@ export function exportPoliciesToPdf(items: PolicyItem[]) {
     heading: "Prime Wealth Care — Policy Dashboard",
     subtitle: `Generated on ${new Date().toLocaleString("en-IN")} | Policies exported: ${items.length}`,
     headers: [
-      "#",
-      "Code / Policy #",
-      "Date",
-      "Customer",
-      "Mobile",
-      "Insurer",
-      "Product",
-      "Sum Insured",
-      "Premium",
-      "RM",
-      "Stage",
+      "Sr.",
+      "Policy Number",
+      "Policy Holder Name",
+      "Product Name",
+      "Category",
+      "Business Type",
+      "Risk Manager",
+      "Login Date",
+      "Source",
+      "Step",
       "Status",
+      "Premium",
+      "Company",
+      "Payment",
     ],
     bodyRowsHtml: items
       .map(
@@ -190,16 +288,18 @@ export function exportPoliciesToPdf(items: PolicyItem[]) {
         <tr>
           <td>${idx + 1}</td>
           <td><strong>${r.policy_number || r.unique_code || "—"}</strong></td>
-          <td>${formatPolicyDateEnIn(r.created_at)}</td>
           <td>${r.full_name}</td>
-          <td>${r.mobile}</td>
-          <td>${r.company_short_name || r.company_name || "—"}</td>
           <td>${r.product_name || "N/A"}</td>
-          <td>${formatPolicyAmount(r.sum_insured)}</td>
-          <td>${formatPolicyAmount(r.total_premium)}</td>
-          <td>${r.rm_name || r.created_by || "—"}</td>
-          <td>${getPolicyStageBadge(r.current_status).label}</td>
+          <td>${r.product_category_name || "—"}</td>
+          <td>${r.business_type || "—"}</td>
+          <td>${r.rm_name || "—"}</td>
+          <td>${formatPolicyDateEnIn(r.login_date)}</td>
+          <td>${r.source || "—"}</td>
+          <td>${r.step ? `${r.step}${r.total_steps ? `/${r.total_steps}` : ""}` : "—"}</td>
           <td>${r.status}</td>
+          <td>${formatPolicyAmount(r.total_premium)}</td>
+          <td>${r.company_name || "—"}</td>
+          <td>${r.payment_mode || "—"}</td>
         </tr>`
       )
       .join(""),

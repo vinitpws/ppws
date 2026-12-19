@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 import { useQuotationMeQuery } from "@/queries/quotation/quotation.queries";
 import { useQuotationCompaniesQuery } from "@/queries/quotation/quick-quotation.queries";
 import {
   useClonePolicyMutation,
   useDeactivePolicyMutation,
+  useMissingRiskManagerNamesQueries,
   usePolicyCardsCountQuery,
   usePolicyListQuery,
   usePolicyRiskManagersQuery,
@@ -14,10 +16,13 @@ import {
 import {
   exportPoliciesToExcel,
   exportPoliciesToPdf,
+  findSelectedCompanyStat,
+  mapStatusFilterToApiParams,
 } from "@/helpers/policy.helper";
 import type { PolicyDrawerFilterDraft } from "@/components/policy/policy-filter-drawer";
 import type {
   PolicyActiveStatus,
+  PolicyCompanyFilter,
   PolicyDashboardFilters,
   PolicyItem,
   PolicyStatusFilter,
@@ -25,28 +30,38 @@ import type {
 import { toast } from "sonner";
 
 export const INITIAL_POLICY_FILTERS: PolicyDashboardFilters = {
-  statusFilter: "ALL",
-  companyUuid: "",
+  statusFilter: "PENDING",
+  companyFilter: "PARALLEL",
   rmUuid: "",
-  activeStatus: "ALL",
+  businessType: "",
+  paymentType: "",
+  tenure: "",
   datePreset: "all",
-  fromDate: "",
-  toDate: "",
+  startDate: "",
+  endDate: "",
 };
 
 export const POLICY_INITIAL_COLUMN_VISIBILITY: Record<string, boolean> = {
-  unique_code: true,
-  created_at: true,
+  sr_no: true,
+  policy_number: true,
   full_name: true,
-  company_name: true,
   product_name: true,
-  total_premium: true,
+  product_category_name: true,
+  business_type: true,
   rm_name: true,
-  current_status: true,
+  login_date: true,
+  source: true,
+  step: true,
   status: true,
+  total_premium: true,
+  company_name: true,
+  payment_mode: true,
+  clone: true,
 };
 
 export function usePolicyDashboardData() {
+  const queryClient = useQueryClient();
+
   const [filters, setFilters] = useState<PolicyDashboardFilters>(
     INITIAL_POLICY_FILTERS
   );
@@ -71,13 +86,14 @@ export function usePolicyDashboardData() {
   const [pendingStatusId, setPendingStatusId] = useState<string | null>(null);
   const [pendingCloneId, setPendingCloneId] = useState<string | null>(null);
 
-  // 500ms debounced search
+  // 500ms debounced search: triggers only when trimmed length >= 3, resets to "" otherwise
   useEffect(() => {
     const trimmed = searchInput.trim();
-    if (trimmed === debouncedSearch) return;
+    const targetQuery = trimmed.length >= 3 ? trimmed : "";
+    if (targetQuery === debouncedSearch) return;
 
     const timer = setTimeout(() => {
-      setDebouncedSearch(trimmed);
+      setDebouncedSearch(targetQuery);
       setPagination((prev) =>
         prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }
       );
@@ -89,90 +105,225 @@ export function usePolicyDashboardData() {
   // Role check: ADMIN / LEADER vs RM
   const meQuery = useQuotationMeQuery();
   const userRoles = meQuery.data?.user_roles ?? [];
-  const isAdmin =
-    userRoles.includes("ADMIN") || userRoles.includes("SUPER_ADMIN");
-  const isLeader =
-    userRoles.includes("LEADER") || userRoles.includes("SALES_MANAGER");
-  const canFilterByRm = isAdmin || isLeader;
+  const isAdminOrLeader =
+    userRoles.includes("ADMIN") ||
+    userRoles.includes("SUPER_ADMIN") ||
+    userRoles.includes("LEADER");
 
-  // Non-ADMIN/non-LEADER (RM) users are strictly scoped to their own UUID
-  const effectiveRmUuid = useMemo(() => {
+  const storedUserUuid =
+    typeof window !== "undefined"
+      ? localStorage.getItem("user_uuid") || ""
+      : "";
+  const currentUserUuid = meQuery.data?.uuid || storedUserUuid;
+
+  // ADMIN / LEADER pass selected RM (when not "ALL"/empty), others scope strictly to their own UUID
+  const effectiveUserUuid = useMemo(() => {
     if (!meQuery.isSuccess) return undefined;
-    if (!canFilterByRm) return meQuery.data?.uuid || undefined;
-    return filters.rmUuid || undefined;
-  }, [meQuery.isSuccess, meQuery.data?.uuid, canFilterByRm, filters.rmUuid]);
+    if (isAdminOrLeader) {
+      return filters.rmUuid && filters.rmUuid !== "ALL"
+        ? filters.rmUuid
+        : undefined;
+    }
+    return currentUserUuid || undefined;
+  }, [meQuery.isSuccess, isAdminOrLeader, filters.rmUuid, currentUserUuid]);
+
+  const companiesQuery = useQuotationCompaniesQuery();
+  const riskManagersQuery = usePolicyRiskManagersQuery(
+    meQuery.isSuccess && isAdminOrLeader
+  );
+
+  const companies = companiesQuery.data ?? [];
+  const riskManagers = riskManagersQuery.data ?? [];
 
   const countsQuery = usePolicyCardsCountQuery(
     {
-      user_uuid: effectiveRmUuid,
-      company_uuid: filters.companyUuid || undefined,
-      from_date: filters.fromDate || undefined,
-      to_date: filters.toDate || undefined,
+      currentUserUuid,
+      isAdmin: isAdminOrLeader,
+      appliedStartDate: filters.startDate,
+      appliedEndDate: filters.endDate,
+      appliedRiskManager: filters.rmUuid || "ALL",
+      appliedPaymentType: filters.paymentType,
+      appliedTenure: filters.tenure,
+      statusFilter: filters.statusFilter,
+      appliedBusinessType: filters.businessType,
+    },
+    {
+      user_uuid: effectiveUserUuid,
+      start_date: filters.startDate || undefined,
+      end_date: filters.endDate || undefined,
+      payment_type: filters.paymentType || undefined,
+      tenure: filters.tenure || undefined,
+      status_filter: filters.statusFilter,
+      business_type: filters.businessType || undefined,
     },
     meQuery.isSuccess
   );
+
+  const statusApiParams = useMemo(
+    () => mapStatusFilterToApiParams(filters.statusFilter),
+    [filters.statusFilter]
+  );
+
+  // Resolve company filter to company_uuid if user picked a partner company UUID
+  const resolvedCompanyUuid = useMemo(() => {
+    if (
+      !filters.companyFilter ||
+      filters.companyFilter === "PARALLEL" ||
+      filters.companyFilter === "ALL" ||
+      filters.companyFilter === "BAJAJ" ||
+      filters.companyFilter === "GENERALI_CENTRAL"
+    ) {
+      return undefined;
+    }
+    return filters.companyFilter;
+  }, [filters.companyFilter]);
+
+  const activeSort = sorting[0];
 
   const listQuery = usePolicyListQuery(
     {
       page: pagination.pageIndex + 1,
       per_page: pagination.pageSize,
-      current_status:
-        filters.statusFilter === "ALL" ? undefined : filters.statusFilter,
+      ipp_type: statusApiParams.ipp_type,
+      status: statusApiParams.status,
       search: debouncedSearch,
-      user_uuid: effectiveRmUuid,
-      company_uuid: filters.companyUuid || undefined,
-      status: filters.activeStatus,
-      from_date: filters.fromDate || undefined,
-      to_date: filters.toDate || undefined,
+      user_uuid: effectiveUserUuid,
+      company_filter:
+        filters.companyFilter === "BAJAJ" ||
+        filters.companyFilter === "GENERALI_CENTRAL"
+          ? filters.companyFilter
+          : undefined,
+      company_uuid: resolvedCompanyUuid,
+      business_type: filters.businessType || undefined,
+      payment_type: filters.paymentType || undefined,
+      tenure: filters.tenure || undefined,
+      start_date: filters.startDate || undefined,
+      end_date: filters.endDate || undefined,
+      field_name: activeSort?.id || undefined,
+      order_type: activeSort ? (activeSort.desc ? "desc" : "asc") : undefined,
     },
     meQuery.isSuccess
-  );
-
-  const companiesQuery = useQuotationCompaniesQuery();
-  const riskManagersQuery = usePolicyRiskManagersQuery(
-    meQuery.isSuccess && canFilterByRm
   );
 
   const deactiveMutation = useDeactivePolicyMutation();
   const cloneMutation = useClonePolicyMutation();
 
-  const items = listQuery.data?.items ?? [];
+  const rawItems = useMemo(
+    () => listQuery.data?.items ?? [],
+    [listQuery.data?.items]
+  );
+
+  const baseRmMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (meQuery.data?.uuid && meQuery.data?.full_name) {
+      map.set(meQuery.data.uuid, meQuery.data.full_name);
+    }
+    for (const rm of riskManagers) {
+      if (rm.uuid && rm.name) {
+        map.set(rm.uuid, rm.name);
+      }
+    }
+    return map;
+  }, [meQuery.data?.uuid, meQuery.data?.full_name, riskManagers]);
+
+  // Only fetch /riskmanager/:uuid when a row has risk_manager_uuid and no resolved name
+  const missingRmUuids = useMemo(() => {
+    if (isAdminOrLeader && !riskManagersQuery.isSuccess && !riskManagersQuery.isError) {
+      return [];
+    }
+    const set = new Set<string>();
+    for (const item of rawItems) {
+      if (item.rm_uuid && !item.rm_name && !baseRmMap.has(item.rm_uuid)) {
+        set.add(item.rm_uuid);
+      }
+    }
+    return Array.from(set);
+  }, [
+    rawItems,
+    baseRmMap,
+    isAdminOrLeader,
+    riskManagersQuery.isSuccess,
+    riskManagersQuery.isError,
+  ]);
+
+  const missingRmQueries = useMissingRiskManagerNamesQueries(
+    missingRmUuids,
+    meQuery.isSuccess
+  );
+
+  const rmNameByUuid = useMemo(() => {
+    const map = new Map<string, string>(baseRmMap);
+    missingRmUuids.forEach((uuid, idx) => {
+      const name = missingRmQueries[idx]?.data;
+      if (name) map.set(uuid, name);
+    });
+    return map;
+  }, [baseRmMap, missingRmUuids, missingRmQueries]);
+
+  const items = useMemo(
+    () =>
+      rawItems.map((item) => {
+        if (item.rm_name) return item;
+        const resolved = item.rm_uuid
+          ? rmNameByUuid.get(item.rm_uuid)
+          : undefined;
+        return resolved ? { ...item, rm_name: resolved } : item;
+      }),
+    [rawItems, rmNameByUuid]
+  );
+
   const totalItems = listQuery.data?.total ?? 0;
   const pageCount = listQuery.data?.totalPages ?? 1;
 
-  const setStatusFilter = useCallback((statusFilter: PolicyStatusFilter) => {
-    setFilters((prev) => ({ ...prev, statusFilter }));
-    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-  }, []);
+  // Company stats & override
+  const combinedCardCounts = countsQuery.data?.combinedCardCounts;
+  const companiesStatsList = countsQuery.data?.companiesStatsList ?? [];
+  const gcCompanyCard = countsQuery.data?.gcCompanyCard ?? null;
+  const bajajCompanyCard = countsQuery.data?.bajajCompanyCard ?? null;
 
-  const updateFilter = useCallback(
-    <K extends keyof PolicyDashboardFilters>(
-      key: K,
-      value: PolicyDashboardFilters[K]
-    ) => {
-      setFilters((prev) => ({ ...prev, [key]: value }));
-      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-    },
-    []
+  const selectedCompanyStat = useMemo(
+    () =>
+      findSelectedCompanyStat(
+        filters.companyFilter,
+        companiesStatsList,
+        gcCompanyCard,
+        bajajCompanyCard
+      ),
+    [filters.companyFilter, companiesStatsList, gcCompanyCard, bajajCompanyCard]
   );
 
-  const clearSearch = useCallback(() => {
-    setSearchInput("");
-    setDebouncedSearch("");
-    setPagination((prev) =>
-      prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }
-    );
-  }, []);
+  const activeCardStat = selectedCompanyStat ?? combinedCardCounts;
+
+  const setStatusFilter = useCallback(
+    (statusFilter: PolicyStatusFilter) => {
+      setFilters((prev) => ({ ...prev, statusFilter }));
+      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+      void queryClient.invalidateQueries({ queryKey: ["policies"] });
+      void queryClient.invalidateQueries({ queryKey: ["policyCardsCount"] });
+    },
+    [queryClient]
+  );
+
+  const setCompanyFilter = useCallback(
+    (companyFilter: PolicyCompanyFilter) => {
+      setFilters((prev) => ({ ...prev, companyFilter }));
+      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+      void queryClient.invalidateQueries({ queryKey: ["policies"] });
+    },
+    [queryClient]
+  );
 
   const applyDrawerFilters = useCallback((next: PolicyDrawerFilterDraft) => {
     setFilters((prev) => ({
       ...prev,
-      companyUuid: next.companyUuid,
+      companyFilter: next.companyFilter,
       rmUuid: next.rmUuid,
-      activeStatus: next.activeStatus,
+      businessType: next.businessType,
+      paymentType: next.paymentType,
+      tenure: next.tenure,
       datePreset: next.datePreset,
-      fromDate: next.fromDate,
-      toDate: next.toDate,
+      startDate: next.startDate,
+      endDate: next.endDate,
     }));
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
   }, []);
@@ -185,18 +336,15 @@ export function usePolicyDashboardData() {
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
   }, []);
 
-  const activeDrawerCount = useMemo(
-    () =>
-      (filters.companyUuid ? 1 : 0) +
-      (canFilterByRm && filters.rmUuid ? 1 : 0) +
-      (filters.activeStatus !== "ALL" ? 1 : 0) +
-      (filters.datePreset !== "all" || filters.fromDate || filters.toDate
-        ? 1
-        : 0),
-    [filters, canFilterByRm]
-  );
+  const clearSearch = useCallback(() => {
+    setSearchInput("");
+    setDebouncedSearch("");
+    setPagination((prev) =>
+      prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }
+    );
+  }, []);
 
-  const handleResetFilters = useCallback(() => {
+  const handleResetAllFilters = useCallback(() => {
     setSearchInput("");
     setDebouncedSearch("");
     setFilters(INITIAL_POLICY_FILTERS);
@@ -269,63 +417,71 @@ export function usePolicyDashboardData() {
     exportPoliciesToPdf(items);
   }, [items]);
 
-  const companies = companiesQuery.data ?? [];
-  const riskManagers = riskManagersQuery.data ?? [];
+  const activeDrawerCount = useMemo(
+    () =>
+      (filters.companyFilter !== "PARALLEL" && filters.companyFilter !== "ALL"
+        ? 1
+        : 0) +
+      (isAdminOrLeader && filters.rmUuid && filters.rmUuid !== "ALL" ? 1 : 0) +
+      (filters.businessType ? 1 : 0) +
+      (filters.paymentType ? 1 : 0) +
+      (filters.tenure ? 1 : 0) +
+      (filters.datePreset !== "all" || filters.startDate || filters.endDate
+        ? 1
+        : 0),
+    [filters, isAdminOrLeader]
+  );
 
   const activeFilterSummary = useMemo(() => {
     const parts: string[] = [];
     if (filters.statusFilter !== "ALL") {
-      parts.push(`Stage: ${filters.statusFilter.replace("_", " ")}`);
+      parts.push(`Status: ${filters.statusFilter}`);
     }
-    if (filters.companyUuid) {
-      const comp = companies.find((c) => c.uuid === filters.companyUuid);
+    if (filters.companyFilter !== "PARALLEL" && filters.companyFilter !== "ALL") {
+      const matched = companies.find((c) => c.uuid === filters.companyFilter);
       parts.push(
-        `Insurer: ${comp?.short_name || comp?.insurance_company_name || "Selected"}`
+        `Company: ${
+          matched?.short_name ||
+          matched?.insurance_company_name ||
+          filters.companyFilter.replace("_", " ")
+        }`
       );
     }
-    if (canFilterByRm && filters.rmUuid) {
+    if (isAdminOrLeader && filters.rmUuid && filters.rmUuid !== "ALL") {
       const rm = riskManagers.find((r) => r.uuid === filters.rmUuid);
       parts.push(`RM: ${rm?.name || "Selected"}`);
     }
-    if (filters.activeStatus !== "ALL") {
-      parts.push(`Status: ${filters.activeStatus}`);
-    }
-    if (filters.fromDate || filters.toDate) {
+    if (filters.businessType) parts.push(`Business: ${filters.businessType}`);
+    if (filters.paymentType) parts.push(`Payment: ${filters.paymentType}`);
+    if (filters.tenure) parts.push(`Tenure: ${filters.tenure} Yr`);
+    if (filters.startDate || filters.endDate) {
       parts.push(
-        `Date: ${filters.fromDate || "Start"} to ${filters.toDate || "End"}`
+        `Date: ${filters.startDate || "Start"} to ${filters.endDate || "End"}`
       );
     }
-    if (debouncedSearch) {
-      parts.push(`Search: "${debouncedSearch}"`);
-    }
+    if (debouncedSearch) parts.push(`Search: "${debouncedSearch}"`);
     return parts;
-  }, [filters, companies, riskManagers, canFilterByRm, debouncedSearch]);
+  }, [filters, companies, riskManagers, isAdminOrLeader, debouncedSearch]);
 
   return {
-    // Role & auth state
-    isAdmin,
-    isLeader,
-    canFilterByRm,
+    canFilterByRm: isAdminOrLeader,
     meQuery,
-
-    // Filters & search
     filters,
     searchInput,
     setSearchInput,
     debouncedSearch,
     clearSearch,
     setStatusFilter,
-    updateFilter,
+    setCompanyFilter,
     filterDrawerOpen,
     setFilterDrawerOpen,
     applyDrawerFilters,
     resetDrawerFilters,
     activeDrawerCount,
-    handleResetFilters,
+    handleResetAllFilters,
     activeFilterSummary,
     hasActiveFilters: activeFilterSummary.length > 0,
 
-    // Pagination, sorting, column visibility
     pagination,
     setPagination,
     sorting,
@@ -333,9 +489,12 @@ export function usePolicyDashboardData() {
     columnVisibility,
     setColumnVisibility,
 
-    // Data & query states
-    counts: countsQuery.data,
+    activeCardStat,
+    selectedCompanyStat,
+    gcCompanyCard,
+    bajajCompanyCard,
     isCountsLoading: meQuery.isLoading || countsQuery.isLoading,
+
     items,
     totalItems,
     pageCount,
@@ -345,13 +504,11 @@ export function usePolicyDashboardData() {
     errorMessage: ((meQuery.error || listQuery.error) as Error)?.message,
     handleRetry,
 
-    // Filter options
     companies,
     isCompaniesLoading: companiesQuery.isLoading,
     riskManagers,
     isRiskManagersLoading: riskManagersQuery.isLoading,
 
-    // Row actions & dialogs
     previewTarget,
     setPreviewTarget,
     statusTarget,

@@ -19,12 +19,7 @@ import { PolicyDetailDrawer } from "@/components/policy/policy-detail-drawer";
 import { PolicyFilterDrawer } from "@/components/policy/policy-filter-drawer";
 import { usePolicyDashboardData } from "@/hooks/use-policy-dashboard-data";
 import type { PolicyItem } from "@/types/policy";
-import {
-  FileSpreadsheet,
-  Plus,
-  Printer,
-  RefreshCw,
-} from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 
 export function PolicyDashboardClient() {
   const {
@@ -34,13 +29,13 @@ export function PolicyDashboardClient() {
     setSearchInput,
     clearSearch,
     setStatusFilter,
+    setCompanyFilter,
     filterDrawerOpen,
     setFilterDrawerOpen,
     applyDrawerFilters,
     resetDrawerFilters,
     activeDrawerCount,
-    handleResetFilters,
-    activeFilterSummary,
+    handleResetAllFilters,
     hasActiveFilters,
     pagination,
     setPagination,
@@ -48,7 +43,10 @@ export function PolicyDashboardClient() {
     setSorting,
     columnVisibility,
     setColumnVisibility,
-    counts,
+    activeCardStat,
+    selectedCompanyStat,
+    gcCompanyCard,
+    bajajCompanyCard,
     isCountsLoading,
     items,
     totalItems,
@@ -82,6 +80,8 @@ export function PolicyDashboardClient() {
   const columns = useMemo(
     () =>
       getPolicyColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         pendingStatusId,
         pendingCloneId,
         onViewDetails: setPreviewTarget,
@@ -91,6 +91,8 @@ export function PolicyDashboardClient() {
         onDownloadPdf: handleDownloadPdf,
       }),
     [
+      pagination.pageIndex,
+      pagination.pageSize,
       pendingStatusId,
       pendingCloneId,
       setPreviewTarget,
@@ -105,6 +107,7 @@ export function PolicyDashboardClient() {
     data: items,
     columns,
     manualPagination: true,
+    manualSorting: true,
     pageCount,
     rowCount: totalItems,
     state: { pagination, sorting, columnVisibility },
@@ -117,7 +120,7 @@ export function PolicyDashboardClient() {
     <div className="flex flex-col min-h-full">
       <PageHeader
         title="Policy Dashboard"
-        description="Monitor active, submitted, and in-process insurance policies across insurers and risk managers."
+        description="Monitor proposal, active, deactivated, and cancelled policies across insurers and risk managers."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Policy" },
@@ -125,26 +128,6 @@ export function PolicyDashboardClient() {
         ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleExportExcel}
-              className="gap-1.5"
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              Export Excel
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleExportPdf}
-              className="gap-1.5"
-            >
-              <Printer className="h-4 w-4" />
-              Export PDF
-            </Button>
             <Link href="/admin/policy/renew">
               <Button type="button" variant="outline" size="sm" className="gap-1.5">
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -168,86 +151,97 @@ export function PolicyDashboardClient() {
 
       <div className="p-4 sm:p-6 space-y-5">
         <PolicyKpiCards
-          counts={counts}
+          activeCardStat={activeCardStat}
+          selectedCompanyStat={selectedCompanyStat}
+          gcCompanyCard={gcCompanyCard}
+          bajajCompanyCard={bajajCompanyCard}
           isLoading={isCountsLoading}
           activeStatus={filters.statusFilter}
+          companyFilter={filters.companyFilter}
           onSelectStatus={setStatusFilter}
+          onSelectCompanyFilter={setCompanyFilter}
         />
 
-        <PolicyCompanyFilterBar
-          searchInput={searchInput}
-          onSearchChange={setSearchInput}
-          onClearSearch={clearSearch}
-          activeDrawerCount={activeDrawerCount}
-          onOpenFilterDrawer={() => setFilterDrawerOpen(true)}
-          onResetFilters={handleResetFilters}
-          hasActiveFilters={hasActiveFilters}
-          activeFilterSummary={activeFilterSummary}
-          columns={POLICY_COLUMN_DEFS}
-          getColumn={(id) => table.getColumn(id)}
-        />
+        {/* Table Section with Integrated Compact Search / Export / Filter Drawer Toolbar */}
+        <div className="space-y-0">
+          <div className="overflow-hidden rounded-xl md:rounded-b-none border md:border-b-0 border-[var(--border)] bg-[var(--surface)]">
+            <PolicyCompanyFilterBar
+              searchInput={searchInput}
+              onSearchChange={setSearchInput}
+              onClearSearch={clearSearch}
+              activeDrawerCount={activeDrawerCount}
+              onOpenFilterDrawer={() => setFilterDrawerOpen(true)}
+              onResetFilters={handleResetAllFilters}
+              hasActiveFilters={hasActiveFilters}
+              onExportExcel={handleExportExcel}
+              onExportPdf={handleExportPdf}
+              columns={POLICY_COLUMN_DEFS}
+              getColumn={(id) => table.getColumn(id)}
+            />
+          </div>
 
-        {/* Desktop & Tablet Data Table */}
-        <div className="hidden md:block">
-          <ManagementTableCard
-            table={table}
-            isLoading={isLoading}
-            isFetching={isFetching}
-            isError={isError}
-            errorMessage={errorMessage}
-            onRetry={handleRetry}
-            pageIndex={pagination.pageIndex}
-            pageSize={pagination.pageSize}
-            pageCount={pageCount}
-            totalItems={totalItems}
-            onPageChange={(newIdx) =>
-              setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
-            }
-            onPageSizeChange={(newSize) =>
-              setPagination({ pageIndex: 0, pageSize: newSize })
-            }
-            onRowClick={setPreviewTarget}
-            getRowClassName={(row: PolicyItem) =>
-              row.is_bajaj
-                ? "hover:bg-sky-50/75 dark:hover:bg-sky-950/25"
-                : row.company_type === "GENERALI_CENTRAL"
-                  ? "hover:bg-rose-50/60 dark:hover:bg-rose-950/20"
-                  : "hover:bg-[var(--table-row-hover)]"
-            }
-            errorTitle="Unable to load policies"
-            emptyTitle="No policies found"
-            emptyDescription="Adjust your search, insurer, or status filters, or create a manual policy."
-          />
-        </div>
+          {/* Desktop & Tablet Data Table */}
+          <div className="hidden md:block [&>div]:rounded-t-none [&>div]:border-t-0 [&_th]:px-5 [&_th]:whitespace-nowrap [&_td]:px-5">
+            <ManagementTableCard
+              table={table}
+              isLoading={isLoading}
+              isFetching={isFetching}
+              isError={isError}
+              errorMessage={errorMessage}
+              onRetry={handleRetry}
+              pageIndex={pagination.pageIndex}
+              pageSize={pagination.pageSize}
+              pageCount={pageCount}
+              totalItems={totalItems}
+              onPageChange={(newIdx) =>
+                setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
+              }
+              onPageSizeChange={(newSize) =>
+                setPagination({ pageIndex: 0, pageSize: newSize })
+              }
+              onRowClick={setPreviewTarget}
+              getRowClassName={(row: PolicyItem) =>
+                row.is_bajaj
+                  ? "bg-sky-50/35 hover:bg-sky-50/75 dark:bg-sky-950/10 dark:hover:bg-sky-950/25"
+                  : row.company_type === "GENERALI_CENTRAL"
+                    ? "bg-rose-50/35 hover:bg-rose-50/75 dark:bg-rose-950/10 dark:hover:bg-rose-950/25"
+                    : "hover:bg-[var(--table-row-hover)]"
+              }
+              errorTitle="Unable to load policies"
+              emptyTitle="No policies found"
+              emptyDescription="Adjust your search or open the filter drawer to refine results."
+            />
+          </div>
 
-        {/* Mobile Responsive Card List */}
-        <div className="block md:hidden">
-          <PolicyMobileList
-            items={items}
-            isLoading={isLoading}
-            isFetching={isFetching}
-            isError={isError}
-            errorMessage={errorMessage}
-            onRetry={handleRetry}
-            pageIndex={pagination.pageIndex}
-            pageSize={pagination.pageSize}
-            pageCount={pageCount}
-            totalItems={totalItems}
-            onPageChange={(newIdx) =>
-              setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
-            }
-            onPageSizeChange={(newSize) =>
-              setPagination({ pageIndex: 0, pageSize: newSize })
-            }
-            pendingStatusId={pendingStatusId}
-            pendingCloneId={pendingCloneId}
-            onViewDetails={setPreviewTarget}
-            onRequestStatusToggle={(policy, nextStatus) =>
-              setStatusTarget({ policy, nextStatus })
-            }
-            onRequestClone={setCloneTarget}
-            onDownloadPdf={handleDownloadPdf}
-          />
+          {/* Mobile Responsive Card List */}
+          <div className="block md:hidden pt-3">
+            <PolicyMobileList
+              items={items}
+              isLoading={isLoading}
+              isFetching={isFetching}
+              isError={isError}
+              errorMessage={errorMessage}
+              onRetry={handleRetry}
+              pageIndex={pagination.pageIndex}
+              pageSize={pagination.pageSize}
+              pageCount={pageCount}
+              totalItems={totalItems}
+              onPageChange={(newIdx) =>
+                setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
+              }
+              onPageSizeChange={(newSize) =>
+                setPagination({ pageIndex: 0, pageSize: newSize })
+              }
+              pendingStatusId={pendingStatusId}
+              pendingCloneId={pendingCloneId}
+              onViewDetails={setPreviewTarget}
+              onRequestStatusToggle={(policy, nextStatus) =>
+                setStatusTarget({ policy, nextStatus })
+              }
+              onRequestClone={setCloneTarget}
+              onDownloadPdf={handleDownloadPdf}
+            />
+          </div>
         </div>
       </div>
 

@@ -13,7 +13,6 @@ import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
-  getPolicyStageBadge,
 } from "@/helpers/policy.helper";
 import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
 import {
@@ -21,8 +20,8 @@ import {
   Copy,
   CopyPlus,
   Download,
-  Eye,
   Loader2,
+  SquarePen,
 } from "lucide-react";
 
 export const POLICY_COLUMN_DEFS: {
@@ -30,15 +29,21 @@ export const POLICY_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
-  { id: "unique_code", label: "Policy / Code #", defaultVisible: true },
-  { id: "created_at", label: "Date", defaultVisible: true },
-  { id: "full_name", label: "Customer", defaultVisible: true },
-  { id: "company_name", label: "Insurer", defaultVisible: true },
-  { id: "product_name", label: "Product / Plan", defaultVisible: true },
-  { id: "total_premium", label: "Premium", defaultVisible: true },
+  { id: "sr_no", label: "Sr.", defaultVisible: true },
+  { id: "policy_number", label: "Policy Number", defaultVisible: true },
+  { id: "full_name", label: "Policy Holder Name", defaultVisible: true },
+  { id: "product_name", label: "Product Name", defaultVisible: true },
+  { id: "product_category_name", label: "Category", defaultVisible: true },
+  { id: "business_type", label: "Business Type", defaultVisible: true },
   { id: "rm_name", label: "Risk Manager", defaultVisible: true },
-  { id: "current_status", label: "Stage", defaultVisible: true },
+  { id: "login_date", label: "Login Date", defaultVisible: true },
+  { id: "source", label: "Source", defaultVisible: true },
+  { id: "step", label: "Step", defaultVisible: true },
   { id: "status", label: "Status", defaultVisible: true },
+  { id: "total_premium", label: "Premium", defaultVisible: true },
+  { id: "company_name", label: "Company", defaultVisible: true },
+  { id: "payment_mode", label: "Payment", defaultVisible: true },
+  { id: "clone", label: "Clone", defaultVisible: true },
 ];
 
 function CopyButton({
@@ -79,6 +84,8 @@ function CopyButton({
 }
 
 export function getPolicyColumns({
+  pageIndex,
+  pageSize,
   pendingStatusId,
   pendingCloneId,
   onViewDetails,
@@ -86,6 +93,8 @@ export function getPolicyColumns({
   onRequestClone,
   onDownloadPdf,
 }: {
+  pageIndex: number;
+  pageSize: number;
   pendingStatusId: string | null;
   pendingCloneId: string | null;
   onViewDetails: (policy: PolicyItem) => void;
@@ -98,153 +107,161 @@ export function getPolicyColumns({
 }): ColumnDef<DataTableFeatures, PolicyItem, any>[] {
   return [
     {
-      id: "unique_code",
-      accessorKey: "unique_code",
+      id: "sr_no",
+      header: "Sr.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[48px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
+    {
+      id: "policy_number",
+      accessorKey: "policy_number",
       header: ({ column }) => (
         <SortableHeader
-          label="Policy / Code #"
+          label="Policy Number"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         />
       ),
       cell: ({ row }) => {
         const item = row.original;
-        const primaryCode = item.policy_number || item.unique_code || "—";
+        const primaryCode = item.policy_number || (item.unique_code !== "—" ? item.unique_code : "");
         return (
-          <div className="min-w-[145px] space-y-1 text-center">
-            <div className="inline-flex items-center justify-center gap-1">
-              <span className="font-mono text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                {primaryCode}
-              </span>
-              <CopyButton value={primaryCode} label="Policy number" />
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-1">
-              {item.policy_number &&
-                item.unique_code &&
-                item.unique_code !== "—" && (
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                    {item.unique_code}
-                  </span>
-                )}
-              {item.is_manual && <TagBadge tone="teal">Manual</TagBadge>}
-            </div>
+          <div className="min-w-[165px] inline-flex items-center justify-center gap-1 whitespace-nowrap">
+            {primaryCode ? (
+              <>
+                <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                  {primaryCode}
+                </span>
+                <CopyButton value={primaryCode} label="Policy number" />
+              </>
+            ) : (
+              <span className="text-xs text-[var(--text-muted)]">—</span>
+            )}
           </div>
         );
       },
-    },
-    {
-      id: "created_at",
-      accessorKey: "created_at",
-      header: ({ column }) => (
-        <SortableHeader
-          label="Date"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        />
-      ),
-      cell: ({ row }) => (
-        <div className="whitespace-nowrap text-center space-y-0.5">
-          <p className="text-xs font-medium text-[var(--text-primary)]">
-            {formatPolicyDateEnIn(row.original.created_at)}
-          </p>
-          {row.original.policy_start_date && (
-            <p className="text-[10px] text-[var(--text-muted)]">
-              Start: {formatPolicyDateEnIn(row.original.policy_start_date)}
-            </p>
-          )}
-        </div>
-      ),
     },
     {
       id: "full_name",
       accessorKey: "full_name",
       header: ({ column }) => (
         <SortableHeader
-          label="Customer"
+          label="Policy Holder Name"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         />
       ),
-      cell: ({ row }) => {
-        const item = row.original;
-        return (
-          <div className="min-w-[160px] space-y-0.5 text-center">
-            <p className="font-medium text-[var(--text-primary)]">
-              {item.full_name}
-            </p>
-            <div className="inline-flex items-center justify-center gap-1">
-              <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                {item.mobile}
-              </span>
-              <CopyButton value={item.mobile} label="Mobile number" />
-            </div>
-          </div>
-        );
-      },
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[180px] text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">
+          {row.original.full_name}
+        </span>
+      ),
     },
     {
-      id: "company_name",
-      accessorKey: "company_name",
-      header: "Insurer",
+      id: "product_name",
+      accessorKey: "product_name",
+      header: "Product Name",
+      cell: ({ row }) =>
+        row.original.product_name ? (
+          <span className="inline-block min-w-[210px] text-xs text-[var(--text-primary)]">
+            {row.original.product_name}
+          </span>
+        ) : (
+          <span className="inline-block min-w-[210px] text-xs text-[var(--text-muted)]">—</span>
+        ),
+    },
+    {
+      id: "product_category_name",
+      accessorKey: "product_category_name",
+      header: "Category",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[110px] text-xs font-medium uppercase text-[var(--text-secondary)] whitespace-nowrap">
+          {row.original.product_category_name || "—"}
+        </span>
+      ),
+    },
+    {
+      id: "business_type",
+      accessorKey: "business_type",
+      header: "Business Type",
       cell: ({ row }) => {
-        const item = row.original;
+        const raw = row.original.business_type;
+        const formatted = raw
+          ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()
+          : "—";
         return (
-          <span className="text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">
-            {item.company_short_name || item.company_name || "—"}
+          <span className="inline-block min-w-[125px] text-xs text-[var(--text-primary)] whitespace-nowrap">
+            {formatted}
           </span>
         );
       },
     },
     {
-      id: "product_name",
-      accessorKey: "product_name",
-      header: "Product / Plan",
+      id: "rm_name",
+      accessorKey: "rm_name",
+      header: "Risk Manager",
       cell: ({ row }) => {
-        const item = row.original;
-        return (
-          <div className="min-w-[155px] space-y-0.5 text-center">
-            {item.product_name ? (
-              <p className="text-xs font-medium text-[var(--text-primary)]">
-                {item.product_name}
-              </p>
-            ) : (
-              <p className="text-xs italic text-[var(--text-muted)]">N/A</p>
-            )}
-            <p className="text-[11px] text-[var(--text-secondary)]">
-              SI: {formatPolicyAmount(item.sum_insured)}
-              {item.duration ? ` • ${item.duration}` : ""}
-            </p>
-          </div>
+        const val = (row.original.rm_name || "").trim();
+        return val ? (
+          <span className="inline-block min-w-[185px] text-xs font-medium text-[var(--text-primary)]">
+            {val}
+          </span>
+        ) : (
+          <span className="inline-block min-w-[185px] text-xs italic text-[var(--text-muted)]">
+            Not Assigned
+          </span>
         );
       },
     },
     {
-      id: "total_premium",
-      accessorKey: "total_premium",
-      header: "Premium",
-      cell: ({ row }) => (
-        <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-          {formatPolicyAmount(row.original.total_premium)}
-        </span>
+      id: "login_date",
+      accessorKey: "login_date",
+      header: ({ column }) => (
+        <SortableHeader
+          label="Login Date"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        />
       ),
-    },
-    {
-      id: "rm_name",
-      accessorKey: "rm_name",
-      header: "Risk Manager",
-      cell: ({ row }) => (
-        <span className="text-xs text-[var(--text-secondary)] whitespace-nowrap">
-          {row.original.rm_name || "—"}
-        </span>
-      ),
-    },
-    {
-      id: "current_status",
-      accessorKey: "current_status",
-      header: "Stage",
       cell: ({ row }) => {
-        const badge = getPolicyStageBadge(row.original.current_status);
+        const rawDate = row.original.login_date;
         return (
-          <TagBadge tone={badge.tone} dot>
-            {badge.label}
-          </TagBadge>
+          <span className="inline-block min-w-[125px] text-xs text-[var(--text-secondary)] whitespace-nowrap">
+            {rawDate ? formatPolicyDateEnIn(rawDate) : "—"}
+          </span>
+        );
+      },
+    },
+    {
+      id: "source",
+      accessorKey: "source",
+      header: "Source",
+      cell: ({ row }) => (
+        <div className="min-w-[115px] flex justify-center">
+          {row.original.source ? (
+            <TagBadge tone="neutral">{row.original.source}</TagBadge>
+          ) : (
+            <span className="text-xs text-[var(--text-muted)]">—</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "step",
+      accessorKey: "step",
+      header: "Step",
+      cell: ({ row }) => {
+        const { step, total_steps } = row.original;
+        return (
+          <div className="min-w-[85px] flex justify-center">
+            {step ? (
+              <TagBadge tone="warning">
+                {total_steps ? `${step}/${total_steps}` : step}
+              </TagBadge>
+            ) : (
+              <span className="text-xs text-[var(--text-muted)]">—</span>
+            )}
+          </div>
         );
       },
     },
@@ -253,54 +270,112 @@ export function getPolicyColumns({
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => (
-        <StatusToggleCell
-          status={row.original.status}
-          isBusy={pendingStatusId === row.original.uuid}
-          onToggle={(nextStatus) =>
-            onRequestStatusToggle(row.original, nextStatus)
-          }
-        />
+        <div className="min-w-[130px] flex justify-center">
+          <StatusToggleCell
+            status={row.original.status}
+            isBusy={pendingStatusId === row.original.uuid}
+            onToggle={(nextStatus) =>
+              onRequestStatusToggle(row.original, nextStatus)
+            }
+          />
+        </div>
       ),
     },
     {
-      id: "actions",
-      header: () => <span className="block text-center">Actions</span>,
+      id: "total_premium",
+      accessorKey: "total_premium",
+      header: "Premium",
+      cell: ({ row }) => {
+        const val = row.original.total_premium;
+        const formatted = formatPolicyAmount(val, "");
+        return (
+          <span
+            className={
+              formatted
+                ? "inline-block min-w-[120px] text-xs font-semibold text-[var(--success)] tabular-nums whitespace-nowrap"
+                : "inline-block min-w-[120px] text-xs text-[var(--text-muted)]"
+            }
+          >
+            {formatted || "—"}
+          </span>
+        );
+      },
+    },
+    {
+      id: "company_name",
+      accessorKey: "company_name",
+      header: "Company",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[220px] text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">
+          {row.original.company_name || row.original.company_short_name || "—"}
+        </span>
+      ),
+    },
+    {
+      id: "payment_mode",
+      accessorKey: "payment_mode",
+      header: "Payment",
+      cell: ({ row }) => (
+        <div className="min-w-[105px] flex justify-center">
+          {row.original.payment_mode ? (
+            <TagBadge tone="blue">{row.original.payment_mode}</TagBadge>
+          ) : (
+            <span className="text-xs text-[var(--text-muted)]">—</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "clone",
+      header: "Clone",
       cell: ({ row }) => {
         const item = row.original;
         const isCloning = pendingCloneId === item.uuid;
-
         return (
           <div
-            className="flex items-center justify-center gap-1.5"
+            className="min-w-[80px] flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             <Button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onViewDetails(item)}
-              title="Preview policy details"
-              className="h-8 gap-1 rounded-lg border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--teal-dark)] hover:border-[var(--teal)]/50 hover:bg-[var(--section-teal)]"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>View</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
+              variant="ghost"
+              size="icon"
               disabled={isCloning}
               onClick={() => onRequestClone(item)}
               title="Clone policy"
-              className="h-8 gap-1 rounded-lg px-2.5 text-xs font-medium"
+              aria-label="Clone policy"
+              className="h-8 w-8 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
             >
               {isCloning ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <CopyPlus className="h-3.5 w-3.5" />
               )}
-              <span>Clone</span>
+            </Button>
+          </div>
+        );
+      },
+    },
+    {
+      id: "actions",
+      header: () => <span className="block text-center">Actions</span>,
+      cell: ({ row }) => {
+        const item = row.original;
+        return (
+          <div
+            className="min-w-[100px] flex items-center justify-center gap-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onViewDetails(item)}
+              title="View policy details"
+              aria-label="View policy details"
+              className="h-8 w-8 rounded-lg text-[var(--teal-dark)] hover:bg-[var(--section-teal)]"
+            >
+              <SquarePen className="h-4 w-4" />
             </Button>
 
             {item.pdf_url && (
