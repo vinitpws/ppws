@@ -227,25 +227,25 @@ export function AgentDetailsPopup({
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="sm:max-w-[520px] p-0 gap-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xl">
+      <DialogContent className="w-[calc(100vw-1.25rem)] sm:w-full sm:max-w-[520px] max-h-[90dvh] flex flex-col p-0 gap-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xl">
         {/* Clean Branded Modal Header */}
-        <div className="flex items-start gap-3.5 border-b border-[var(--border)] bg-[var(--section-teal)] px-6 py-4 pr-12">
-          <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#176B64] text-white shadow-2xs">
-            <UserCheck className="h-5 w-5" />
+        <div className="shrink-0 flex items-start gap-3 border-b border-[var(--border)] bg-[var(--section-teal)] px-4 py-3 sm:px-6 sm:py-4 pr-12">
+          <span className="mt-0.5 flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#176B64] text-white shadow-2xs">
+            <UserCheck className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
           </span>
           <div className="min-w-0">
-            <DialogTitle className="text-base font-bold text-[var(--text-primary)] leading-snug">
+            <DialogTitle className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-snug">
               Download Quick Quotation PDF
             </DialogTitle>
-            <DialogDescription className="mt-0.5 text-xs text-[var(--text-secondary)] leading-relaxed">
+            <DialogDescription className="mt-0.5 text-[11.5px] sm:text-xs text-[var(--text-secondary)] leading-relaxed">
               Review or customize advisor details shown on the PDF export. All fields are optional.
             </DialogDescription>
           </div>
         </div>
 
         {/* Modal Body */}
-        <form onSubmit={handleSubmit} className="w-full">
-          <div className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col min-h-0 w-full">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3.5 sm:space-y-4">
             {/* Risk Manager Auto-Detection Banner */}
             {isAuthenticated && isRiskManager && (
               <div className="flex items-start gap-2.5 rounded-xl border border-[#238F83]/30 bg-[var(--section-teal)] px-3.5 py-2.5 text-xs font-medium text-[var(--teal-dark)]">
@@ -374,7 +374,7 @@ export function AgentDetailsPopup({
           </div>
 
           {/* Modal Sticky Action Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--background)]/70 px-6 py-3.5">
+          <div className="shrink-0 flex items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--background)]/70 px-4 py-3 sm:px-6 sm:py-3.5">
             <Button
               type="button"
               variant="outline"

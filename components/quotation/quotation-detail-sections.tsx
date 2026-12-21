@@ -22,6 +22,7 @@ import {
 export interface CompanyPalette {
   name: "BAJAJ" | "GC";
   bannerBg: string;
+  bannerGradient: string;
   bannerInnerBg: string;
   buttonBg: string;
   buttonHoverBg: string;
@@ -38,29 +39,33 @@ export function getQuotationCompanyPalette(isBajaj: boolean): CompanyPalette {
     return {
       name: "BAJAJ",
       bannerBg: "bg-[#205F99]",
+      bannerGradient:
+        "bg-gradient-to-br from-[#2369A8] via-[#1D568C] to-[#143E68]",
       bannerInnerBg: "bg-[#174875]",
       buttonBg: "bg-[#205F99] hover:bg-[#174875] text-white border-[#205F99]",
       buttonHoverBg: "hover:bg-[#174875]",
-      softBg: "bg-[#EAF3FA]",
-      softBorder: "border-[#BFDBFE]",
-      accentText: "text-[#205F99]",
-      pillBorder: "border-[#93C5FD]",
-      pillBg: "bg-[#EFF6FF]",
-      pillText: "text-[#1D4ED8]",
+      softBg: "bg-[#EAF3FA] dark:bg-sky-950/35",
+      softBorder: "border-[#BFDBFE] dark:border-sky-800/60",
+      accentText: "text-[#205F99] dark:text-sky-300",
+      pillBorder: "border-[#93C5FD] dark:border-sky-700/60",
+      pillBg: "bg-[#EFF6FF] dark:bg-sky-950/50",
+      pillText: "text-[#1D4ED8] dark:text-sky-300",
     };
   }
   return {
     name: "GC",
     bannerBg: "bg-[#C83E4D]",
+    bannerGradient:
+      "bg-gradient-to-br from-[#CF4554] via-[#B73342] to-[#8C202D]",
     bannerInnerBg: "bg-[#A32937]",
     buttonBg: "bg-[#C83E4D] hover:bg-[#A32937] text-white border-[#C83E4D]",
     buttonHoverBg: "hover:bg-[#A32937]",
-    softBg: "bg-[#FDF2F4]",
-    softBorder: "border-[#FECDD3]",
-    accentText: "text-[#C83E4D]",
-    pillBorder: "border-[#FDA4AF]",
-    pillBg: "bg-[#FFF1F2]",
-    pillText: "text-[#BE123C]",
+    softBg: "bg-[#FDF2F4] dark:bg-rose-950/35",
+    softBorder: "border-[#FECDD3] dark:border-rose-800/60",
+    accentText: "text-[#C83E4D] dark:text-rose-300",
+    pillBorder: "border-[#FDA4AF] dark:border-rose-700/60",
+    pillBg: "bg-[#FFF1F2] dark:bg-rose-950/50",
+    pillText: "text-[#BE123C] dark:text-rose-300",
   };
 }
 
@@ -169,20 +174,20 @@ function CompanySectionCard({
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-xs",
+        "overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs",
         palette.name === "BAJAJ" ? "border-t-4 border-t-[#205F99]" : "border-t-4 border-t-[#C83E4D]"
       )}
     >
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3.5",
+          "flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5",
           palette.softBg
         )}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <span
             className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs",
+              "flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs",
               palette.bannerBg
             )}
           >
@@ -193,19 +198,19 @@ function CompanySectionCard({
               {title}
             </h3>
             {subtitle && (
-              <p className="text-xs text-[var(--text-secondary)] truncate">
+              <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] truncate">
                 {subtitle}
               </p>
             )}
           </div>
         </div>
         {rightSlot && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
             {rightSlot}
           </div>
         )}
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-3.5 sm:p-4 2xl:p-5">{children}</div>
     </section>
   );
 }
@@ -235,43 +240,43 @@ function MemberDetailCard({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-[var(--border)] border-l-4 bg-white shadow-2xs",
+        "overflow-hidden rounded-xl border border-[var(--border)] border-l-4 bg-[var(--surface)] shadow-2xs",
         palette.name === "BAJAJ" ? "border-l-[#205F99]" : "border-l-[#C83E4D]"
       )}
     >
       {/* Structured Member Header Band */}
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3.5",
+          "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-[var(--border)] px-3.5 py-3 sm:px-5 sm:py-3.5",
           palette.softBg
         )}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="relative shrink-0">
             <span
               className={cn(
-                "inline-flex h-10 w-10 items-center justify-center rounded-xl text-xs font-bold text-white shadow-2xs",
+                "inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl text-xs font-bold text-white shadow-2xs",
                 palette.bannerBg
               )}
             >
               {initials}
             </span>
-            <span className="absolute -bottom-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full border border-white bg-slate-800 px-1 text-[9px] font-semibold text-white">
+            <span className="absolute -bottom-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full border border-[var(--surface)] bg-slate-800 px-1 text-[9px] font-semibold text-white">
               #{index + 1}
             </span>
           </div>
 
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span
                 className={cn(
-                  "inline-flex items-center rounded-lg border bg-white px-3 py-1 shadow-2xs",
+                  "inline-flex items-center rounded-lg border bg-[var(--surface)] px-2.5 py-0.5 sm:px-3 sm:py-1 shadow-2xs max-w-full",
                   palette.softBorder
                 )}
               >
                 <h4
                   className={cn(
-                    "text-sm sm:text-[15px] font-bold tracking-wide",
+                    "text-xs sm:text-sm 2xl:text-[15px] font-bold tracking-wide truncate",
                     palette.accentText
                   )}
                 >
@@ -280,27 +285,27 @@ function MemberDetailCard({
               </span>
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow-2xs",
+                  "rounded-full px-2 sm:px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow-2xs",
                   palette.bannerBg
                 )}
               >
                 {formatRelationLabel(member.relation)}
               </span>
               {member.is_head && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700">
-                  <ShieldCheck className="h-3 w-3 text-slate-500" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-primary)]">
+                  <ShieldCheck className="h-3 w-3 text-[var(--text-secondary)]" />
                   Family Head
                 </span>
               )}
               {member.is_proposer && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700">
-                  <UserCheck className="h-3 w-3 text-slate-500" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-primary)]">
+                  <UserCheck className="h-3 w-3 text-[var(--text-secondary)]" />
                   Proposer
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] text-[var(--text-secondary)]">
               {(genderLabel || member.age) && (
                 <span>
                   {[genderLabel, member.age ? `${member.age} yrs` : ""]
@@ -311,7 +316,7 @@ function MemberDetailCard({
               {member.active_riders.length > 0 && (
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium bg-white",
+                    "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium bg-[var(--surface)]",
                     palette.pillBorder,
                     palette.pillText
                   )}
@@ -322,7 +327,7 @@ function MemberDetailCard({
               )}
               {member.medical_declarations.clean &&
                 member.medical_declarations.conditions.length === 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:border-emerald-800/60 dark:text-emerald-300">
                     Clean Medical
                   </span>
                 )}
@@ -330,11 +335,11 @@ function MemberDetailCard({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
           {member.premium ? (
             <div
               className={cn(
-                "rounded-lg border bg-white px-3.5 py-1.5 text-right",
+                "w-full sm:w-auto flex sm:block items-center justify-between rounded-lg border bg-[var(--surface)] px-3 py-1.5 sm:px-3.5 text-left sm:text-right",
                 palette.softBorder
               )}
             >
@@ -348,7 +353,7 @@ function MemberDetailCard({
           ) : (
             <div
               className={cn(
-                "rounded-lg border bg-white px-3.5 py-1.5 text-right",
+                "w-full sm:w-auto flex sm:block items-center justify-between rounded-lg border bg-[var(--surface)] px-3 py-1.5 sm:px-3.5 text-left sm:text-right",
                 palette.softBorder
               )}
             >
@@ -364,10 +369,10 @@ function MemberDetailCard({
       </div>
 
       {/* Card Body */}
-      <div className="p-5 space-y-4">
+      <div className="p-3.5 sm:p-4 2xl:p-5 space-y-3.5 sm:space-y-4">
 
-      {/* Primary Metrics Grid (matches screenshot layout) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pb-3 border-b border-[var(--border)]/70">
+      {/* Primary Metrics Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 pb-3 border-b border-[var(--border)]/70">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             Date of Birth
@@ -418,7 +423,7 @@ function MemberDetailCard({
       </div>
 
       {/* Secondary Vitals & Habits Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             Height
@@ -580,6 +585,9 @@ export function QuotationDetailSections({
 }) {
   const [ridersOpen, setRidersOpen] = useState(true);
   const [pedOpen, setPedOpen] = useState(true);
+  const [mobileTab, setMobileTab] = useState<
+    "all" | "overview" | "members" | "addons"
+  >("all");
   const palette = getQuotationCompanyPalette(quotation.is_bajaj);
 
   const planVariantLabel =
@@ -597,24 +605,80 @@ export function QuotationDetailSections({
         bf.postHospitalization ||
         bf.cumulativeBonus)
   );
+  const hasAddons =
+    hasBajajFeatures || quotation.riders.length > 0 || Boolean(quotation.ped_notes);
+
+  const showOverview = mobileTab === "all" || mobileTab === "overview";
+  const showMembers = mobileTab === "all" || mobileTab === "members";
+  const showAddons = mobileTab === "all" || mobileTab === "addons";
+
+  const mobileTabs: {
+    key: "all" | "overview" | "members" | "addons";
+    label: string;
+  }[] = [
+    { key: "all", label: "All" },
+    { key: "overview", label: "Overview" },
+    { key: "members", label: `Members (${quotation.members.length})` },
+    ...(hasAddons ? [{ key: "addons" as const, label: "Features" }] : []),
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5 2xl:space-y-6">
+      {/* Single-Row Fitted Mobile Segmented Switcher */}
+      <div className="grid lg:hidden grid-flow-col auto-cols-fr gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs">
+        {mobileTabs.map((tab) => {
+          const active = mobileTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setMobileTab(tab.key)}
+              className={cn(
+                "min-h-[34px] rounded-lg px-2 py-1.5 text-[11.5px] font-semibold text-center truncate transition-all cursor-pointer",
+                active
+                  ? cn("text-white shadow-xs", palette.bannerBg)
+                  : "text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
+              )}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Proposer & Plan Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div
+        className={cn(
+          "grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 2xl:gap-6",
+          !showOverview && "hidden lg:grid"
+        )}
+      >
         <CompanySectionCard
           title="Proposer & Customer Info"
           subtitle="Applicant contact & policy attribution details"
           icon={UserCheck}
           palette={palette}
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <PreviewFieldBox label="Customer Full Name" value={quotation.full_name} />
-            <PreviewFieldBox label="Mobile Number" value={quotation.mobile} />
-            <PreviewFieldBox label="Email Address" value={quotation.email} />
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             <PreviewFieldBox
-              label="Alternate Mobile"
-              value={quotation.alternate_mobile || "—"}
+              label="Customer Full Name"
+              value={quotation.full_name}
+              spanFull
+            />
+            <PreviewFieldBox label="Mobile Number">
+              <span className="font-mono tabular-nums">
+                {quotation.mobile || "—"}
+              </span>
+            </PreviewFieldBox>
+            <PreviewFieldBox label="Alternate Mobile">
+              <span className="font-mono tabular-nums">
+                {quotation.alternate_mobile || "—"}
+              </span>
+            </PreviewFieldBox>
+            <PreviewFieldBox
+              label="Email Address"
+              value={quotation.email}
+              spanFull
             />
             <PreviewFieldBox
               label="Policy Type"
@@ -630,7 +694,11 @@ export function QuotationDetailSections({
                     : quotation.marital_status || "—"
               }
             />
-            <PreviewFieldBox label="Pincode" value={quotation.pincode} />
+            <PreviewFieldBox label="Pincode">
+              <span className="font-mono tabular-nums">
+                {quotation.pincode || "—"}
+              </span>
+            </PreviewFieldBox>
             <PreviewFieldBox label="Created By" value={createdByName} />
           </div>
         </CompanySectionCard>
@@ -641,44 +709,55 @@ export function QuotationDetailSections({
           icon={Building2}
           palette={palette}
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <PreviewFieldBox
-              label="Insurance Company"
-              value={
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <PreviewFieldBox label="Insurance Company" spanFull>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold",
+                  palette.pillBorder,
+                  palette.pillBg,
+                  palette.pillText
+                )}
+              >
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-                    palette.pillBorder,
-                    palette.pillBg,
-                    palette.pillText
+                    "h-2 w-2 shrink-0 rounded-full",
+                    quotation.is_bajaj ? "bg-[#205F99]" : "bg-[#C83E4D]"
                   )}
-                >
-                  <span
-                    className={cn(
-                      "h-1.5 w-1.5 rounded-full",
-                      quotation.is_bajaj ? "bg-[#205F99]" : "bg-[#C83E4D]"
-                    )}
-                  />
-                  {quotation.company_name}
-                </span>
-              }
+                />
+                <span>{quotation.company_name}</span>
+              </span>
+            </PreviewFieldBox>
+
+            <PreviewFieldBox
+              label="Product Name"
+              value={quotation.product_name || "N/A"}
+              spanFull
             />
+
             <PreviewFieldBox
               label="Product Category"
               value={quotation.product_category_name || "HEALTH"}
             />
             <PreviewFieldBox
-              label="Product Name"
-              value={quotation.product_name || "N/A"}
+              label="Plan / Sub Product"
+              value={planVariantLabel}
             />
-            <PreviewFieldBox label="Plan / Sub Product" value={planVariantLabel} />
+            <PreviewFieldBox label="Sum Insured">
+              <span className="text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                {formatInr(quotation.sum_insured)}
+              </span>
+            </PreviewFieldBox>
             <PreviewFieldBox
-              label="Sum Insured"
-              value={formatInr(quotation.sum_insured)}
+              label="Tenure / Duration"
+              value={quotation.duration}
             />
-            <PreviewFieldBox label="Tenure / Duration" value={quotation.duration} />
             {quotation.bajaj_qno && (
-              <PreviewFieldBox label="Bajaj Quote No." value={quotation.bajaj_qno} />
+              <PreviewFieldBox label="Bajaj Quote No." spanFull>
+                <span className="font-mono text-xs font-semibold tracking-wide">
+                  {quotation.bajaj_qno}
+                </span>
+              </PreviewFieldBox>
             )}
             {quotation.payment_frequency && (
               <PreviewFieldBox
@@ -687,28 +766,37 @@ export function QuotationDetailSections({
               />
             )}
             {quotation.business_type && (
-              <PreviewFieldBox label="Business Type" value={quotation.business_type} />
+              <PreviewFieldBox
+                label="Business Type"
+                value={quotation.business_type}
+              />
             )}
             <PreviewFieldBox
               label="Platform"
               value={quotation.quotation_platform || "WEB"}
             />
+
             <div
               className={cn(
-                "sm:col-span-2 rounded-lg border px-3.5 py-2.5",
+                "col-span-full rounded-xl border px-3.5 py-3 shadow-2xs",
                 palette.softBg,
                 palette.softBorder
               )}
             >
-              <p className="text-[11px] font-medium text-[var(--text-secondary)]">
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Total Payable Premium
               </p>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className={cn("text-lg font-bold tabular-nums", palette.accentText)}>
+                <span
+                  className={cn(
+                    "text-lg sm:text-xl font-bold tabular-nums",
+                    palette.accentText
+                  )}
+                >
                   {formatInr(quotation.total_premium)}
                 </span>
                 {quotation.status_flag && (
-                  <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] border border-[var(--border)]">
+                  <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                     Stage: {quotation.status_flag}
                   </span>
                 )}
@@ -720,103 +808,112 @@ export function QuotationDetailSections({
 
       {/* Bajaj Policy Coverage Limits (when available) */}
       {hasBajajFeatures && bf && (
-        <CompanySectionCard
-          title="Policy Features & Waiting Periods"
-          subtitle="Configured coverage rules and waiting period options"
-          icon={FileText}
-          palette={palette}
-        >
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {bf.roomRent && <PreviewFieldBox label="Room Rent" value={bf.roomRent} />}
-            {bf.pedWaitingPeriod && (
-              <PreviewFieldBox
-                label="PED Waiting"
-                value={`${bf.pedWaitingPeriod} Months`}
-              />
-            )}
-            {bf.specificDiseaseWaiting && (
-              <PreviewFieldBox
-                label="Specific Disease Wait"
-                value={`${bf.specificDiseaseWaiting} Months`}
-              />
-            )}
-            {bf.preHospitalization && (
-              <PreviewFieldBox
-                label="Pre-Hospitalization"
-                value={`${bf.preHospitalization} Days`}
-              />
-            )}
-            {bf.postHospitalization && (
-              <PreviewFieldBox
-                label="Post-Hospitalization"
-                value={`${bf.postHospitalization} Days`}
-              />
-            )}
-            {bf.cumulativeBonus && (
-              <PreviewFieldBox
-                label="Cumulative Bonus"
-                value={bf.cumulativeBonus}
-              />
-            )}
-          </div>
-        </CompanySectionCard>
+        <div className={cn(!showAddons && "hidden lg:block")}>
+          <CompanySectionCard
+            title="Policy Features & Waiting Periods"
+            subtitle="Configured coverage rules and waiting period options"
+            icon={FileText}
+            palette={palette}
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+              {bf.roomRent && <PreviewFieldBox label="Room Rent" value={bf.roomRent} />}
+              {bf.pedWaitingPeriod && (
+                <PreviewFieldBox
+                  label="PED Waiting"
+                  value={`${bf.pedWaitingPeriod} Months`}
+                />
+              )}
+              {bf.specificDiseaseWaiting && (
+                <PreviewFieldBox
+                  label="Specific Disease Wait"
+                  value={`${bf.specificDiseaseWaiting} Months`}
+                />
+              )}
+              {bf.preHospitalization && (
+                <PreviewFieldBox
+                  label="Pre-Hospitalization"
+                  value={`${bf.preHospitalization} Days`}
+                />
+              )}
+              {bf.postHospitalization && (
+                <PreviewFieldBox
+                  label="Post-Hospitalization"
+                  value={`${bf.postHospitalization} Days`}
+                />
+              )}
+              {bf.cumulativeBonus && (
+                <PreviewFieldBox
+                  label="Cumulative Bonus"
+                  value={bf.cumulativeBonus}
+                />
+              )}
+            </div>
+          </CompanySectionCard>
+        </div>
       )}
 
       {/* Insured Members Section */}
-      <CompanySectionCard
-        title="Insured Family Members"
-        subtitle="Member demographics, vitals, BMI, active riders & medical declarations"
-        icon={Users}
-        palette={palette}
-        rightSlot={
-          <>
-            <span
-              className={cn(
-                "rounded-full border bg-white px-3 py-1 text-xs font-semibold",
-                palette.pillBorder,
-                palette.pillText
-              )}
-            >
-              {quotation.members.length}{" "}
-              {quotation.members.length === 1 ? "Member" : "Members"} Covered
-            </span>
-            {planVariantLabel && planVariantLabel !== "—" && (
-              <span className="rounded-full border border-[var(--border)] bg-white px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
-                Plan: {planVariantLabel}
+      <div className={cn(!showMembers && "hidden lg:block")}>
+        <CompanySectionCard
+          title="Insured Family Members"
+          subtitle="Member demographics, vitals, BMI, active riders & medical declarations"
+          icon={Users}
+          palette={palette}
+          rightSlot={
+            <>
+              <span
+                className={cn(
+                  "rounded-full border bg-[var(--surface)] px-2.5 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold",
+                  palette.pillBorder,
+                  palette.pillText
+                )}
+              >
+                {quotation.members.length}{" "}
+                {quotation.members.length === 1 ? "Member" : "Members"} Covered
               </span>
-            )}
-          </>
-        }
-      >
-        {quotation.members.length === 0 ? (
-          <p className="text-sm text-[var(--text-secondary)] py-6 text-center">
-            No member records attached to this quotation yet.
-          </p>
-        ) : (
-          <div className="space-y-4">
-            {quotation.members.map((member, idx) => (
-              <MemberDetailCard
-                key={member.id || idx}
-                member={member}
-                index={idx}
-                planVariant={planVariantLabel}
-                palette={palette}
-              />
-            ))}
-          </div>
-        )}
-      </CompanySectionCard>
+              {planVariantLabel && planVariantLabel !== "—" && (
+                <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
+                  Plan: {planVariantLabel}
+                </span>
+              )}
+            </>
+          }
+        >
+          {quotation.members.length === 0 ? (
+            <p className="text-sm text-[var(--text-secondary)] py-6 text-center">
+              No member records attached to this quotation yet.
+            </p>
+          ) : (
+            <div className="space-y-3.5 sm:space-y-4">
+              {quotation.members.map((member, idx) => (
+                <MemberDetailCard
+                  key={member.id || idx}
+                  member={member}
+                  index={idx}
+                  planVariant={planVariantLabel}
+                  palette={palette}
+                />
+              ))}
+            </div>
+          )}
+        </CompanySectionCard>
+      </div>
 
       {/* Policy-level Riders & PED Expandables (when populated) */}
       {(quotation.riders.length > 0 || Boolean(quotation.ped_notes)) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div
+          className={cn(
+            "grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 2xl:gap-6",
+            !showAddons && "hidden lg:grid"
+          )}
+        >
           {quotation.riders.length > 0 && (
             <Card className="border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden">
               <button
                 type="button"
                 onClick={() => setRidersOpen((v) => !v)}
                 className={cn(
-                  "w-full flex items-center justify-between px-5 py-4 border-b border-[var(--border)] text-left transition-colors",
+                  "w-full flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-[var(--border)] text-left transition-colors",
                   palette.softBg
                 )}
               >
@@ -833,7 +930,7 @@ export function QuotationDetailSections({
                 )}
               </button>
               {ridersOpen && (
-                <CardContent className="p-5 flex flex-wrap gap-2">
+                <CardContent className="p-3.5 sm:p-4 2xl:p-5 flex flex-wrap gap-2">
                   {quotation.riders.map((rider) => (
                     <span
                       key={rider.id}
@@ -861,7 +958,7 @@ export function QuotationDetailSections({
               <button
                 type="button"
                 onClick={() => setPedOpen((v) => !v)}
-                className="w-full flex items-center justify-between px-5 py-4 border-b border-[var(--border)] bg-[var(--surface-soft)]/50 text-left hover:bg-[var(--surface-soft)] transition-colors"
+                className="w-full flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-[var(--border)] bg-[var(--surface-soft)]/50 text-left hover:bg-[var(--surface-soft)] transition-colors"
               >
                 <div className="flex items-center gap-2">
                   <HeartPulse className={cn("h-4 w-4", palette.accentText)} />
@@ -876,7 +973,7 @@ export function QuotationDetailSections({
                 )}
               </button>
               {pedOpen && (
-                <CardContent className="p-5">
+                <CardContent className="p-3.5 sm:p-4 2xl:p-5">
                   <PreviewFieldBox
                     label="Medical & Underwriting Remarks"
                     value={quotation.ped_notes}
@@ -893,13 +990,13 @@ export function QuotationDetailSections({
 
 export function QuotationDetailSkeleton() {
   return (
-    <div className="p-6 space-y-6">
-      <Skeleton className="h-40 w-full rounded-2xl" />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Skeleton className="h-72 w-full rounded-2xl" />
-        <Skeleton className="h-72 w-full rounded-2xl" />
+    <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 2xl:space-y-6">
+      <Skeleton className="h-36 sm:h-40 w-full rounded-2xl" />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <Skeleton className="h-64 sm:h-72 w-full rounded-2xl" />
+        <Skeleton className="h-64 sm:h-72 w-full rounded-2xl" />
       </div>
-      <Skeleton className="h-64 w-full rounded-2xl" />
+      <Skeleton className="h-56 sm:h-64 w-full rounded-2xl" />
     </div>
   );
 }

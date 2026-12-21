@@ -50,24 +50,27 @@ export function PreviewFieldBox({
   label,
   value,
   spanFull = false,
+  className,
   children,
 }: {
   label: string;
   value?: React.ReactNode;
   spanFull?: boolean;
+  className?: string;
   children?: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
-        "rounded-lg border border-[var(--border-light)] bg-[var(--background)] px-3 py-2.5",
-        spanFull && "sm:col-span-2"
+        "rounded-xl border border-[var(--border-light)] bg-[var(--background)]/80 px-3 py-2.5 transition-colors hover:border-[var(--border)]",
+        spanFull && "col-span-full",
+        className
       )}
     >
-      <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
         {label}
       </p>
-      <div className="mt-1 text-xs font-medium text-[var(--text-primary)] break-words">
+      <div className="mt-1 text-xs font-semibold text-[var(--text-primary)] break-words leading-snug">
         {children ?? (value || "—")}
       </div>
     </div>

@@ -94,9 +94,9 @@ export function AgencyFormSections({
         description="Insurance company mapping, agency identity, and license validity period."
         icon={FileBadge2}
       >
-        <div className="space-y-5">
+        <div className="space-y-3.5 sm:space-y-4 2xl:space-y-5">
           {/* Row 1 (3-column grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel htmlFor="agency-select_company">
                 Select Company
@@ -150,7 +150,7 @@ export function AgencyFormSections({
           </div>
 
           {/* Row 2 (3-column grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel htmlFor="agency-license_no">
                 License Number
@@ -213,9 +213,9 @@ export function AgencyFormSections({
         description="Assigned branch & sales managers, revenue share percentage, and helpline."
         icon={UserCheck}
       >
-        <div className="space-y-5">
+        <div className="space-y-3.5 sm:space-y-4 2xl:space-y-5">
           {/* Row 3 (2-column grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel htmlFor="agency-branch_manager_name">
                 Branch Manager Name
@@ -250,7 +250,7 @@ export function AgencyFormSections({
           </div>
 
           {/* Row 4 (2-column grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel htmlFor="agency-sales_manager_name">
                 Sales Manager Name
@@ -285,7 +285,7 @@ export function AgencyFormSections({
           </div>
 
           {/* Row 5 (2-column grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel
                 htmlFor="agency-company_percentage"
@@ -332,7 +332,7 @@ export function AgencyFormSections({
           </div>
 
           {/* Row 6 (2-column grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel htmlFor="agency-helpline_number">
                 Helpline Number
@@ -370,9 +370,9 @@ export function AgencyFormSections({
         description="Registered office address, state/city/country, pincode, and active status."
         icon={MapPin}
       >
-        <div className="space-y-5">
+        <div className="space-y-3.5 sm:space-y-4 2xl:space-y-5">
           {/* Row 7 (2-column grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel htmlFor="agency-address_line1">
                 Address Line 1
@@ -412,7 +412,7 @@ export function AgencyFormSections({
           </div>
 
           {/* Row 8 (2-column grid of AppSelect dropdowns) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel htmlFor="agency-state">State</FormFieldLabel>
               <AppSelect
@@ -474,7 +474,7 @@ export function AgencyFormSections({
           </div>
 
           {/* Row 9: Pincode */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
             <div>
               <FormFieldLabel htmlFor="agency-pincode">Pincode</FormFieldLabel>
               <Input

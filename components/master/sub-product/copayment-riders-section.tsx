@@ -101,9 +101,9 @@ export function CopaymentRidersSection({
         description="Optional co-payment percentage and additional policy riders."
         icon={BadgePercent}
       >
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-5">
           {/* Co-Payment Toggle + Input */}
-          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-4">
+          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3.5 sm:p-4">
             <label className="inline-flex items-center gap-2.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none">
               <Checkbox
                 checked={copaymentEnabled}
@@ -136,7 +136,7 @@ export function CopaymentRidersSection({
           </div>
 
           {/* Riders Toggle + Dynamic List */}
-          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-4">
+          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3.5 sm:p-4">
             <label className="inline-flex items-center gap-2.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none">
               <Checkbox
                 checked={riderEnabled}
@@ -148,20 +148,20 @@ export function CopaymentRidersSection({
 
             {riderEnabled && (
               <div className="space-y-3 pt-1">
-                <div className="flex flex-col sm:flex-row gap-2.5 max-w-lg">
+                <div className="flex flex-row items-center gap-2 max-w-lg">
                   <Input
                     type="text"
-                    placeholder="Enter rider name (e.g. MATERNITY COVER)"
+                    placeholder="Enter rider name (e.g. MATERNITY)"
                     value={newRiderName}
                     onChange={(e) => setNewRiderName(e.target.value)}
-                    className="h-10 uppercase"
+                    className="h-9 sm:h-10 flex-1 uppercase"
                   />
                   <Button
                     type="button"
                     variant="teal"
                     size="sm"
                     onClick={handleAddRider}
-                    className="h-10 gap-1.5 px-4 font-semibold shrink-0"
+                    className="h-9 sm:h-10 gap-1 px-3.5 sm:px-4 font-semibold shrink-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     ADD
@@ -175,7 +175,7 @@ export function CopaymentRidersSection({
                       return (
                         <div
                           key={r.local_id}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5"
+                          className="flex flex-row items-center justify-between gap-2 px-3 sm:px-4 py-2.5"
                         >
                           {isEditing ? (
                             <Input

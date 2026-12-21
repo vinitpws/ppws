@@ -165,9 +165,9 @@ export function BranchFormClient({ mode }: { mode: "create" | "edit" }) {
 
   if (isEdit && branchQuery.isError) {
     return (
-      <div className="p-6 max-w-3xl mx-auto">
+      <div className="p-3.5 sm:p-6 max-w-3xl mx-auto">
         <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-xs">
-          <CardContent className="p-10 text-center space-y-4">
+          <CardContent className="p-6 sm:p-10 text-center space-y-4">
             <AlertCircle className="mx-auto h-10 w-10 text-[var(--error)]" />
             <h2 className="text-lg font-bold text-[var(--text-primary)]">
               Unable to load branch details
@@ -247,7 +247,11 @@ export function BranchFormClient({ mode }: { mode: "create" | "edit" }) {
         }
       />
 
-      <form onSubmit={handleSubmit} noValidate className="flex-1 p-6 space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex-1 p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 2xl:space-y-6"
+      >
         <BranchBasicSection
           values={values}
           errors={errors}
@@ -264,13 +268,13 @@ export function BranchFormClient({ mode }: { mode: "create" | "edit" }) {
           handleDigits={handleDigits}
         />
 
-        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-6 py-4 shadow-2xs">
+        <div className="sticky bottom-2 z-10 flex flex-row items-center justify-end gap-2.5 sm:gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xs px-3.5 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4 shadow-sm">
           <Button
             type="button"
             variant="secondary"
             onClick={() => router.push("/admin/master/branch")}
             disabled={isSubmitting}
-            className="sm:min-w-[130px]"
+            className="flex-1 sm:flex-none sm:min-w-[130px]"
           >
             Cancel
           </Button>
@@ -278,7 +282,7 @@ export function BranchFormClient({ mode }: { mode: "create" | "edit" }) {
             type="submit"
             variant="teal"
             isLoading={isSubmitting}
-            className="gap-2 sm:min-w-[160px] font-semibold"
+            className="flex-1 sm:flex-none gap-2 sm:min-w-[160px] font-semibold"
           >
             {isEdit ? (
               <>

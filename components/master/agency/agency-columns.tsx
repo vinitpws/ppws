@@ -83,7 +83,7 @@ export function getAgencyColumns({
       accessorKey: "company_name",
       header: "Company",
       cell: ({ row }) => (
-        <span className="text-xs font-normal text-[var(--text-primary)] max-w-[190px] truncate block mx-auto">
+        <span className="text-xs font-normal text-[var(--text-primary)] max-w-[155px] 2xl:max-w-[190px] truncate block mx-auto">
           {row.original.company_name || "—"}
         </span>
       ),
@@ -98,7 +98,7 @@ export function getAgencyColumns({
         />
       ),
       cell: ({ row }) => (
-        <div className="min-w-[155px] text-center">
+        <div className="min-w-[130px] 2xl:min-w-[155px] text-center">
           <p className="font-medium text-[var(--text-primary)]">
             {row.original.agency_name || "—"}
           </p>

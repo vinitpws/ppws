@@ -134,7 +134,7 @@ export function FullQuotationMemberCard({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-[#FECDD3] dark:border-rose-900/50 border-l-4 border-l-[#C83E4D] bg-[var(--surface)] shadow-2xs transition-colors",
+        "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs transition-colors",
         member.is_head && "ring-1 ring-[#C83E4D]/15",
         !isPresent && "pointer-events-none select-none"
       )}
@@ -142,103 +142,136 @@ export function FullQuotationMemberCard({
       {/* Card Header */}
       <div
         onClick={onToggleExpand}
-        className="flex flex-wrap items-center justify-between gap-3 border-b border-[#FECDD3]/80 dark:border-rose-900/40 bg-[#FDF2F4] dark:bg-rose-950/30 px-4 py-3 cursor-pointer select-none"
+        className="border-b border-[var(--border-light)] bg-[var(--surface)] px-3 sm:px-4 py-2.5 cursor-pointer select-none"
       >
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#C83E4D] text-xs font-bold text-white">
-            {index + 1}
-          </span>
-          <span className="text-sm font-bold text-[var(--text-primary)] truncate">
-            {fullNameDisplay || `Member ${index + 1}`}
-          </span>
-
-          {member.is_head && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#C83E4D] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-              <Crown className="h-3 w-3" />
-              HEAD
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#C83E4D] text-xs font-bold text-white">
+              {index + 1}
             </span>
-          )}
-
-          {member.is_proposer && !member.is_head && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#FECDD3] dark:border-rose-900/50 bg-[var(--surface)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9F1239] dark:text-rose-300">
-              PROPOSER
+            <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+              {fullNameDisplay || `Member #${index + 1}`}
             </span>
-          )}
 
-          {member.relation && (
-            <span className="rounded-full border border-[#FECDD3] dark:border-rose-900/50 bg-[var(--surface)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#C83E4D] dark:text-rose-400">
-              {member.relation === "SPOU"
-                ? "SPOUSE"
-                : member.relation === "DAUG"
-                  ? "DAUGHTER"
-                  : member.relation === "FATH"
-                    ? "FATHER"
-                    : member.relation === "MOTH"
-                      ? "MOTHER"
-                      : member.relation}
-            </span>
-          )}
-
-          {bmiInfo && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold",
-                bmiInfo.colorClass
-              )}
-            >
-              <Activity className="h-3 w-3" />
-              BMI {bmiInfo.bmi} • {bmiInfo.category}
-            </span>
-          )}
-        </div>
-
-        <div
-          className="flex items-center gap-2 shrink-0"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={() => onSetHead(index)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer",
-              member.is_head
-                ? "border-[#C83E4D] bg-[#FCE7EA] dark:bg-rose-950/60 text-[#C83E4D] dark:text-rose-300"
-                : "border-[#FECDD3] dark:border-rose-900/50 bg-[var(--surface)] text-[var(--text-body)] hover:border-[#C83E4D] hover:text-[#C83E4D]"
+            {member.relation && (
+              <span className="hidden sm:inline-flex shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#C83E4D] dark:text-rose-400">
+                {member.relation === "SPOU"
+                  ? "SPOUSE"
+                  : member.relation === "DAUG"
+                    ? "DAUGHTER"
+                    : member.relation === "FATH"
+                      ? "FATHER"
+                      : member.relation === "MOTH"
+                        ? "MOTHER"
+                        : member.relation}
+              </span>
             )}
-          >
-            <UserCheck className="h-3.5 w-3.5" />
-            <span>Is head</span>
-          </button>
 
-          {totalMembers > 1 && (
+            {member.is_proposer && !member.is_head && (
+              <span className="hidden md:inline-flex shrink-0 items-center rounded-full border border-[#FECDD3] dark:border-rose-900/50 bg-[var(--surface)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9F1239] dark:text-rose-300">
+                PROPOSER
+              </span>
+            )}
+
+            {bmiInfo && (
+              <span
+                className={cn(
+                  "hidden md:inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap",
+                  bmiInfo.colorClass
+                )}
+              >
+                <Activity className="h-3 w-3 shrink-0" />
+                BMI {bmiInfo.bmi} • {bmiInfo.category}
+              </span>
+            )}
+          </div>
+
+          <div
+            className="flex items-center gap-1.5 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
-              onClick={() => onRemoveMember(index)}
-              aria-label={`Remove Member ${index + 1}`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rose-200 bg-white text-[#C83E4D] hover:bg-rose-50 cursor-pointer"
+              onClick={() => onSetHead(index)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg border px-2 sm:px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                member.is_head
+                  ? "border-[#C83E4D] bg-[#C83E4D] text-white shadow-2xs"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[#C83E4D] hover:text-[#C83E4D]"
+              )}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              {member.is_head ? (
+                <Crown className="h-3 w-3 shrink-0" />
+              ) : (
+                <UserCheck className="h-3 w-3 shrink-0" />
+              )}
+              <span>{member.is_head ? "Head" : "Set Head"}</span>
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            aria-label={expanded ? "Collapse member card" : "Expand member card"}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#475569] hover:bg-white cursor-pointer"
-          >
-            {expanded ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
+            {totalMembers > 1 && (
+              <button
+                type="button"
+                onClick={() => onRemoveMember(index)}
+                aria-label={`Remove Member ${index + 1}`}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/50 bg-[var(--surface)] text-[#C83E4D] hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              aria-label={expanded ? "Collapse member card" : "Expand member card"}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] cursor-pointer"
+            >
+              {expanded ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
+
+        {(member.relation || (member.is_proposer && !member.is_head) || bmiInfo) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-9 md:hidden">
+            {member.relation && (
+              <span className="sm:hidden inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#C83E4D] dark:text-rose-400 whitespace-nowrap">
+                {member.relation === "SPOU"
+                  ? "SPOUSE"
+                  : member.relation === "DAUG"
+                    ? "DAUGHTER"
+                    : member.relation === "FATH"
+                      ? "FATHER"
+                      : member.relation === "MOTH"
+                        ? "MOTHER"
+                        : member.relation}
+              </span>
+            )}
+            {member.is_proposer && !member.is_head && (
+              <span className="inline-flex items-center rounded-full border border-[#FECDD3] dark:border-rose-900/50 bg-[var(--surface)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9F1239] dark:text-rose-300 whitespace-nowrap">
+                PROPOSER
+              </span>
+            )}
+            {bmiInfo && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap",
+                  bmiInfo.colorClass
+                )}
+              >
+                <Activity className="h-2.5 w-2.5 shrink-0" />
+                BMI {bmiInfo.bmi} • {bmiInfo.category}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Expandable Card Body */}
       {expanded && (
-        <div className="p-4 sm:p-5 space-y-5">
+        <div className="p-3.5 sm:p-4 2xl:p-5 space-y-4 sm:space-y-5">
           {/* 1. PERSONAL INFORMATION */}
           <div className="space-y-3">
             <CardSubHeader title="Personal Information" />

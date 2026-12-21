@@ -96,7 +96,6 @@ export function BajajQuickQuotationPreviewClient({
     useState<BajajPreviewSessionState | null>(null);
   const [mounted, setMounted] = useState(false);
   const [membersExpanded, setMembersExpanded] = useState(true);
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [agentPopupOpen, setAgentPopupOpen] = useState(false);
   const [reloadingSi, setReloadingSi] = useState(false);
   const [agentDetails, setAgentDetails] = useState<QuickQuoteAgentDetails>({
@@ -245,15 +244,15 @@ export function BajajQuickQuotationPreviewClient({
 
   if (!sessionState) {
     return (
-      <div className="p-6 w-full">
-        <Card className="border-[var(--border)] bg-white p-10 shadow-xs">
+      <div className="p-3.5 sm:p-5 2xl:p-6 w-full">
+        <Card className="border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 shadow-xs">
           <EmptyState
             title="No Bajaj Quick Quote Found"
             description="Your Bajaj quick quote is preserved per session. Create a new quote to inspect live premiums, riders & downloadable PDF."
             action={
               <Button
                 type="button"
-                variant="teal"
+                variant="blue"
                 size="sm"
                 onClick={() => router.push(paths.companySelect)}
               >
@@ -272,126 +271,165 @@ export function BajajQuickQuotationPreviewClient({
   const isIndividual = sessionState.formData.family_type === "INDIVIDUAL";
 
   return (
-    <div className="flex flex-col w-full pb-24 xl:pb-0">
+    <div className="flex flex-col w-full">
       <BrandLoaderOverlay
         open={reQuoteMutation.isPending || reloadingSi}
         text="Recalculating Bajaj Quote..."
         subtext="Updating sum insured, plan variant & policy term premiums"
       />
 
-      <div className="p-6 w-full space-y-5">
-        {/* Solid Royal/Sky Bajaj Header Banner */}
-        <section className="rounded-2xl bg-[#0277BD] px-5 py-4 sm:px-6 sm:py-5 text-white shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <button
-                type="button"
-                onClick={() => router.push(paths.companySelect)}
-                aria-label="Back to providers"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 cursor-pointer"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-lg sm:text-xl font-bold tracking-tight">
-                    Bajaj Quick Quotation
-                  </h1>
-                  <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
-                    QUICK QUOTE
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs text-white/85 truncate">
-                  Reference ID: {pq.quotationNumber || pq.transactionId || "LIVE QUOTE"} •{" "}
+      <div className="p-3 sm:p-4 2xl:p-6 w-full space-y-3.5 sm:space-y-4 2xl:space-y-5">
+        {/* Top Mobile/Desktop Back Strip (Outside Hero Banner) */}
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => router.push(paths.companySelect)}
+            className="h-8 sm:h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)] shadow-2xs hover:bg-[var(--surface-muted)] gap-1.5"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Back to Insurers</span>
+          </Button>
+
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] dark:border-sky-900/60 bg-[#EAF3FA] dark:bg-sky-950/40 px-2.5 py-1 text-[11px] font-semibold text-[#0277BD] dark:text-sky-300">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#16845B]" />
+            <span>{sessionState.formData.family_type} Quote Ready</span>
+          </div>
+        </div>
+
+        {/* Hero Banner */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0277BD] via-[#0266A4] to-[#01579B] p-4 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
+                  Bajaj Quick Quotation
+                </h1>
+                <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                  QUICK QUOTE
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-white/90">
+                <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono font-medium">
+                  Ref: {pq.quotationNumber || pq.transactionId || "LIVE QUOTE"}
+                </span>
+                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
                   {sessionState.productName}
-                </p>
+                </span>
+                {sessionState.subProductName && (
+                  <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                    {sessionState.subProductName}
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-nowrap items-center gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
               <Button
                 type="button"
                 size="sm"
                 onClick={handleEditQuote}
-                className="gap-1.5 bg-white text-[#0277BD] hover:bg-[#EAF3FA] font-semibold border-0 shadow-2xs"
+                className="flex-1 lg:flex-none h-9 px-3 text-xs gap-1.5 bg-white text-[#0277BD] hover:bg-[#EAF3FA] font-semibold border-0 shadow-2xs whitespace-nowrap shrink-0"
               >
-                <Edit3 className="h-3.5 w-3.5" />
-                Edit Quotation
+                <Edit3 className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Edit</span>
+                <span className="hidden sm:inline">Edit Quotation</span>
               </Button>
               <Button
                 type="button"
                 size="sm"
                 onClick={() => setAgentPopupOpen(true)}
-                className="gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs"
+                className="flex-1 lg:flex-none h-9 px-3 text-xs gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
               >
-                <Download className="h-3.5 w-3.5" />
-                Download Quote
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Download PDF</span>
+                <span className="hidden sm:inline">Download Quote</span>
               </Button>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#01579B] border border-white/25 px-3 py-1.5 text-xs font-semibold text-white">
-                <Users className="h-3.5 w-3.5" />
-                {sessionState.formData.family_type}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#16845B] border border-white/25 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Success
-              </span>
             </div>
           </div>
         </section>
 
-        {/* 4-Card KPI Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-[#0277BD]">
-              <Hash className="h-4 w-4" />
+        {/* Mobile Quick Payable Highlight (Immediate Visibility on Phones) */}
+        <div className="xl:hidden rounded-2xl border border-[#BFDBFE] dark:border-sky-900/60 bg-gradient-to-r from-[#EAF3FA] to-white dark:from-sky-950/35 dark:to-[var(--surface)] px-4 py-3 flex items-center justify-between gap-3 shadow-2xs">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#01579B] dark:text-sky-300">
+              Final Payable ({sessionState.formData.duration}{" "}
+              {Number(sessionState.formData.duration) === 1 ? "Yr" : "Yrs"})
+            </p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-extrabold text-[#0277BD] dark:text-sky-400 tabular-nums">
+                {inr(premiums.finalPremium)}
+              </span>
+              {premiums.discountAmount > 0 && (
+                <span className="text-[11px] font-semibold text-[#16845B]">
+                  Saved {inr(premiums.discountAmount)}
+                </span>
+              )}
+            </div>
+          </div>
+          <a
+            href="#bajaj-premium-summary"
+            className="shrink-0 rounded-xl bg-[#0277BD] px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs hover:bg-[#01579B] transition-colors"
+          >
+            Breakdown
+          </a>
+        </div>
+
+        {/* 4-Card KPI Strip (2x2 on mobile, 4-col on desktop/13" MacBook) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 2xl:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+              <Hash className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Quotation No.
               </p>
-              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[#173F5F] font-mono truncate">
+              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] font-mono truncate">
                 {pq.quotationNumber || "—"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-[#0277BD]">
-              <ReceiptText className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+              <ReceiptText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Transaction ID
               </p>
-              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[#173F5F] font-mono truncate">
+              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] font-mono truncate">
                 {pq.transactionId || pq.quotationNumber || "—"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-[#0277BD]">
-              <Shield className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+              <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Company
               </p>
-              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[#173F5F] truncate">
-                BAJAJ GENERAL INSURANCE
+              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+                BAJAJ GENERAL
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-[#0277BD]">
-              <Users className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+              <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Members
               </p>
-              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[#173F5F] truncate">
+              <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                 {sessionState.formData.members.length} Insured{" "}
                 {sessionState.formData.members.length === 1
                   ? "Member"
@@ -402,16 +440,21 @@ export function BajajQuickQuotationPreviewClient({
         </div>
 
         {/* Middle Row: Left Controls Card + Right Premium Summary Card */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* LEFT: Sum Insured Grid & Policy Term */}
-          <div className="xl:col-span-7 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 space-y-6 shadow-2xs">
+          <div className="xl:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 shadow-2xs">
             {sessionState.formData.family_type === "FAMILY" &&
               sumInsuredOptions.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-bold text-[#173F5F]">
-                    Select Sum Insured
-                  </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                      Select Sum Insured
+                    </h3>
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      Tap to recalculate
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
                     {sumInsuredOptions.map((si) => {
                       const active =
                         si.value === sessionState.formData.sum_insured;
@@ -431,10 +474,10 @@ export function BajajQuickQuotationPreviewClient({
                             })
                           }
                           className={cn(
-                            "rounded-xl border px-4 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer tabular-nums",
+                            "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer tabular-nums",
                             active
-                              ? "border-[#0277BD] bg-[#0277BD] text-white shadow-2xs"
-                              : "border-[#CBD5E1] bg-white text-[#173F5F] hover:border-[#0277BD] hover:bg-[#EAF3FA]"
+                              ? "border-[#0277BD] bg-[#0277BD] text-white shadow-xs"
+                              : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
                           )}
                         >
                           {si.label}
@@ -445,11 +488,11 @@ export function BajajQuickQuotationPreviewClient({
                 </div>
               )}
 
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold text-[#173F5F]">
+            <div className="space-y-2.5">
+              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                 Policy Term (Years)
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-2.5">
                 {BAJAJ_DURATION_OPTIONS.map((opt) => {
                   const active = opt.value === sessionState.formData.duration;
                   return (
@@ -468,10 +511,10 @@ export function BajajQuickQuotationPreviewClient({
                         });
                       }}
                       className={cn(
-                        "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
+                        "rounded-xl border px-2.5 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer",
                         active
-                          ? "border-[#0277BD] bg-[#0277BD] text-white shadow-2xs"
-                          : "border-[#CBD5E1] bg-white text-[#173F5F] hover:border-[#0277BD] hover:bg-[#EAF3FA]"
+                          ? "border-[#0277BD] bg-[#0277BD] text-white shadow-xs"
+                          : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
                       )}
                     >
                       {opt.label}
@@ -482,39 +525,41 @@ export function BajajQuickQuotationPreviewClient({
             </div>
 
             {/* Policy Details & Location Summary */}
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/80 p-4 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#173F5F]">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 p-3.5 sm:p-4 space-y-2.5">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 Policy Coverage &amp; Location Summary
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                  <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
                     Business Type
                   </span>
-                  <span className="font-bold text-[#173F5F]">
+                  <span className="font-bold text-[var(--text-primary)]">
                     {sessionState.formData.business_type}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                  <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
                     Location / Zone
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[#173F5F]">
-                    <MapPin className="h-3 w-3 text-[#0277BD]" />
-                    {[
-                      sessionState.formData.pincode,
-                      normalizeBajajZone(sessionState.formData.zone),
-                    ]
-                      .filter(Boolean)
-                      .join(" • ")}
+                  <span className="inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
+                    <MapPin className="h-3 w-3 shrink-0 text-[#0277BD] dark:text-sky-400" />
+                    <span className="truncate">
+                      {[
+                        sessionState.formData.pincode,
+                        normalizeBajajZone(sessionState.formData.zone),
+                      ]
+                        .filter(Boolean)
+                        .join(" • ")}
+                    </span>
                   </span>
                 </div>
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                <div className="col-span-2 sm:col-span-1">
+                  <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
                     Policy Period
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[#173F5F]">
-                    <CalendarClock className="h-3 w-3 text-[#0277BD]" />
+                  <span className="inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
+                    <CalendarClock className="h-3 w-3 shrink-0 text-[#0277BD] dark:text-sky-400" />
                     {sessionState.formData.policy_start_date &&
                     sessionState.formData.policy_end_date
                       ? `${sessionState.formData.policy_start_date} – ${sessionState.formData.policy_end_date}`
@@ -523,20 +568,20 @@ export function BajajQuickQuotationPreviewClient({
                 </div>
                 {sessionState.formData.ped_waiting_period && (
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                    <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
                       PED Waiting
                     </span>
-                    <span className="font-bold text-[#173F5F]">
+                    <span className="font-bold text-[var(--text-primary)]">
                       {sessionState.formData.ped_waiting_period} Months
                     </span>
                   </div>
                 )}
                 {sessionState.formData.voluntary_co_pay && (
                   <div>
-                    <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                    <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
                       Voluntary Co-Pay
                     </span>
-                    <span className="font-bold text-[#173F5F]">
+                    <span className="font-bold text-[var(--text-primary)]">
                       {sessionState.formData.voluntary_co_pay}
                     </span>
                   </div>
@@ -544,10 +589,10 @@ export function BajajQuickQuotationPreviewClient({
                 {sessionState.formData.deductible &&
                   Number(sessionState.formData.deductible) > 0 && (
                     <div>
-                      <span className="text-[10px] font-semibold uppercase text-[#64748B] block">
+                      <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
                         Deductible
                       </span>
-                      <span className="font-bold text-[#173F5F]">
+                      <span className="font-bold text-[var(--text-primary)]">
                         {inr(sessionState.formData.deductible)}
                       </span>
                     </div>
@@ -557,34 +602,34 @@ export function BajajQuickQuotationPreviewClient({
           </div>
 
           {/* RIGHT: Insured Members Details on top + Premium Summary underneath */}
-          <div className="xl:col-span-5 space-y-5">
+          <div className="xl:col-span-5 space-y-4 sm:space-y-5">
             {/* Collapsible Insured Members Details Card */}
-            <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xs">
+            <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
               <button
                 type="button"
                 onClick={() => setMembersExpanded((v) => !v)}
-                className="w-full flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4 text-left hover:bg-slate-50/60 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between border-b border-[var(--border-light)] px-4 sm:px-5 py-3.5 text-left hover:bg-[var(--surface-muted)]/40 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#0277BD]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
                     <Users className="h-4 w-4" />
                   </span>
-                  <span className="text-sm font-bold text-[#173F5F]">
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                     Insured Members Details
                   </span>
-                  <span className="rounded-md bg-[#EAF3FA] px-2 py-0.5 text-xs font-bold text-[#0277BD]">
+                  <span className="rounded-md bg-[#EAF3FA] dark:bg-sky-950/60 px-2 py-0.5 text-[11px] font-bold text-[#0277BD] dark:text-sky-300">
                     {sessionState.formData.members.length}
                   </span>
                 </div>
                 {membersExpanded ? (
-                  <ChevronUp className="h-4 w-4 text-[#64748B]" />
+                  <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
                 ) : (
-                  <ChevronDown className="h-4 w-4 text-[#64748B]" />
+                  <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
                 )}
               </button>
 
               {membersExpanded && (
-                <div className="p-4 space-y-3">
+                <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-3">
                   {sessionState.formData.members.map((m, idx) => {
                     const displayRel = relationDisplayName(m.relation);
                     const avatarChar = displayRel.charAt(0).toUpperCase();
@@ -603,16 +648,16 @@ export function BajajQuickQuotationPreviewClient({
                     return (
                       <div
                         key={m.id || idx}
-                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/60 px-4 py-3"
+                        className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/45 px-3 py-2.5 sm:px-4 sm:py-3"
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0277BD] text-xs font-bold text-white">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#0277BD] text-xs font-bold text-white">
                               {avatarChar}
                             </span>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <h4 className="text-sm font-bold text-[#173F5F] truncate">
+                                <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                                   {displayRel}
                                 </h4>
                                 {idx === 0 && (
@@ -620,11 +665,11 @@ export function BajajQuickQuotationPreviewClient({
                                     HEAD
                                   </span>
                                 )}
-                                <span className="rounded-md border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#475569]">
+                                <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                                   {m.relation}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-xs text-[#64748B]">
+                              <p className="mt-0.5 text-[11px] sm:text-xs text-[var(--text-secondary)]">
                                 {m.age} Years • {m.dob}
                                 {m.bmi ? ` • BMI ${m.bmi}` : ""}
                               </p>
@@ -632,21 +677,21 @@ export function BajajQuickQuotationPreviewClient({
                           </div>
 
                           <div className="text-right shrink-0">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                            <p className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-[115px] ml-auto">
                               {sessionState.subProductName}
                             </p>
-                            <p className="mt-0.5 text-sm sm:text-base font-extrabold text-[#173F5F] tabular-nums">
+                            <p className="mt-0.5 text-sm sm:text-base font-extrabold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                               {inr(memberSi)}
                             </p>
                           </div>
                         </div>
 
                         {isIndividual && sumInsuredOptions.length > 0 && (
-                          <div className="mt-3 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between gap-3">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] shrink-0">
+                          <div className="mt-2.5 pt-2.5 border-t border-[var(--border-light)] flex items-center justify-between gap-2.5">
+                            <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
                               Sum Insured
                             </span>
-                            <div className="w-44 sm:w-48">
+                            <div className="w-40 sm:w-48">
                               <AppSelect
                                 options={sumInsuredOptions}
                                 value={currentMemberSi}
@@ -674,15 +719,15 @@ export function BajajQuickQuotationPreviewClient({
                   })}
 
                   {sessionState.selectedRiderLabels.length > 0 && (
-                    <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#173F5F] mr-1">
-                        <ShieldCheck className="h-3.5 w-3.5 text-[#0277BD]" />
+                    <div className="pt-2.5 border-t border-[var(--border-light)] flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--text-primary)] mr-1">
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#0277BD] dark:text-sky-400" />
                         Riders:
                       </span>
                       {sessionState.selectedRiderLabels.map((lbl) => (
                         <span
                           key={lbl}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EAF3FA] px-2 py-0.5 text-[11px] font-medium text-[#0277BD]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] dark:border-sky-800 bg-[#EAF3FA] dark:bg-sky-950/50 px-2 py-0.5 text-[11px] font-medium text-[#0277BD] dark:text-sky-300"
                         >
                           <CheckCircle2 className="h-3 w-3" />
                           {lbl}
@@ -695,32 +740,35 @@ export function BajajQuickQuotationPreviewClient({
             </div>
 
             {/* Proper Premium Amount Summary Card Directly Under Members */}
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 space-y-5 shadow-2xs">
+            <div
+              id="bajaj-premium-summary"
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 2xl:p-6 space-y-4 shadow-2xs"
+            >
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-[#0277BD]">
-                  <IndianRupee className="h-5 w-5" />
+                <span className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+                  <IndianRupee className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-[#173F5F]">
+                  <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                     Premium Summary
                   </h3>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-[11px] sm:text-xs text-[var(--text-secondary)]">
                     Detailed tax &amp; fee breakdown
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3 text-sm pt-1">
+              <div className="space-y-2.5 text-xs sm:text-sm pt-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#475569]">Base Premium</span>
-                  <span className="font-bold text-[#173F5F] tabular-nums">
+                  <span className="text-[var(--text-secondary)]">Base Premium</span>
+                  <span className="font-bold text-[var(--text-primary)] tabular-nums">
                     {inr(premiums.basePremium)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[#475569]">Loading Amount</span>
-                  <span className="font-bold text-[#173F5F] tabular-nums">
+                  <span className="text-[var(--text-secondary)]">Loading Amount</span>
+                  <span className="font-bold text-[var(--text-primary)] tabular-nums">
                     {premiums.loadingAmount > 0
                       ? `+ ${inr(premiums.loadingAmount)}`
                       : "₹0"}
@@ -737,92 +785,35 @@ export function BajajQuickQuotationPreviewClient({
                 )}
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[#475569]">Net Premium</span>
-                  <span className="font-bold text-[#173F5F] tabular-nums">
+                  <span className="text-[var(--text-secondary)]">Net Premium</span>
+                  <span className="font-bold text-[var(--text-primary)] tabular-nums">
                     {inr(premiums.netPremium)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[#94A3B8]">Tax Amount</span>
-                  <span className="font-semibold text-[#94A3B8] tabular-nums">
+                  <span className="text-[var(--text-muted)]">Tax Amount</span>
+                  <span className="font-semibold text-[var(--text-muted)] tabular-nums">
                     {inr(premiums.taxAmount)}
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF3FA]/80 px-4 py-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-xl border border-[#BFDBFE] dark:border-sky-900/60 bg-gradient-to-r from-[#EAF3FA] to-[#F5FAFF] dark:from-sky-950/40 dark:to-sky-950/20 px-3.5 py-3 sm:px-4 sm:py-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#173F5F]">
+                  <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
                     Final Payable Premium
                   </p>
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     Inclusive of all taxes
                   </p>
                 </div>
-                <span className="text-2xl sm:text-[26px] font-extrabold text-[#0277BD] tabular-nums">
+                <span className="text-xl sm:text-2xl font-extrabold text-[#0277BD] dark:text-sky-400 tabular-nums whitespace-nowrap">
                   {inr(premiums.finalPremium)}
                 </span>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Responsive Mobile Sticky Bottom Sheet */}
-      <div className="xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[#CBD5E1] bg-white px-4 py-3 shadow-lg">
-        {mobileSheetOpen && (
-          <div className="mb-3 space-y-2 border-b border-[#E2E8F0] pb-3 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Base Premium</span>
-              <span className="font-bold text-[#173F5F] tabular-nums">
-                {inr(premiums.basePremium)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Net Premium</span>
-              <span className="font-bold text-[#173F5F] tabular-nums">
-                {inr(premiums.netPremium)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Tax Amount</span>
-              <span className="font-semibold text-[#64748B] tabular-nums">
-                {inr(premiums.taxAmount)}
-              </span>
-            </div>
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileSheetOpen((v) => !v)}
-            className="flex items-center gap-2 text-left cursor-pointer"
-          >
-            <div>
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                Final Payable
-              </span>
-              <span className="text-lg font-extrabold text-[#0277BD] tabular-nums">
-                {inr(premiums.finalPremium)}
-              </span>
-            </div>
-            {mobileSheetOpen ? (
-              <ChevronDown className="h-4 w-4 text-[#64748B]" />
-            ) : (
-              <ChevronUp className="h-4 w-4 text-[#64748B]" />
-            )}
-          </button>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setAgentPopupOpen(true)}
-            className="gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white font-semibold"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download PDF
-          </Button>
         </div>
       </div>
 

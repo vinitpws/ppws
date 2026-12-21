@@ -174,29 +174,34 @@ export function PolicyDashboardClient() {
           { label: "Policy Dashboard" },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/admin/policy/renew">
-              <Button type="button" variant="outline" size="sm" className="gap-1.5">
-                <RefreshCw className="h-3.5 w-3.5" />
-                Renew Policy
+          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <Link href="/admin/policy/renew" className="shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1.5 whitespace-nowrap"
+              >
+                <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                <span>Renew Policy</span>
               </Button>
             </Link>
-            <Link href="/admin/new-policy/create">
+            <Link href="/admin/new-policy/create" className="shrink-0">
               <Button
                 type="button"
                 variant="teal"
                 size="sm"
-                className="gap-1.5 font-semibold"
+                className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1.5 font-semibold whitespace-nowrap"
               >
-                <Plus className="h-4 w-4" />
-                Create Manual Policy
+                <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span>Create Manual Policy</span>
               </Button>
             </Link>
           </div>
         }
       />
 
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
         <PolicyKpiCards
           activeCardStat={activeCardStat}
           selectedCompanyStat={selectedCompanyStat}
@@ -228,7 +233,7 @@ export function PolicyDashboardClient() {
           </div>
 
           {/* Desktop & Tablet Data Table */}
-          <div className="hidden md:block [&>div]:rounded-t-none [&>div]:border-t-0 [&_th]:px-5 [&_th]:whitespace-nowrap [&_td]:px-5">
+          <div className="hidden md:block [&>div]:rounded-t-none [&>div]:border-t-0 [&_th]:px-3 [&_th]:whitespace-nowrap [&_td]:px-3 xl:[&_th]:px-3.5 xl:[&_td]:px-3.5 2xl:[&_th]:px-5 2xl:[&_td]:px-5">
             <ManagementTableCard
               table={table}
               isLoading={isLoading}

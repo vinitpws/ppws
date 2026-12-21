@@ -35,30 +35,32 @@ export function BranchDetailModal({
 }) {
   return (
     <Dialog open={Boolean(branch)} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[88vh] flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="border-b border-[var(--border)] bg-[var(--surface)] px-6 py-4 pr-12">
-          <DialogTitle className="text-base font-semibold">
+      <DialogContent className="w-[calc(100vw-1.25rem)] sm:w-full max-w-2xl 2xl:max-w-3xl max-h-[90dvh] flex flex-col p-0 overflow-hidden rounded-2xl">
+        <DialogHeader className="border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4 pr-12 text-left">
+          <DialogTitle className="text-sm sm:text-base font-semibold">
             Branch Preview
           </DialogTitle>
-          <DialogDescription className="text-xs">
+          <DialogDescription className="text-[11px] sm:text-xs">
             Complete branch office profile, manager contacts, and address.
           </DialogDescription>
         </DialogHeader>
 
         {branch && (
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 bg-[var(--background)]/50">
+          <div className="flex-1 overflow-y-auto px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 space-y-3.5 sm:space-y-4 bg-[var(--background)]/50">
             {/* Top Banner Box */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[var(--teal)]/25 bg-[var(--section-teal)] p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--teal-dark)] text-white">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[var(--teal)]/25 bg-[var(--section-teal)] p-3.5 sm:p-4">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] text-white shadow-2xs">
                   <Building2 className="h-5 w-5" />
                 </div>
-                <div>
-                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] break-words">
                     {branch.name}
                   </h3>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <TagBadge tone="teal">{branch.branch_code}</TagBadge>
+                    <TagBadge tone="teal" mono>
+                      {branch.branch_code}
+                    </TagBadge>
                     <TagBadge
                       tone={branch.status === "ACTIVE" ? "success" : "error"}
                       dot
@@ -73,7 +75,7 @@ export function BranchDetailModal({
                   href={branch.location_link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--teal-dark)] hover:bg-[var(--teal-light)] shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--teal-dark)] hover:bg-[var(--teal-light)] shrink-0 transition-colors"
                 >
                   Open Map <ExternalLink className="h-3.5 w-3.5" />
                 </a>
@@ -140,7 +142,7 @@ export function BranchDetailModal({
           </div>
         )}
 
-        <DialogFooter className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-3.5 pt-3.5">
+        <DialogFooter className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 flex-row justify-end gap-2">
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             Close
           </Button>

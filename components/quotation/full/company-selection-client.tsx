@@ -43,6 +43,11 @@ export function FullQuotationCompanyClient() {
     );
   }, [companies, searchQuery]);
 
+  const activeCount = useMemo(
+    () => companies.filter((c) => c.isGenerali || c.isBajaj).length,
+    [companies]
+  );
+
   const handleSelectCompany = (company: QuotationCompanyOption) => {
     if (!company.isGenerali && !company.isBajaj) return;
     if (typeof window !== "undefined") {
@@ -80,66 +85,80 @@ export function FullQuotationCompanyClient() {
   };
 
   return (
-    <div className="p-6 w-full space-y-6">
-      {/* Header Card */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-white p-5 sm:p-6 shadow-xs">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => router.push("/admin/quotations")}
-            className="gap-1.5 shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Close
-          </Button>
-          <span className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#238F83] text-white">
-            <Building2 className="h-5 w-5" />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#173F5F]">
-                Select Company for Full Quotation
-              </h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF2EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#176B64]">
-                <FileCheck2 className="h-3 w-3" />
-                Full Underwriting
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs sm:text-sm text-[#64748B]">
-              Choose your insurance provider to create a comprehensive member-level full quotation
-            </p>
-          </div>
-        </div>
+    <div className="p-3.5 sm:p-5 2xl:p-6 w-full space-y-3.5 sm:space-y-4 2xl:space-y-5">
+      {/* Top Navigation Row (Outside Header Card) */}
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => router.push("/admin/quotations")}
+          className="h-8 sm:h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)] shadow-2xs hover:bg-[var(--surface-muted)] gap-1.5"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          Close
+        </Button>
 
-        <div className="w-full md:w-80 shrink-0">
-          <Input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search insurer (Generali, Bajaj...)"
-            leftIcon={<Search className="h-4 w-4 text-[#94A3B8]" />}
-            rightIcon={
-              searchQuery ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear provider search"
-                  className="rounded-md p-1 text-[#64748B] hover:text-[#173F5F] cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              ) : undefined
-            }
-            className="h-10 rounded-xl border border-[#CBD5E1] bg-white text-sm"
-          />
+        {!companiesQuery.isLoading && companies.length > 0 && (
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[11px] font-semibold text-[var(--text-secondary)] shadow-2xs">
+            <span className="h-2 w-2 rounded-full bg-[#16845B]" />
+            <span>
+              {activeCount} Live {activeCount === 1 ? "Insurer" : "Insurers"}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Hero Header Box */}
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 p-4 sm:p-5 2xl:p-6">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight text-[var(--text-primary)]">
+                  Select Company for Full Quotation
+                </h1>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF2EC] dark:bg-teal-950/60 border border-[#99D5C6]/60 dark:border-teal-800 px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#176B64] dark:text-teal-300">
+                  <FileCheck2 className="h-3 w-3" />
+                  Full Underwriting
+                </span>
+              </div>
+              <p className="mt-1 text-xs 2xl:text-sm text-[var(--text-secondary)]">
+                Choose your insurance provider to create a comprehensive member-level full quotation
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full md:w-72 lg:w-80 shrink-0">
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search insurer (Generali, Bajaj...)"
+              leftIcon={<Search className="h-4 w-4 text-[var(--text-muted)]" />}
+              rightIcon={
+                searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear provider search"
+                    className="rounded-md p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : undefined
+              }
+              className="h-10 rounded-xl border border-[var(--input-border)] bg-[var(--surface-muted)]/60 focus-visible:bg-[var(--surface)] text-sm"
+            />
+          </div>
         </div>
       </div>
 
       {/* Loading State */}
       {companiesQuery.isLoading && (
-        <Card className="border-[var(--border)] bg-white py-16 shadow-xs">
+        <Card className="border-[var(--border)] bg-[var(--surface)] py-16 shadow-xs">
           <CardContent className="flex items-center justify-center">
             <DualRingLoader
               size="md"
@@ -152,11 +171,11 @@ export function FullQuotationCompanyClient() {
 
       {/* Error State */}
       {companiesQuery.isError && (
-        <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-[#C83E4D]">
+        <div className="flex items-start gap-3 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 p-4 text-sm text-[#C83E4D]">
           <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold">Unable to load insurance providers</p>
-            <p className="text-xs text-rose-700 mt-0.5">
+            <p className="text-xs text-rose-700 dark:text-rose-300 mt-0.5">
               {(companiesQuery.error as Error)?.message ||
                 "Please check your connection and retry."}
             </p>
@@ -176,7 +195,7 @@ export function FullQuotationCompanyClient() {
       {!companiesQuery.isLoading &&
         !companiesQuery.isError &&
         filteredCompanies.length === 0 && (
-          <Card className="border-[var(--border)] bg-white py-10 shadow-xs">
+          <Card className="border-[var(--border)] bg-[var(--surface)] py-10 shadow-xs">
             <CardContent>
               <EmptyState
                 title="No matching provider found"
@@ -206,26 +225,26 @@ export function FullQuotationCompanyClient() {
       {!companiesQuery.isLoading &&
         !companiesQuery.isError &&
         filteredCompanies.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
             {filteredCompanies.map((company) => {
               const isEnabled = company.isGenerali || company.isBajaj;
               const accentClass = !isEnabled
-                ? "border-t-4 border-t-slate-300 opacity-75 bg-slate-50/70"
+                ? "border-t-4 border-t-slate-300 dark:border-t-slate-700 opacity-75 bg-[var(--surface-muted)]/70"
                 : company.isBajaj
-                  ? "border-t-4 border-t-[#0b7ac0] hover:border-[#0b7ac0] hover:shadow-md cursor-pointer"
-                  : "border-t-4 border-t-[#C83E4D] hover:border-[#C83E4D] hover:shadow-md cursor-pointer";
+                  ? "border-t-4 border-t-[#0b7ac0] hover:border-[#0b7ac0] hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+                  : "border-t-4 border-t-[#C83E4D] hover:border-[#C83E4D] hover:-translate-y-0.5 hover:shadow-md cursor-pointer";
 
               const badgeStyle = !isEnabled
-                ? "bg-slate-100 text-slate-600 border-slate-200"
+                ? "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                 : company.isBajaj
-                  ? "bg-sky-50 text-[#0b7ac0] border-sky-200"
-                  : "bg-[#FDF2F4] text-[#C83E4D] border-[#FECDD3]";
+                  ? "bg-sky-50 dark:bg-sky-950/50 text-[#0b7ac0] dark:text-sky-300 border-sky-200 dark:border-sky-800"
+                  : "bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-300 border-[#FECDD3] dark:border-rose-800";
 
               const actionTextClass = !isEnabled
                 ? "text-slate-400"
                 : company.isBajaj
-                  ? "text-[#0b7ac0]"
-                  : "text-[#C83E4D]";
+                  ? "text-[#0b7ac0] dark:text-sky-400"
+                  : "text-[#C83E4D] dark:text-rose-400";
 
               return (
                 <button
@@ -234,7 +253,7 @@ export function FullQuotationCompanyClient() {
                   disabled={!isEnabled}
                   onClick={() => handleSelectCompany(company)}
                   className={cn(
-                    "relative overflow-hidden group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-white p-5 text-left shadow-xs transition-all disabled:cursor-not-allowed",
+                    "relative overflow-hidden group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 text-left shadow-xs transition-all disabled:cursor-not-allowed",
                     accentClass
                   )}
                 >
@@ -247,9 +266,9 @@ export function FullQuotationCompanyClient() {
                     </span>
                   )}
 
-                  <div className="space-y-4">
+                  <div className="space-y-3.5 sm:space-y-4">
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex h-16 w-28 items-center justify-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+                      <div className="flex h-14 w-24 sm:h-16 sm:w-28 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-white dark:bg-slate-900 p-2 shadow-2xs">
                         {company.company_logo ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -261,7 +280,7 @@ export function FullQuotationCompanyClient() {
                             )}
                           />
                         ) : (
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#64748B]">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
                             <Building2 className="h-5 w-5" />
                             <span>{company.short_name || "INSURER"}</span>
                           </div>
@@ -283,10 +302,10 @@ export function FullQuotationCompanyClient() {
                     </div>
 
                     <div>
-                      <h3 className="text-base font-bold text-[#173F5F] leading-snug">
+                      <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-snug">
                         {company.insurance_company_name}
                       </h3>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-[#64748B]">
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                         <ShieldCheck
                           className={cn(
                             "h-3.5 w-3.5 shrink-0",
@@ -304,7 +323,7 @@ export function FullQuotationCompanyClient() {
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-[#E2E8F0] pt-3.5">
+                  <div className="mt-4 sm:mt-5 flex items-center justify-between border-t border-[var(--border)] pt-3">
                     <span className={cn("text-xs font-bold", actionTextClass)}>
                       {isEnabled ? "Create Full Quotation" : "Coming Soon"}
                     </span>
@@ -318,7 +337,7 @@ export function FullQuotationCompanyClient() {
                         className={cn(
                           "h-3.5 w-3.5",
                           isEnabled &&
-                            "transition-transform group-hover:translate-x-0.5"
+                          "transition-transform group-hover:translate-x-0.5"
                         )}
                       />
                     </span>

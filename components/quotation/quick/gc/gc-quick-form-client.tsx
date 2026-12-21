@@ -14,7 +14,7 @@ import {
   FormFieldLabel,
   FormSectionCard,
 } from "@/components/ui/form-primitives";
-import { PageHeader } from "@/components/layout/page-header";
+import Link from "next/link";
 import { GCQuickMemberCard } from "@/components/quotation/quick/gc/gc-quick-member-card";
 import {
   buildGcQuickPayload,
@@ -53,9 +53,11 @@ import {
   Building2,
   Calculator,
   CalendarClock,
+  ChevronRight,
   HeartPulse,
   Plus,
   Shield,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
 } from "lucide-react";
@@ -459,96 +461,136 @@ export function GCQuickQuotationFormClient({
         subtext="Computing age bands, floater discounts, loadings & GST"
       />
 
-      <PageHeader
-        title="Create Quick Quotation"
-        description="Generate an instant Generali Central quote across family floater or individual coverage."
-        breadcrumbs={[
-          { label: "Home", href: paths.quotationHome },
-          { label: "Quote", href: paths.companySelect },
-          { label: "Generali Central Quick Quote" },
-        ]}
-        badge={
-          <span className="inline-flex items-center rounded-md border border-[#FECDD3] bg-[#FDF2F4] px-2.5 py-0.5 text-xs font-semibold text-[#C83E4D]">
-            GENERALI CENTRAL
-          </span>
-        }
-        actions={
+      {/* Generali Central Brand Header */}
+      <div className="px-3 pt-3 sm:px-4 sm:pt-4 2xl:px-6 2xl:pt-5 space-y-2.5 sm:space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={() => router.push(paths.companySelect)}
-            className="gap-1.5"
+            className="h-8 sm:h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)] shadow-2xs hover:bg-[var(--surface-muted)] gap-1.5"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Back</span>
           </Button>
-        }
-      />
+
+          <nav
+            aria-label="Breadcrumb"
+            className="inline-flex items-center gap-1 rounded-full border border-[#FECDD3] dark:border-rose-900/60 bg-[#FDF2F4] dark:bg-rose-950/40 px-3 py-1 text-[11px] font-medium text-[#9F2432] dark:text-rose-200 overflow-x-auto max-w-full"
+          >
+            <Link
+              href={paths.quotationHome}
+              className="hover:underline whitespace-nowrap"
+            >
+              Home
+            </Link>
+            <ChevronRight className="h-3 w-3 shrink-0 opacity-60" />
+            <Link
+              href={paths.companySelect}
+              className="hover:underline whitespace-nowrap"
+            >
+              Quote
+            </Link>
+            <ChevronRight className="h-3 w-3 shrink-0 opacity-60" />
+            <span className="font-bold whitespace-nowrap">
+              Generali Central
+            </span>
+          </nav>
+        </div>
+
+        <section className="rounded-2xl bg-gradient-to-r from-[#C83E4D] via-[#BA3241] to-[#9F2432] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
+              {isEditRestore
+                ? "Edit Quick Quotation"
+                : "Create Quick Quotation"}
+            </h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <ShieldCheck className="h-3 w-3" />
+              GENERALI CENTRAL
+            </span>
+            {isEditRestore && (
+              <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                EDIT MODE
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-[11.5px] sm:text-xs text-white/90">
+            Generate an instant Generali Central quote across family floater or individual coverage.
+          </p>
+        </section>
+      </div>
 
       {/* Form Body */}
       <form
         onSubmit={handleSubmit}
-        className="w-full p-6 space-y-6"
+        className="w-full p-3 sm:p-4 2xl:p-6 space-y-3.5 sm:space-y-4 2xl:space-y-5"
       >
         {/* Section 1: Family Type */}
         <FormSectionCard
           title="1. Family Type"
           description="Select whether the policy covers an Individual or a Family Floater sharing total sum insured."
           icon={SlidersHorizontal}
+          brandTone="crimson"
         >
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-2xs">
-              {(
-                [
-                  {
-                    id: "FLOATER",
-                    title: "Family Floater",
-                    desc: "Shared sum insured across all covered family members.",
-                  },
-                  {
-                    id: "INDIVIDUAL",
-                    title: "Individual Coverage",
-                    desc: "Separate sum insured amount chosen per member.",
-                  },
-                ] as const
-              ).map((opt) => {
-                const active = values.family_type === opt.id;
-                return (
-                  <label
-                    key={opt.id}
-                    className="inline-flex items-start gap-3 cursor-pointer select-none"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+            {(
+              [
+                {
+                  id: "FLOATER",
+                  title: "Family Floater",
+                  desc: "Shared sum insured across all covered family members.",
+                },
+                {
+                  id: "INDIVIDUAL",
+                  title: "Individual Coverage",
+                  desc: "Separate sum insured amount chosen per member.",
+                },
+              ] as const
+            ).map((opt) => {
+              const active = values.family_type === opt.id;
+              return (
+                <label
+                  key={opt.id}
+                  className={cn(
+                    "inline-flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[var(--surface)] transition-colors cursor-pointer select-none",
+                    active
+                      ? "border-[#C83E4D]"
+                      : "border-[var(--border)] hover:border-[#CBD5E1]"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="gc_family_type"
+                    checked={active}
+                    onChange={() => handleFamilyTypeChange(opt.id)}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "mt-0.5 flex h-4 w-4 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                      active
+                        ? "border-[#C83E4D]"
+                        : "border-[#CBD5E1] hover:border-[#94A3B8]"
+                    )}
                   >
-                    <input
-                      type="radio"
-                      name="gc_family_type"
-                      checked={active}
-                      onChange={() => handleFamilyTypeChange(opt.id)}
-                      className="sr-only"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
-                        active
-                          ? "border-[#C83E4D]"
-                          : "border-[#CBD5E1] hover:border-[#94A3B8]"
-                      )}
-                    >
-                      {active && (
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#C83E4D]" />
-                      )}
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold text-[#173F5F]">
-                        {opt.title}
-                      </p>
-                      <p className="text-xs text-[#64748B] mt-0.5">{opt.desc}</p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
+                    {active && (
+                      <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#C83E4D]" />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                      {opt.title}
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
+                      {opt.desc}
+                    </p>
+                  </div>
+                </label>
+              );
+            })}
           </div>
         </FormSectionCard>
 
@@ -557,8 +599,9 @@ export function GCQuickQuotationFormClient({
           title="2. Company & Product Selection"
           description="Insurance provider, product category, and plan selection."
           icon={Building2}
+          brandTone="crimson"
         >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
             <div>
               <FormFieldLabel required>Insurance Company</FormFieldLabel>
               <Input
@@ -567,7 +610,7 @@ export function GCQuickQuotationFormClient({
                   generaliCompany?.insurance_company_name ||
                   "GENERALI CENTRAL INSURANCE COMPANY"
                 }
-                className="h-11 rounded-lg bg-slate-100 text-[#173F5F] font-semibold border-[#CBD5E1]"
+                className="h-11 rounded-lg border-[var(--input-border)] bg-[var(--surface-muted)] text-[var(--text-primary)] font-semibold"
               />
             </div>
 
@@ -609,8 +652,9 @@ export function GCQuickQuotationFormClient({
           title="3. Cover Type & Tenure"
           description="Plan variant, delivery pincode, and policy duration."
           icon={CalendarClock}
+          brandTone="crimson"
         >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
             <div>
               <FormFieldLabel required>Sub Product Name</FormFieldLabel>
               <AppSelect
@@ -673,6 +717,7 @@ export function GCQuickQuotationFormClient({
             title="4. Family Sum Insured"
             description="Shared coverage pool applied across all family members."
             icon={Shield}
+            brandTone="crimson"
           >
             <div className="w-full sm:max-w-sm">
               <FormFieldLabel required>
@@ -702,16 +747,17 @@ export function GCQuickQuotationFormClient({
             title="Varishtha Bima Plan Options"
             description="Optional co-payment and pre-existing medical loading preferences for FG Varishtha Bima."
             icon={HeartPulse}
+            brandTone="crimson"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4">
                 <div className="flex items-center gap-2.5">
                   <Shield className="h-4 w-4 text-[#C83E4D]" />
                   <div>
-                    <p className="text-sm font-semibold text-[#173F5F]">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
                       Opt Co-Payment Discount
                     </p>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       Apply deductible / co-payment option (`is_copay`)
                     </p>
                   </div>
@@ -724,14 +770,14 @@ export function GCQuickQuotationFormClient({
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4">
                 <div className="flex items-center gap-2.5">
                   <HeartPulse className="h-4 w-4 text-[#C83E4D]" />
                   <div>
-                    <p className="text-sm font-semibold text-[#173F5F]">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
                       Medical Loading Option
                     </p>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       Include medical loading assessment (`medical_loading`)
                     </p>
                   </div>
@@ -752,9 +798,10 @@ export function GCQuickQuotationFormClient({
           title="Members Details"
           description="Configure insured member age bands and family relations."
           icon={Users}
+          brandTone="crimson"
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#173F5F] cursor-pointer select-none">
+          <div className="mb-3.5 sm:mb-4 flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 sm:px-4 py-2.5">
+            <label className="inline-flex items-center gap-2 text-[11.5px] sm:text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none min-w-0">
               <Checkbox
                 checked={values.include_names}
                 onCheckedChange={(checked) =>
@@ -763,17 +810,18 @@ export function GCQuickQuotationFormClient({
                     include_names: Boolean(checked),
                   }))
                 }
+                className="border-[#C83E4D]/60 data-[state=checked]:bg-[#C83E4D] data-[state=checked]:border-[#C83E4D] shrink-0"
               />
-              Include Member Names
+              <span className="truncate">Include Member Names</span>
             </label>
             <Button
               type="button"
-              variant="teal"
+              variant="crimson"
               size="sm"
               onClick={handleAddMember}
-              className="gap-1.5"
+              className="h-8 px-2.5 sm:px-3 text-[11.5px] sm:text-xs gap-1 sm:gap-1.5 font-semibold shadow-2xs shrink-0 whitespace-nowrap"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 shrink-0" />
               Add Member
             </Button>
           </div>
@@ -827,21 +875,24 @@ export function GCQuickQuotationFormClient({
         </FormSectionCard>
 
         {/* Bottom Action Bar */}
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+        <div className="flex flex-row items-center justify-end gap-2.5 sm:gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-2xs">
           <Button
             type="button"
             variant="secondary"
             onClick={() => router.push(paths.companySelect)}
+            className="flex-1 sm:flex-none sm:min-w-[120px]"
           >
             Cancel
           </Button>
           <Button
             type="submit"
+            variant="crimson"
             isLoading={submitMutation.isPending}
-            className="gap-2 bg-[#C83E4D] hover:bg-[#A32937] text-white font-semibold px-6"
+            className="flex-1 sm:flex-none gap-2 font-semibold px-4 sm:px-6"
           >
-            <Calculator className="h-4 w-4" />
-            Generate Quick Quotation
+            <Calculator className="h-4 w-4 shrink-0" />
+            <span className="sm:hidden">Generate Quote</span>
+            <span className="hidden sm:inline">Generate Quick Quotation</span>
           </Button>
         </div>
       </form>

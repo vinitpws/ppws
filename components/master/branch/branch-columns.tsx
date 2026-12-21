@@ -65,8 +65,8 @@ export function getBranchColumns({
         />
       ),
       cell: ({ row }) => (
-        <div className="min-w-[155px] text-center">
-          <p className="font-medium text-[var(--text-primary)]">
+        <div className="min-w-[125px] 2xl:min-w-[155px] text-center">
+          <p className="font-medium text-[var(--text-primary)] leading-snug">
             {row.original.name || "—"}
           </p>
           {row.original.state && (
@@ -106,7 +106,7 @@ export function getBranchColumns({
       accessorKey: "email",
       header: "Email ID",
       cell: ({ row }) => (
-        <span className="text-xs text-[var(--text-body)] max-w-[200px] truncate block mx-auto">
+        <span className="text-xs text-[var(--text-body)] max-w-[155px] 2xl:max-w-[200px] truncate block mx-auto">
           {row.original.email || "—"}
         </span>
       ),

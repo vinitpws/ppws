@@ -164,38 +164,53 @@ export function DashboardWorkspace() {
         description="Unified insurance operations, policy portfolio, premium inflows, and advisor performance."
         breadcrumbs={[{ label: "Dashboard" }]}
         actions={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button variant="secondary" size="sm" className="gap-1.5">
-              <Download className="h-4 w-4" />
-              Export Summary
+          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="sm:hidden">Export</span>
+              <span className="hidden sm:inline">Export Summary</span>
             </Button>
-            <Link href="/admin/quotations/quick-quotations/create">
-              <Button variant="teal" size="sm" className="gap-1.5">
-                <FileSpreadsheet className="h-4 w-4" />
-                Quick Quote
+            <Link
+              href="/admin/quotations/quick-quotations/create"
+              className="shrink-0"
+            >
+              <Button
+                variant="teal"
+                size="sm"
+                className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span>Quick Quote</span>
               </Button>
             </Link>
-            <Link href="/admin/new-policy/create">
-              <Button size="sm" className="gap-1.5">
-                <Plus className="h-4 w-4" />
-                New Policy
+            <Link href="/admin/new-policy/create" className="shrink-0">
+              <Button
+                size="sm"
+                className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span>New Policy</span>
               </Button>
             </Link>
           </div>
         }
       />
 
-      <div className="p-6 space-y-6">
+      <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 2xl:space-y-6">
         {/* Dashboard Search & Quick Filter Bar */}
         <Card className="border border-[var(--border)] bg-[var(--surface)]">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-xl">
+          <CardContent className="p-3 sm:p-4 space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="relative flex-1 w-full lg:max-w-md xl:max-w-xl">
                 <Input
                   type="text"
                   value={dashboardSearch}
                   onChange={(e) => setDashboardSearch(e.target.value)}
-                  placeholder="Search dashboard policies, customers, advisors, or modules (e.g. QQ, Claim, Branch)..."
+                  placeholder="Search policies, customers, advisors, or modules..."
                   leftIcon={<Search className="h-4 w-4 text-[var(--text-muted)]" />}
                   rightIcon={
                     dashboardSearch ? (
@@ -209,11 +224,11 @@ export function DashboardWorkspace() {
                       </button>
                     ) : null
                   }
-                  className="h-10 bg-[var(--background)] focus:bg-[var(--surface)]"
+                  className="h-9 sm:h-10 bg-[var(--background)] focus:bg-[var(--surface)]"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {STATUS_FILTERS.map((status) => {
                   const active = statusFilter === status;
                   return (
@@ -222,7 +237,7 @@ export function DashboardWorkspace() {
                       type="button"
                       onClick={() => setStatusFilter(status)}
                       className={cn(
-                        "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                        "shrink-0 whitespace-nowrap min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-colors cursor-pointer",
                         active
                           ? "bg-[var(--teal-dark)] text-white shadow-2xs"
                           : "bg-[var(--secondary)] text-[var(--secondary-text)] hover:bg-[var(--secondary-hover)]"
@@ -260,8 +275,8 @@ export function DashboardWorkspace() {
           </CardContent>
         </Card>
 
-        {/* KPI Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* KPI Cards Grid (2x2 on mobile, 4-col on desktop/13" MacBook) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 2xl:gap-4">
           {KPI_CARDS.map((item) => {
             const Icon = item.icon;
             const isTeal = item.tone === "teal";
@@ -270,28 +285,28 @@ export function DashboardWorkspace() {
                 key={item.title}
                 className="group border border-[var(--border)] bg-[var(--surface)] hover:shadow-md hover:border-[var(--primary)]/35 transition-all duration-200 rounded-xl"
               >
-                <CardHeader className="flex flex-row items-center justify-between pb-2 p-5">
-                  <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <CardHeader className="flex flex-row items-start justify-between gap-2 pb-1.5 sm:pb-2 p-3.5 sm:p-4 2xl:p-5">
+                  <CardTitle className="text-[10.5px] sm:text-[11px] 2xl:text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] leading-snug">
                     {item.title}
                   </CardTitle>
                   <div
                     className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105",
+                      "flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105",
                       isTeal
                         ? "bg-[var(--section-teal)] text-[var(--teal-dark)]"
                         : "bg-[var(--section-blue)] text-[var(--primary)]"
                     )}
                   >
-                    <Icon className="h-4.5 w-4.5" />
+                    <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                   </div>
                 </CardHeader>
-                <CardContent className="p-5 pt-0">
-                  <div className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                <CardContent className="p-3.5 sm:p-4 2xl:p-5 pt-0">
+                  <div className="text-base sm:text-xl 2xl:text-2xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums truncate">
                     {item.value}
                   </div>
-                  <div className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[var(--success)]">
-                    <TrendingUp className="h-3.5 w-3.5" />
-                    <span>{item.change}</span>
+                  <div className="mt-1.5 sm:mt-2.5 flex items-center gap-1 text-[10.5px] sm:text-xs font-medium text-[var(--success)] leading-tight">
+                    <TrendingUp className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                    <span className="truncate">{item.change}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -300,11 +315,11 @@ export function DashboardWorkspace() {
         </div>
 
         {/* Soft Pastel Info Blocks */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--section-blue)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--section-blue)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="h-4.5 w-4.5 text-[var(--primary)]" />
+                <FileSpreadsheet className="h-4.5 w-4.5 shrink-0 text-[var(--primary)]" />
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">
                   Quotation &amp; Renewal Pipeline
                 </h2>
@@ -314,18 +329,18 @@ export function DashboardWorkspace() {
                 renewal in the next 15 days.
               </p>
             </div>
-            <Link href="/admin/policy/renew" className="shrink-0">
-              <Button size="sm" className="gap-1.5">
+            <Link href="/admin/policy/renew" className="w-full sm:w-auto shrink-0">
+              <Button size="sm" className="w-full sm:w-auto gap-1.5 justify-center">
                 Review Renewals
                 <ArrowUpRight className="h-4 w-4" />
               </Button>
             </Link>
           </div>
 
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--section-teal)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--section-teal)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2">
-                <Users className="h-4.5 w-4.5 text-[var(--teal-dark)]" />
+                <Users className="h-4.5 w-4.5 shrink-0 text-[var(--teal-dark)]" />
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">
                   Advisor &amp; Commission Cycle
                 </h2>
@@ -335,8 +350,12 @@ export function DashboardWorkspace() {
                 and leader hierarchies.
               </p>
             </div>
-            <Link href="/commission/payouts" className="shrink-0">
-              <Button variant="teal" size="sm" className="gap-1.5">
+            <Link href="/commission/payouts" className="w-full sm:w-auto shrink-0">
+              <Button
+                variant="teal"
+                size="sm"
+                className="w-full sm:w-auto gap-1.5 justify-center"
+              >
                 View Payouts
                 <ArrowUpRight className="h-4 w-4" />
               </Button>
@@ -344,107 +363,191 @@ export function DashboardWorkspace() {
           </div>
         </div>
 
-        {/* Recent Policy & Underwriting Activity Table */}
+        {/* Recent Policy & Underwriting Activity (Mobile Cards + Desktop/MacBook Table) */}
         <Card className="border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-[var(--border)] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6">
             <div>
-              <CardTitle className="text-base font-bold text-[var(--text-primary)]">
+              <CardTitle className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                 Recent Policy Activity
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-xs">
                 Showing {filteredPolicies.length} of {RECENT_POLICIES.length}{" "}
                 recent policies across Prime Wealth Care.
               </CardDescription>
             </div>
-            <Link href="/admin/policy">
-              <Button variant="secondary" size="sm" className="gap-1.5">
+            <Link href="/admin/policy" className="w-full sm:w-auto">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full sm:w-auto gap-1.5 justify-center"
+              >
                 All Policies
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>Policy Number</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Plan / Product</TableHead>
-                  <TableHead>Advisor</TableHead>
-                  <TableHead>Annual Premium</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredPolicies.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-10 text-center">
-                      <p className="text-sm font-semibold text-[var(--text-primary)]">
-                        No matching policies found
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)] mt-1">
-                        Try adjusting your search query or status filter.
-                      </p>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          setDashboardSearch("");
-                          setStatusFilter("All");
-                        }}
-                        className="mt-3"
-                      >
-                        Reset Filters
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredPolicies.map((row) => (
-                    <TableRow key={row.policyNo}>
-                      <TableCell className="font-mono text-xs font-semibold text-[var(--primary)]">
+            {/* Mobile-First Card List */}
+            <div className="block md:hidden divide-y divide-[var(--border-light)]">
+              {filteredPolicies.length === 0 ? (
+                <div className="px-4 py-10 text-center">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    No matching policies found
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">
+                    Try adjusting your search query or status filter.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setDashboardSearch("");
+                      setStatusFilter("All");
+                    }}
+                    className="mt-3"
+                  >
+                    Reset Filters
+                  </Button>
+                </div>
+              ) : (
+                filteredPolicies.map((row) => (
+                  <div key={row.policyNo} className="p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-[var(--primary)] truncate">
                         {row.policyNo}
-                      </TableCell>
-                      <TableCell className="font-medium text-[var(--text-primary)]">
-                        {row.customer}
-                      </TableCell>
-                      <TableCell>{row.product}</TableCell>
-                      <TableCell className="text-xs text-[var(--text-secondary)]">
-                        {row.advisor}
-                      </TableCell>
-                      <TableCell className="font-semibold text-[var(--text-primary)]">
-                        {formatCurrency(row.premium)}
-                      </TableCell>
-                      <TableCell>
+                      </span>
+                      <span
+                        className={cn(
+                          "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                          row.statusTone === "success" &&
+                            "bg-[var(--section-teal)] text-[var(--success)]",
+                          row.statusTone === "warning" &&
+                            "bg-amber-500/10 text-[var(--warning)]",
+                          row.statusTone === "info" &&
+                            "bg-[var(--section-blue)] text-[var(--info)]"
+                        )}
+                      >
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                            "h-1.5 w-1.5 rounded-full",
                             row.statusTone === "success" &&
-                              "bg-[var(--section-teal)] text-[var(--success)]",
+                              "bg-[var(--success)]",
                             row.statusTone === "warning" &&
-                              "bg-amber-500/10 text-[var(--warning)]",
-                            row.statusTone === "info" &&
-                              "bg-[var(--section-blue)] text-[var(--info)]"
+                              "bg-[var(--warning)]",
+                            row.statusTone === "info" && "bg-[var(--info)]"
                           )}
+                        />
+                        {row.status}
+                      </span>
+                    </div>
+
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                          {row.customer}
+                        </p>
+                        <p className="text-xs text-[var(--text-body)] truncate">
+                          {row.product}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                        {formatCurrency(row.premium)}
+                      </span>
+                    </div>
+
+                    <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                      Advisor: {row.advisor}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* 13" MacBook & Desktop Table */}
+            <div className="hidden md:block [&_th]:px-3 [&_th]:h-10 [&_td]:px-3 [&_td]:py-2.5 [&_th]:text-left 2xl:[&_th]:px-4 2xl:[&_th]:h-11 2xl:[&_td]:px-4 2xl:[&_td]:py-3.5">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Policy Number</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Plan / Product</TableHead>
+                    <TableHead>Advisor</TableHead>
+                    <TableHead>Annual Premium</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredPolicies.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="py-10 text-center">
+                        <p className="text-sm font-semibold text-[var(--text-primary)]">
+                          No matching policies found
+                        </p>
+                        <p className="text-xs text-[var(--text-secondary)] mt-1">
+                          Try adjusting your search query or status filter.
+                        </p>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setDashboardSearch("");
+                            setStatusFilter("All");
+                          }}
+                          className="mt-3"
                         >
-                          <span
-                            className={cn(
-                              "h-1.5 w-1.5 rounded-full",
-                              row.statusTone === "success" &&
-                                "bg-[var(--success)]",
-                              row.statusTone === "warning" &&
-                                "bg-[var(--warning)]",
-                              row.statusTone === "info" && "bg-[var(--info)]"
-                            )}
-                          />
-                          {row.status}
-                        </span>
+                          Reset Filters
+                        </Button>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ) : (
+                    filteredPolicies.map((row) => (
+                      <TableRow key={row.policyNo}>
+                        <TableCell className="font-mono text-xs font-semibold text-[var(--primary)] whitespace-nowrap">
+                          {row.policyNo}
+                        </TableCell>
+                        <TableCell className="font-medium text-[var(--text-primary)] whitespace-nowrap">
+                          {row.customer}
+                        </TableCell>
+                        <TableCell>{row.product}</TableCell>
+                        <TableCell className="text-xs text-[var(--text-secondary)]">
+                          {row.advisor}
+                        </TableCell>
+                        <TableCell className="font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                          {formatCurrency(row.premium)}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                              row.statusTone === "success" &&
+                                "bg-[var(--section-teal)] text-[var(--success)]",
+                              row.statusTone === "warning" &&
+                                "bg-amber-500/10 text-[var(--warning)]",
+                              row.statusTone === "info" &&
+                                "bg-[var(--section-blue)] text-[var(--info)]"
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "h-1.5 w-1.5 rounded-full",
+                                row.statusTone === "success" &&
+                                  "bg-[var(--success)]",
+                                row.statusTone === "warning" &&
+                                  "bg-[var(--warning)]",
+                                row.statusTone === "info" && "bg-[var(--info)]"
+                              )}
+                            />
+                            {row.status}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>

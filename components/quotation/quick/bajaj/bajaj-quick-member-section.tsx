@@ -96,23 +96,23 @@ function BajajMemberCardItem({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-[#E2E8F0] border-l-4 border-l-[#205F99] bg-white shadow-2xs",
+        "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs",
         !isPresent && "pointer-events-none select-none"
       )}
     >
       {/* Card Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#EAF3FA]/80 px-4 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#205F99] text-xs font-bold text-white">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-light)] bg-[var(--surface)] px-3.5 sm:px-4 py-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#205F99] text-xs font-bold text-white">
             <User className="h-3.5 w-3.5" />
           </span>
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wide text-[#173F5F]">
+          <div className="flex items-center flex-wrap gap-1.5 min-w-0">
+            <span className="text-xs font-bold uppercase tracking-wide text-[var(--text-primary)] truncate">
               {includeNames && member.name.trim()
                 ? member.name
                 : `Member #${index + 1}`}
             </span>
-            <span className="ml-2 rounded-full border border-[#BFDBFE] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#205F99]">
+            <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold text-[#205F99] dark:text-sky-300">
               {member.relation || "SELF"}
             </span>
           </div>
@@ -136,11 +136,11 @@ function BajajMemberCardItem({
         )}
       </div>
 
-      {/* Member Fields (Compact Fixed Width Matching GC Card Standard) */}
-      <div className="p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-start gap-4">
+      {/* Member Fields (Responsive Grid for Mobile & 13" MacBook) */}
+      <div className="p-3.5 sm:p-4 2xl:p-5 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {includeNames && (
-            <div className="w-full sm:w-[270px]">
+            <div>
               <FormFieldLabel required>Member Name</FormFieldLabel>
               <Input
                 type="text"
@@ -158,7 +158,7 @@ function BajajMemberCardItem({
             </div>
           )}
 
-          <div className="w-full sm:w-[270px]">
+          <div>
             <FormFieldLabel required>Relation</FormFieldLabel>
             <AppSelect
               options={getAllowedRelationOptionsForMember(index, members)}
@@ -177,7 +177,7 @@ function BajajMemberCardItem({
             <FormFieldError message={errors[`${errPrefix}.relation`]} />
           </div>
 
-          <div className="w-full sm:w-[270px]">
+          <div>
             <FormFieldLabel required>Date of Birth (DD-MM-YYYY)</FormFieldLabel>
             <DobInput
               value={member.dob}
@@ -196,7 +196,7 @@ function BajajMemberCardItem({
           </div>
 
           {familyType === "INDIVIDUAL" && (
-            <div className="w-full sm:w-[270px]">
+            <div>
               <FormFieldLabel required>Member Sum Insured</FormFieldLabel>
               <AppSelect
                 options={sumInsuredOptions}
@@ -241,24 +241,27 @@ export function BajajQuickMemberSection({
       title="3. Members Details"
       description="Configure insured member relations, ages, and dates of birth."
       icon={Users}
+      brandTone="blue"
     >
-      {/* GC-Style Toolbar Header */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
-        <label className="inline-flex items-center gap-2 text-xs font-medium text-[#173F5F] cursor-pointer select-none">
+      {/* Bajaj Brand Toolbar Header */}
+      <div className="mb-3.5 sm:mb-4 flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 sm:px-4 py-2.5">
+        <label className="inline-flex items-center gap-2 text-[11.5px] sm:text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none min-w-0 truncate">
           <Checkbox
             checked={includeNames}
             onCheckedChange={(checked) => setIncludeNames(Boolean(checked))}
+            className="border-[#205F99]/60 data-[state=checked]:bg-[#205F99] data-[state=checked]:border-[#205F99] shrink-0"
           />
-          Include Member Names
+          <span className="truncate">Include Member Names</span>
         </label>
         <Button
           type="button"
+          variant="blue"
           size="sm"
           disabled={members.length >= BAJAJ_MAX_MEMBERS}
           onClick={onAddMember}
-          className="gap-1.5 bg-[#205F99] hover:bg-[#174875] text-white"
+          className="h-8 px-2.5 sm:px-3 text-[11.5px] sm:text-xs gap-1 sm:gap-1.5 font-semibold shadow-2xs shrink-0 whitespace-nowrap"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-3.5 w-3.5 shrink-0" />
           Add Member ({members.length}/{BAJAJ_MAX_MEMBERS})
         </Button>
       </div>

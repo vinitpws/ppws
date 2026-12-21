@@ -32,6 +32,7 @@ import {
   MapPin,
   Phone,
 } from "lucide-react";
+import { getInitials } from "@/lib/formatters/string";
 import { cn } from "@/lib/utils";
 
 export function PplDetailClient() {
@@ -121,29 +122,30 @@ export function PplDetailClient() {
 
   return (
     <div className="flex flex-col min-h-full">
-      <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-6 py-4 shadow-2xs">
-        <div className="flex items-center gap-3 min-w-0">
+      {/* Sticky Top Action Bar */}
+      <div className="sticky top-0 z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xs px-3.5 py-2.5 sm:px-5 sm:py-3.5 2xl:px-6 shadow-2xs">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={() => router.push("/ppl")}
-            className="gap-1.5 shrink-0"
+            className="h-8 px-2.5 text-xs gap-1 sm:gap-1.5 shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Back</span>
           </Button>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)] truncate">
+            <h1 className="text-base sm:text-xl font-bold tracking-tight text-[var(--text-primary)] truncate">
               {prospect.name}
             </h1>
-            <p className="text-xs text-[var(--text-secondary)] truncate">
+            <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] truncate">
               Prospect ID: {prospect.id}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
           <TagBadge tone="teal">
             Step {prospect.current_step}/{prospect.total_steps}
           </TagBadge>
@@ -153,57 +155,75 @@ export function PplDetailClient() {
             variant="teal"
             size="sm"
             onClick={() => setPreviewOpen(true)}
-            className="gap-1.5"
+            className="h-8 px-2.5 sm:px-3 text-xs gap-1.5 shrink-0 whitespace-nowrap"
           >
-            <Eye className="h-4 w-4" />
-            Preview
+            <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Preview</span>
           </Button>
         </div>
       </div>
 
-      <div className="p-6 space-y-6">
-        <section className="rounded-2xl bg-[var(--teal)] p-6 text-white shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-[var(--teal-dark)] px-2.5 py-1 text-xs font-semibold">
-                  Lead Source: {prospect.lead_source}
+      <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 2xl:space-y-6">
+        {/* Hero Prospect Summary Card */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--teal-dark)] via-[var(--teal)] to-[#1B7F8C] p-4 sm:p-5 2xl:p-6 text-white shadow-md">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+            <div className="space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="rounded-md bg-white/15 backdrop-blur-xs border border-white/15 px-2.5 py-1 text-[11px] sm:text-xs font-semibold">
+                  Source: {prospect.lead_source}
                 </span>
-                <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold">
-                  Assigned RM: {assignedRmName}
+                <span className="rounded-md bg-white/15 backdrop-blur-xs border border-white/15 px-2.5 py-1 text-[11px] sm:text-xs font-semibold">
+                  RM: {assignedRmName}
                 </span>
                 {prospect.rating ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-white/15 backdrop-blur-xs border border-white/15 px-2.5 py-1 text-[11px] sm:text-xs font-semibold">
                     <span>Rating:</span>
                     <StarRating rating={prospect.rating} />
                   </span>
                 ) : null}
               </div>
 
-              <h2 className="text-2xl font-bold tracking-tight">
-                {prospect.name}
-              </h2>
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 border border-white/25 text-sm sm:text-base font-bold text-white shadow-xs">
+                  {getInitials(prospect.name || "PP")}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight truncate">
+                    {prospect.name}
+                  </h2>
+                  <p className="text-xs text-white/80 flex items-center gap-1 truncate">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{locationText}</span>
+                  </p>
+                </div>
+              </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/90">
-                <span className="inline-flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5" />
-                  {prospect.mobile}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5" />
-                  {prospect.email}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {locationText}
-                </span>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {prospect.mobile && prospect.mobile !== "—" && (
+                  <a
+                    href={`tel:${prospect.mobile}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 font-medium text-white transition-colors"
+                  >
+                    <Phone className="h-3.5 w-3.5 shrink-0" />
+                    <span>{prospect.mobile}</span>
+                  </a>
+                )}
+                {prospect.email && prospect.email !== "—" && (
+                  <a
+                    href={`mailto:${prospect.email}`}
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 font-medium text-white transition-colors"
+                  >
+                    <Mail className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{prospect.email}</span>
+                  </a>
+                )}
               </div>
             </div>
 
-            <div className="w-full lg:w-80 rounded-xl bg-[var(--teal-dark)] p-4 space-y-2.5 shrink-0">
+            <div className="w-full lg:w-80 rounded-xl bg-black/15 backdrop-blur-xs border border-white/20 p-3.5 sm:p-4 space-y-2 shrink-0">
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span>Pipeline Progress</span>
-                <span>
+                <span className="tabular-nums">
                   {prospect.current_stage} ({progressPercent}%)
                 </span>
               </div>
@@ -213,7 +233,7 @@ export function PplDetailClient() {
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
-              <p className="text-[11px] text-white/80">
+              <p className="text-[11px] text-white/85">
                 Step {prospect.current_step} of {prospect.total_steps} stages
                 completed/active
               </p>
@@ -221,18 +241,19 @@ export function PplDetailClient() {
           </div>
         </section>
 
-        <Card className="border border-[var(--border)] bg-[var(--surface)]">
-          <CardHeader className="pb-3">
+        {/* Pipeline Stages Stepper */}
+        <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
+          <CardHeader className="p-4 sm:p-5 pb-2.5 sm:pb-3">
             <CardTitle className="text-sm font-bold text-[var(--text-primary)]">
               Pipeline Stages (Suspect → Sell)
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs">
               Select a stage below to inspect stage status, rating, and approach
               notes.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <CardContent className="p-4 sm:p-5 pt-0 space-y-3.5 sm:space-y-4">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:gap-2.5 sm:overflow-visible sm:pb-0">
               {prospect.stages.map((stageItem, idx) => {
                 const isSelected = selectedStage === stageItem.stage;
                 return (
@@ -241,9 +262,10 @@ export function PplDetailClient() {
                     type="button"
                     onClick={() => setSelectedStage(stageItem.stage)}
                     className={cn(
-                      "flex flex-col items-start justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer",
+                      "flex flex-col items-start justify-between rounded-xl border p-3 sm:p-3.5 text-left transition-all cursor-pointer",
+                      "min-w-[132px] shrink-0 snap-start sm:min-w-0",
                       isSelected
-                        ? "border-[var(--teal)] bg-[var(--teal)] text-white shadow-xs"
+                        ? "border-[var(--teal-dark)] bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] text-white shadow-sm ring-2 ring-[var(--teal)]/20"
                         : stageItem.isCurrent
                           ? "border-[var(--teal)] bg-[var(--teal-light)] text-[var(--teal-dark)]"
                           : stageItem.completed
@@ -281,12 +303,12 @@ export function PplDetailClient() {
             </div>
 
             {selectedStageDetail && (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--section-blue)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--section-blue)] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                 <div>
                   <p className="text-xs font-bold text-[var(--text-primary)]">
                     Selected Stage: {selectedStageDetail.stage}
                   </p>
-                  <p className="text-xs text-[var(--text-body)] mt-0.5">
+                  <p className="text-xs text-[var(--text-body)] mt-0.5 leading-relaxed">
                     {selectedStageDetail.remarks ||
                       (selectedStageDetail.isCurrent
                         ? "Prospect is currently active in this stage."

@@ -125,7 +125,7 @@ export function SidebarNav({
 
   return (
     <>
-      <nav aria-label="Main navigation" className="space-y-2.5">
+      <nav aria-label="Main navigation" className="space-y-1.5 2xl:space-y-2.5">
         {visibleItems.map((item) => {
           const Icon = item.icon;
           const hasChildren = Boolean(item.children && item.children.length > 0);
@@ -144,7 +144,7 @@ export function SidebarNav({
                   "group relative flex items-center rounded-lg transition-colors duration-150 select-none cursor-pointer",
                   isCollapsed
                     ? "justify-center p-2.5"
-                    : "gap-3.5 px-3.5 py-2.5 text-sm",
+                    : "gap-3 px-3 py-2 2xl:gap-3.5 2xl:px-3.5 2xl:py-2.5 text-[13.5px] 2xl:text-sm",
                   isActive
                     ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--teal-dark)]"
                     : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
@@ -179,7 +179,7 @@ export function SidebarNav({
                   "group relative flex w-full items-center rounded-lg transition-colors duration-150 select-none cursor-pointer text-left",
                   isCollapsed
                     ? "justify-center p-2.5"
-                    : "gap-3.5 px-3.5 py-2.5 text-sm",
+                    : "gap-3 px-3 py-2 2xl:gap-3.5 2xl:px-3.5 2xl:py-2.5 text-[13.5px] 2xl:text-sm",
                   isActive
                     ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--teal-dark)]"
                     : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"

@@ -46,23 +46,23 @@ export function GCQuickMemberCard({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-[#E2E8F0] border-l-4 border-l-[#C83E4D] bg-white shadow-2xs",
+        "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs",
         !isPresent && "pointer-events-none select-none"
       )}
     >
       {/* Card Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#FDF2F4]/80 px-4 py-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#C83E4D] text-xs font-bold text-white">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-light)] bg-[var(--surface)] px-3.5 sm:px-4 py-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#C83E4D] text-xs font-bold text-white">
             <User className="h-3.5 w-3.5" />
           </span>
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wide text-[#173F5F]">
+          <div className="flex items-center flex-wrap gap-1.5 min-w-0">
+            <span className="text-xs font-bold uppercase tracking-wide text-[var(--text-primary)] truncate">
               {includeNames && member.name.trim()
                 ? member.name
                 : `Member #${index + 1}`}
             </span>
-            <span className="ml-2 rounded-full bg-white border border-[#FECDD3] px-2 py-0.5 text-[10px] font-semibold text-[#C83E4D]">
+            <span className="rounded-full bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[#C83E4D] dark:text-rose-300">
               {member.relation || "SELF"}
             </span>
           </div>
@@ -78,7 +78,7 @@ export function GCQuickMemberCard({
               if (!isPresent) return;
               onRemove(index);
             }}
-            className="h-7 gap-1 px-2 text-xs text-[#C83E4D] hover:bg-rose-100 hover:text-[#A32937]"
+            className="h-7 gap-1 px-2 text-xs text-[#C83E4D] hover:bg-rose-100 dark:hover:bg-rose-950/60 hover:text-[#A32937] shrink-0"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Remove
@@ -86,11 +86,11 @@ export function GCQuickMemberCard({
         )}
       </div>
 
-      {/* Member Fields (Compact Fixed Width Matching Form Standard) */}
-      <div className="p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-start gap-4">
+      {/* Member Fields (Responsive Grid for Mobile & 13" MacBook) */}
+      <div className="p-3.5 sm:p-4 2xl:p-5 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {includeNames && (
-            <div className="w-full sm:w-[270px]">
+            <div>
               <FormFieldLabel required>Member Name</FormFieldLabel>
               <Input
                 type="text"
@@ -106,7 +106,7 @@ export function GCQuickMemberCard({
             </div>
           )}
 
-          <div className="w-full sm:w-[270px]">
+          <div>
             <FormFieldLabel required>Relation</FormFieldLabel>
             <AppSelect
               options={GC_RELATION_OPTIONS}
@@ -124,7 +124,7 @@ export function GCQuickMemberCard({
             <FormFieldError message={errors[`${errPrefix}.relation`]} />
           </div>
 
-          <div className="w-full sm:w-[270px]">
+          <div>
             <FormFieldLabel required>Age Band</FormFieldLabel>
             <AppSelect
               options={GC_AGE_BAND_OPTIONS}
@@ -142,7 +142,7 @@ export function GCQuickMemberCard({
           </div>
 
           {familyType === "INDIVIDUAL" && (
-            <div className="w-full sm:w-[270px]">
+            <div>
               <FormFieldLabel required>Member Sum Insured</FormFieldLabel>
               <AppSelect
                 options={sumInsuredOptions}

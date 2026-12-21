@@ -37,27 +37,32 @@ export function BajajBusinessTypeSection({
   return (
     <div
       data-error-key="business_type"
-      className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)]/45 p-4 sm:p-5 space-y-3.5 transition-all"
+      className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4 space-y-2.5 transition-all"
     >
-      <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/60 text-[#205F99] dark:text-sky-400">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/60 text-[#205F99] dark:text-sky-400">
           <Briefcase className="h-4 w-4" />
         </span>
         <div>
           <FormFieldLabel required>Business Type</FormFieldLabel>
-          <p className="text-[11px] text-[var(--text-secondary)]">
+          <p className="text-[11px] text-[var(--text-secondary)] -mt-0.5">
             Choose fresh policy issuance or existing policy portability.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 shadow-2xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {BUSINESS_OPTIONS.map((opt) => {
           const active = value === opt.id;
           return (
             <label
               key={opt.id}
-              className="inline-flex items-start gap-3 cursor-pointer select-none"
+              className={cn(
+                "inline-flex items-start gap-2.5 rounded-xl border px-3 py-2.5 bg-[var(--surface)] transition-colors cursor-pointer select-none",
+                active
+                  ? "border-[#205F99] dark:border-sky-400"
+                  : "border-[var(--border)] hover:border-[#94A3B8]"
+              )}
             >
               <input
                 type="radio"
@@ -69,21 +74,21 @@ export function BajajBusinessTypeSection({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                  "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
                   active
                     ? "border-[#205F99] dark:border-sky-400"
                     : "border-[#CBD5E1] dark:border-slate-600 hover:border-[#94A3B8]"
                 )}
               >
                 {active && (
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#205F99] dark:bg-sky-400" />
+                  <span className="h-2 w-2 rounded-full bg-[#205F99] dark:bg-sky-400" />
                 )}
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-bold text-[var(--text-primary)]">
                   {opt.title}
                 </p>
-                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">
                   {opt.desc}
                 </p>
               </div>

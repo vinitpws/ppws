@@ -124,25 +124,25 @@ export function BajajCategoryModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[820px] p-0 gap-0 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xl">
+      <DialogContent className="w-[calc(100vw-1.25rem)] sm:w-full sm:max-w-[780px] 2xl:max-w-[820px] max-h-[90dvh] flex flex-col p-0 gap-0 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xl">
         {/* Clean Header */}
-        <div className="flex items-start gap-3.5 px-6 pt-6 pb-4 pr-12">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-[#205F99]">
-            <Sparkles className="h-5 w-5" />
+        <div className="flex items-start gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4 pr-12 shrink-0 border-b border-[#F1F5F9]">
+          <span className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-[#205F99]">
+            <Sparkles className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
           </span>
           <div className="min-w-0">
-            <DialogTitle className="text-lg font-bold text-[#173F5F] leading-snug">
+            <DialogTitle className="text-base sm:text-lg font-bold text-[#173F5F] leading-snug">
               Select Product Category
             </DialogTitle>
-            <DialogDescription className="mt-0.5 text-xs sm:text-sm text-[#64748B]">
+            <DialogDescription className="mt-0.5 text-[11.5px] sm:text-xs 2xl:text-sm text-[#64748B]">
               {displayCompany} offers multiple product lines. Select a category to continue:
             </DialogDescription>
           </div>
         </div>
 
         {/* 3x2 Product Category Grid */}
-        <div className="px-6 py-2">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="flex-1 overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5 2xl:gap-4">
             {BAJAJ_PRODUCT_LINES.map((item) => {
               const Icon = item.icon;
               return (
@@ -151,7 +151,7 @@ export function BajajCategoryModal({
                   type="button"
                   onClick={() => handleCardClick(item)}
                   className={cn(
-                    "relative overflow-hidden group flex flex-col justify-between rounded-xl border bg-white p-4 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#205F99]",
+                    "relative overflow-hidden group flex flex-col justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#205F99]",
                     item.active
                       ? "border-[#E2E8F0] hover:border-[#205F99] hover:shadow-md"
                       : "border-[#E2E8F0] bg-[#F8FAFC]/60 hover:border-[#CBD5E1]"
@@ -170,16 +170,16 @@ export function BajajCategoryModal({
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={cn(
-                          "inline-flex h-10 w-10 items-center justify-center rounded-xl",
+                          "inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl",
                           item.iconBg,
                           item.iconColor
                         )}
                       >
-                        <Icon className="h-5 w-5" />
+                        <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                       </span>
 
                       {item.active && (
-                        <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#16845B]">
+                        <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#16845B]">
                           Active
                         </span>
                       )}
@@ -187,7 +187,7 @@ export function BajajCategoryModal({
 
                     <h4
                       className={cn(
-                        "mt-3.5 text-[13px] font-bold uppercase tracking-wide transition-colors",
+                        "mt-2.5 sm:mt-3.5 text-xs sm:text-[13px] font-bold uppercase tracking-wide transition-colors",
                         item.active
                           ? "text-[#173F5F] group-hover:text-[#205F99]"
                           : "text-[#173F5F]"
@@ -195,12 +195,12 @@ export function BajajCategoryModal({
                     >
                       {item.title}
                     </h4>
-                    <p className="mt-1 text-xs text-[#64748B] leading-relaxed min-h-[34px]">
+                    <p className="mt-1 text-[11.5px] sm:text-xs text-[#64748B] leading-relaxed sm:min-h-[34px]">
                       {item.description}
                     </p>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-[#F1F5F9] pt-3">
+                  <div className="mt-3 sm:mt-4 flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 sm:pt-3">
                     <span className="text-xs font-semibold text-[#205F99]">
                       {item.active ? "Create Quotation" : "Notify Me"}
                     </span>
@@ -222,7 +222,7 @@ export function BajajCategoryModal({
         </div>
 
         {/* Clean Footer */}
-        <div className="mt-4 flex items-center justify-end border-t border-[#F1F5F9] px-6 py-4">
+        <div className="shrink-0 flex items-center justify-end border-t border-[#F1F5F9] px-4 py-3 sm:px-6 sm:py-3.5">
           <Button
             type="button"
             variant="secondary"

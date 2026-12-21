@@ -14,6 +14,10 @@ const buttonVariants = cva(
           "bg-[var(--secondary)] text-[var(--secondary-text)] hover:bg-[var(--secondary-hover)] font-semibold shadow-xs",
         teal:
           "bg-[var(--teal-dark)] text-white hover:bg-[var(--teal-hover)] active:opacity-95 shadow-xs",
+        crimson:
+          "bg-[#C83E4D] text-white hover:bg-[#A32937] focus-visible:ring-[#C83E4D] active:opacity-95 shadow-xs",
+        blue:
+          "bg-[#205F99] text-white hover:bg-[#174875] focus-visible:ring-[#205F99] active:opacity-95 shadow-xs",
         outline:
           "border border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--section-teal)] hover:border-[var(--teal)]/50",
         ghost:

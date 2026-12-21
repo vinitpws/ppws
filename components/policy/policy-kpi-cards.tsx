@@ -109,7 +109,8 @@ export function StatCard({
         }
       }}
       className={cn(
-        "group relative flex items-stretch justify-between gap-2.5 rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer shadow-2xs select-none",
+        "group relative flex items-stretch justify-between gap-2 rounded-xl border p-3 xl:p-3.5 text-left transition-all duration-150 cursor-pointer shadow-2xs select-none",
+        "min-w-[258px] shrink-0 snap-start sm:min-w-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--teal)]/40",
         isActive
           ? accent.activeBorderClass
@@ -188,7 +189,7 @@ export function StatCard({
 
       {/* Right Section: Company Breakdown Boxes (Generali / Bajaj) */}
       {showBreakdown && (
-        <div className="flex flex-col justify-center gap-1.5 shrink-0 w-[92px]">
+        <div className="flex flex-col justify-center gap-1.5 shrink-0 w-[82px]">
           {(isParallel || isGc) && (
             <button
               type="button"
@@ -411,7 +412,7 @@ export function PolicyKpiCards({
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5">
+    <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-5 sm:gap-3.5 sm:overflow-visible sm:pb-0">
       {cards.map((card) => (
         <StatCard
           key={card.key}

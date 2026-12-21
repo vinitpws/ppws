@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { Menu, Sun, Moon, Search, PanelLeftClose, PanelLeft, X } from "lucide-react";
@@ -25,18 +26,35 @@ export function Header() {
 
   return (
     <header className="shrink-0 relative z-30 w-full border-b border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] shadow-2xs transition-colors select-none">
-      <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Left: Sidebar Toggles & Module Search */}
-        <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+      <div className="flex h-14 2xl:h-16 w-full items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-5 2xl:px-6">
+        {/* Left: Sidebar Toggles, Mobile Brand Mark & Module Search */}
+        <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
           {/* Mobile menu trigger */}
           <button
             type="button"
             onClick={openMobile}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] transition-colors lg:hidden cursor-pointer shrink-0"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] transition-colors lg:hidden cursor-pointer shrink-0"
             aria-label="Open mobile navigation"
           >
             <Menu className="h-5 w-5" />
           </button>
+
+          {/* Compact Mobile Brand Link */}
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2 min-w-0 lg:hidden"
+            aria-label="Prime Wealth Care Dashboard"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icons/pws-mark.png"
+              alt="Prime Wealth Care"
+              className="h-7 w-7 rounded-md object-contain shrink-0"
+            />
+            <span className="hidden min-[440px]:inline text-xs font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
+              Prime Wealth Care
+            </span>
+          </Link>
 
           {/* Desktop collapse trigger */}
           <button
@@ -54,13 +72,13 @@ export function Header() {
           </button>
 
           {/* Left-Side Module Search */}
-          <div className="hidden md:block w-full max-w-sm lg:max-w-md">
+          <div className="hidden md:block w-full max-w-xs lg:max-w-sm 2xl:max-w-md">
             <ModuleSearch />
           </div>
         </div>
 
         {/* Right Controls: Auto Fill (Local), Mobile Search Toggle, Theme, Notifications, Profile */}
-        <div className="flex items-center justify-end gap-2 shrink-0">
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
           <AutoFillHeaderButton />
 
           {/* Mobile Search Toggle */}

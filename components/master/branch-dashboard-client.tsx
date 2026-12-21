@@ -12,7 +12,6 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Select,
@@ -23,9 +22,13 @@ import {
 } from "@/components/ui/select";
 import { features } from "@/components/ui/data-table/data-table-features";
 import { ManagementTableCard } from "@/components/ui/data-table/management-table-card";
+import { MobileRecordCard } from "@/components/ui/data-table/mobile-record-card";
 import {
   ColumnVisibilityPopover,
+  StatusToggleCell,
   SummaryMetricCard,
+  TableActionButtons,
+  TagBadge,
 } from "@/components/ui/data-table/table-primitives";
 import {
   BRANCH_COLUMN_DEFS,
@@ -45,8 +48,11 @@ import type { BranchItem, BranchStatus } from "@/types/branch";
 import {
   Building2,
   CheckCircle2,
+  ExternalLink,
   FileSpreadsheet,
-  Inbox,
+  Mail,
+  MapPin,
+  Phone,
   Plus,
   Printer,
   RotateCcw,
@@ -292,47 +298,51 @@ export function BranchDashboardClient() {
           { label: "Branch" },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={handleExportExcel}
-              className="gap-1.5"
+              className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
             >
-              <FileSpreadsheet className="h-4 w-4" />
-              Export Excel
+              <FileSpreadsheet className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="sm:hidden">Excel</span>
+              <span className="hidden sm:inline">Export Excel</span>
             </Button>
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={handleExportPdf}
-              className="gap-1.5"
+              className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
             >
-              <Printer className="h-4 w-4" />
-              Export PDF
+              <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">Export PDF</span>
             </Button>
             <Button
               type="button"
               variant="teal"
               size="sm"
               onClick={() => router.push("/admin/master/branch/create")}
-              className="gap-1.5 font-semibold tracking-wide"
+              className="ml-auto sm:ml-0 h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 font-semibold tracking-wide whitespace-nowrap shrink-0"
             >
-              <Plus className="h-4 w-4" />
-              ADD BRANCH
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="sm:hidden">Add Branch</span>
+              <span className="hidden sm:inline">ADD BRANCH</span>
             </Button>
           </div>
         }
       />
 
-      <div className="p-6 space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
           <SummaryMetricCard
             label="Total Branches"
             value={totalItems}
             icon={Building2}
+            className="col-span-2 sm:col-span-1"
           />
           <SummaryMetricCard
             label="Active (Current Page)"
@@ -349,8 +359,8 @@ export function BranchDashboardClient() {
         </div>
 
         <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-          <CardContent className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex-1 max-w-md">
+          <CardContent className="p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex-1 w-full md:max-w-md">
               <Input
                 type="text"
                 value={searchInput}
@@ -380,8 +390,8 @@ export function BranchDashboardClient() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="w-40">
+            <div className="w-full md:w-auto flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex-1 min-w-0 md:flex-none md:w-40">
                 <Select
                   value={statusFilter}
                   onValueChange={(val) => {
@@ -400,10 +410,12 @@ export function BranchDashboardClient() {
                 </Select>
               </div>
 
-              <ColumnVisibilityPopover
-                columns={BRANCH_COLUMN_DEFS}
-                getColumn={(id) => table.getColumn(id)}
-              />
+              <div className="hidden md:block shrink-0">
+                <ColumnVisibilityPopover
+                  columns={BRANCH_COLUMN_DEFS}
+                  getColumn={(id) => table.getColumn(id)}
+                />
+              </div>
 
               {hasFilters && (
                 <Button
@@ -411,7 +423,7 @@ export function BranchDashboardClient() {
                   variant="ghost"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="gap-1.5 text-[var(--error)] hover:bg-[var(--error)]/10 hover:text-[var(--error)]"
+                  className="h-8 sm:h-9 px-2.5 text-xs gap-1.5 text-[var(--error)] hover:bg-[var(--error)]/10 hover:text-[var(--error)] shrink-0 whitespace-nowrap"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset
@@ -438,6 +450,95 @@ export function BranchDashboardClient() {
           onPageSizeChange={(newSize) =>
             setPagination({ pageIndex: 0, pageSize: newSize })
           }
+          renderMobileCard={(row: BranchItem) => (
+            <MobileRecordCard
+              onClick={() => setPreviewTarget(row)}
+              className="hover:shadow-sm"
+              headerLeft={
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] text-white shadow-2xs">
+                    <Building2 className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[var(--text-primary)] truncate">
+                      {row.name || "—"}
+                    </p>
+                    <p className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] truncate">
+                      <MapPin className="h-3 w-3 shrink-0 text-[var(--teal)]" />
+                      <span className="truncate">
+                        {[row.city, row.state].filter(Boolean).join(", ") ||
+                          "Location N/A"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              }
+              headerRight={
+                <TagBadge tone="teal" mono>
+                  {row.branch_code || "—"}
+                </TagBadge>
+              }
+              title={
+                <div
+                  className="flex flex-wrap items-center gap-1.5 pt-0.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {row.helpline_number && (
+                    <a
+                      href={`tel:+91${row.helpline_number}`}
+                      className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--teal)] hover:text-[var(--teal-dark)]"
+                    >
+                      <Phone className="h-3 w-3 text-[var(--teal)]" />
+                      +91 {row.helpline_number}
+                    </a>
+                  )}
+                  {row.email && (
+                    <a
+                      href={`mailto:${row.email}`}
+                      className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                    >
+                      <Mail className="h-3 w-3 shrink-0 text-[var(--primary)]" />
+                      <span className="truncate max-w-[175px]">
+                        {row.email}
+                      </span>
+                    </a>
+                  )}
+                  {row.location_link && (
+                    <a
+                      href={row.location_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--section-teal)] px-2 py-0.5 text-[11px] font-semibold text-[var(--teal-dark)] hover:bg-[var(--teal-light)]"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      Map
+                    </a>
+                  )}
+                </div>
+              }
+              metrics={[
+                { label: "Manager", value: row.branch_manager_name || "—" },
+                {
+                  label: "City / Pincode",
+                  value:
+                    [row.city, row.pincode].filter(Boolean).join(" • ") || "—",
+                },
+              ]}
+              footerLeft={
+                <StatusToggleCell
+                  status={row.status}
+                  isBusy={pendingStatusId === row.uuid}
+                  onToggle={(next) => void handleStatusToggle(row, next)}
+                />
+              }
+              footerRight={
+                <TableActionButtons
+                  onPreview={() => setPreviewTarget(row)}
+                  onEdit={() => handleEditBranch(row)}
+                />
+              }
+            />
+          )}
           errorTitle="Unable to load branch offices"
           emptyTitle="No branches found"
           emptyDescription="Adjust your search or create a new branch office."

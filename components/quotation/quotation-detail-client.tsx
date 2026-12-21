@@ -20,15 +20,20 @@ import { openPrintReportWindow } from "@/lib/utils/export";
 import {
   ArrowLeft,
   ArrowRight,
+  Calendar,
   CheckCircle2,
   Copy,
   Download,
-  Mail,
   Phone,
   Printer,
   ReceiptText,
+  ShieldCheck,
 } from "lucide-react";
-import { getQuotationCompanyPalette, formatInr } from "@/components/quotation/quotation-detail-sections";
+import {
+  getQuotationCompanyPalette,
+  formatInr,
+} from "@/components/quotation/quotation-detail-sections";
+import { getInitials } from "@/lib/formatters/string";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -52,9 +57,9 @@ export function QuotationDetailClient() {
 
   if (detailQuery.isError || !quotation) {
     return (
-      <div className="p-6 max-w-3xl mx-auto">
+      <div className="p-3.5 sm:p-6 max-w-3xl mx-auto">
         <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-xs">
-          <CardContent className="p-10 text-center space-y-4">
+          <CardContent className="p-6 sm:p-10 text-center space-y-4">
             <ReceiptText className="mx-auto h-10 w-10 text-[var(--text-muted)]" />
             <h1 className="text-xl font-bold text-[var(--text-primary)]">
               Quotation not found
@@ -149,183 +154,235 @@ export function QuotationDetailClient() {
 
   return (
     <div className="flex flex-col min-h-full">
-      {/* Sticky Top Header */}
-      <div className="sticky top-0 z-20 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-6 py-4 shadow-2xs">
-        <div className="flex items-center gap-3 min-w-0">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => router.push("/admin/quotations")}
-            className="gap-1.5 shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back
-          </Button>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)] truncate">
-                {quotation.unique_code}
-              </h1>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
-                  palette.pillBorder,
-                  palette.pillBg,
-                  palette.pillText
-                )}
+      {/* Enhanced Sticky Top Header */}
+      <div className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xs px-3.5 py-3 sm:px-5 sm:py-3.5 2xl:px-6 shadow-2xs space-y-2.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-4">
+          {/* Left: Back + Single-line Quotation Number + Badges */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => router.push("/admin/quotations")}
+                className="h-8 px-2.5 text-xs gap-1 sm:gap-1.5 shrink-0"
               >
-                {quotation.is_bajaj ? "BAJAJ" : "GENERALI CENTRAL"}
-              </span>
-              <TagBadge tone={statusTone} dot>
-                {quotation.current_status}
-              </TagBadge>
-            </div>
-            <p className="text-xs text-[var(--text-secondary)] truncate">
-              {quotation.full_name} • Created by {createdByName}
-            </p>
-          </div>
-        </div>
+                <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span>Back</span>
+              </Button>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void handleCopyCode()}
-            className="gap-1.5"
-          >
-            <Copy className="h-3.5 w-3.5" />
-            Copy Code
-          </Button>
-          {quotation.pdf_url && (
+              {/* Mobile-only right status pills on top line */}
+              <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+                <span
+                  className={cn(
+                    "inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold",
+                    palette.pillBorder,
+                    palette.pillBg,
+                    palette.pillText
+                  )}
+                >
+                  {quotation.is_bajaj ? "BAJAJ" : "GENERALI"}
+                </span>
+                <TagBadge tone={statusTone} dot>
+                  {quotation.current_status}
+                </TagBadge>
+              </div>
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <h1 className="font-mono text-[15px] sm:text-lg 2xl:text-xl font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate">
+                  {quotation.unique_code}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyCode()}
+                  title="Copy quotation number"
+                  aria-label="Copy quotation number"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--teal)] hover:text-[var(--teal-dark)] transition-colors cursor-pointer"
+                >
+                  <Copy className="h-3 w-3" />
+                </button>
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                      palette.pillBorder,
+                      palette.pillBg,
+                      palette.pillText
+                    )}
+                  >
+                    {quotation.is_bajaj ? "BAJAJ" : "GENERALI CENTRAL"}
+                  </span>
+                  <TagBadge tone={statusTone} dot>
+                    {quotation.current_status}
+                  </TagBadge>
+                </div>
+              </div>
+              <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] truncate mt-0.5">
+                {quotation.full_name} • Created by {createdByName}
+              </p>
+            </div>
+          </div>
+
+          {/* Right: Single-Row Action Bar */}
+          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() =>
-                window.open(quotation.pdf_url, "_blank", "noopener,noreferrer")
-              }
-              className="gap-1.5"
+              onClick={() => void handleCopyCode()}
+              className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
             >
-              <Download className="h-3.5 w-3.5" />
-              Quotation PDF
+              <Copy className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">Copy</span>
+              <span className="hidden sm:inline">Copy Code</span>
             </Button>
-          )}
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleExportSummary}
-            className="gap-1.5"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Export Summary
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            isLoading={createPolicyMutation.isPending}
-            onClick={() => void handleStartProposal()}
-            className={cn("gap-1.5 font-semibold border", palette.buttonBg)}
-          >
-            {quotation.is_policy_start ? (
-              <>
-                <CheckCircle2 className="h-4 w-4" />
-                Policy Started
-              </>
-            ) : (
-              <>
-                Start Proposal
-                <ArrowRight className="h-4 w-4" />
-              </>
+            {quotation.pdf_url && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  window.open(quotation.pdf_url, "_blank", "noopener,noreferrer")
+                }
+                className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">PDF</span>
+                <span className="hidden sm:inline">Quotation PDF</span>
+              </Button>
             )}
-          </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleExportSummary}
+              className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">Summary</span>
+              <span className="hidden sm:inline">Export Summary</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              isLoading={createPolicyMutation.isPending}
+              onClick={() => void handleStartProposal()}
+              className={cn(
+                "ml-auto lg:ml-0 h-8 px-3 text-[11.5px] sm:h-9 sm:px-3.5 sm:text-xs gap-1 sm:gap-1.5 font-semibold border whitespace-nowrap shrink-0 shadow-xs",
+                palette.buttonBg
+              )}
+            >
+              {quotation.is_policy_start ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span className="sm:hidden">Started</span>
+                  <span className="hidden sm:inline">Policy Started</span>
+                </>
+              ) : (
+                <>
+                  <span className="sm:hidden">Proposal</span>
+                  <span className="hidden sm:inline">Start Proposal</span>
+                  <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="p-6 space-y-6">
-        {/* Flat Solid Company-Themed Summary Banner (Blue for Bajaj, Red for GC) */}
+      <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 2xl:space-y-6">
+        {/* Streamlined Executive Summary Banner (Key Details Only) */}
         <section
-          className={cn("rounded-2xl p-6 text-white shadow-sm", palette.bannerBg)}
+          className={cn(
+            "relative overflow-hidden rounded-2xl p-4 sm:p-5 2xl:p-6 text-white shadow-md",
+            palette.bannerGradient
+          )}
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    "rounded-md px-2.5 py-1 text-xs font-semibold",
-                    palette.bannerInnerBg
-                  )}
-                >
-                  {quotation.company_name}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl"
+          />
+          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+            <div className="space-y-3 min-w-0 flex-1">
+              {/* Top Line: Insurer Label + Tenure Pill */}
+              <div className="flex items-center justify-between lg:justify-start gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/85 truncate">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-white/90" />
+                  <span className="truncate">{quotation.company_name}</span>
                 </span>
-                <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold">
-                  Product: {quotation.product_name || "N/A"}
+                <span className="shrink-0 rounded-full bg-white/15 border border-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide">
+                  {quotation.duration}
                 </span>
-                <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold">
-                  Tenure: {quotation.duration}
-                </span>
-                {quotation.sub_product_name &&
-                  quotation.sub_product_name !== "—" && (
-                    <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold">
-                      Plan: {quotation.sub_product_name}
-                    </span>
-                  )}
               </div>
 
-              <h2 className="text-2xl font-bold tracking-tight">
-                {quotation.full_name}
-              </h2>
+              {/* Customer Name + Plan Name */}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/25 text-sm sm:text-base font-bold text-white shadow-xs">
+                  {getInitials(quotation.full_name || "QT")}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg sm:text-2xl font-bold tracking-tight truncate">
+                    {quotation.full_name}
+                  </h2>
+                  <p className="text-xs sm:text-sm font-medium text-white/90 truncate mt-0.5">
+                    {quotation.product_name || "Health Plan"}
+                    {quotation.sub_product_name &&
+                    quotation.sub_product_name !== "—"
+                      ? ` • ${quotation.sub_product_name}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-white/90">
-                <span className="inline-flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5" />
-                  {quotation.mobile}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5" />
-                  {quotation.email}
-                </span>
-                {quotation.pincode && quotation.pincode !== "—" && (
-                  <span>Pincode: {quotation.pincode}</span>
+              {/* Subtle Meta Line: Mobile + Quote Date */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-white/85">
+                {quotation.mobile && quotation.mobile !== "—" && (
+                  <a
+                    href={`tel:${quotation.mobile}`}
+                    className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                  >
+                    <Phone className="h-3 w-3 shrink-0" />
+                    <span className="font-medium tabular-nums">
+                      {quotation.mobile}
+                    </span>
+                  </a>
                 )}
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-3 w-3 shrink-0" />
+                  <span>
+                    Quoted {formatQuotationDateEnIn(quotation.created_at)}
+                  </span>
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-              <div
-                className={cn(
-                  "rounded-xl px-5 py-4 space-y-1 min-w-[180px]",
-                  palette.bannerInnerBg
-                )}
-              >
-                <p className="text-[11px] uppercase tracking-wider text-white/80 font-medium">
+            {/* Key Financials: Sum Insured & Total Premium */}
+            <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2.5 sm:gap-3 shrink-0">
+              <div className="rounded-xl bg-black/20 backdrop-blur-xs border border-white/15 px-3.5 py-3 sm:px-4 sm:py-3.5 2xl:px-5 2xl:py-4 space-y-0.5 sm:min-w-[160px] 2xl:min-w-[175px]">
+                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-white/75 font-semibold">
                   Sum Insured
                 </p>
-                <p className="text-xl font-bold tabular-nums">
+                <p className="text-lg sm:text-xl font-bold tabular-nums">
                   {formatInr(quotation.sum_insured)}
                 </p>
-                <p className="text-[11px] text-white/80">
-                  Quoted on {formatQuotationDateEnIn(quotation.created_at)}
+                <p className="text-[10.5px] text-white/80 truncate">
+                  {quotation.policy_type || "Health Cover"}
                 </p>
               </div>
 
-              <div
-                className={cn(
-                  "rounded-xl px-5 py-4 space-y-1 min-w-[180px]",
-                  palette.bannerInnerBg
-                )}
-              >
-                <p className="text-[11px] uppercase tracking-wider text-white/80 font-medium">
+              <div className="rounded-xl bg-white/15 backdrop-blur-xs border border-white/25 px-3.5 py-3 sm:px-4 sm:py-3.5 2xl:px-5 2xl:py-4 space-y-0.5 sm:min-w-[160px] 2xl:min-w-[175px]">
+                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-white/80 font-semibold">
                   Total Premium
                 </p>
-                <p className="text-xl font-bold tabular-nums">
+                <p className="text-lg sm:text-xl font-bold tabular-nums">
                   {formatInr(quotation.total_premium)}
                 </p>
-                <p className="text-[11px] text-white/80">
+                <p className="text-[10.5px] text-white/85 truncate">
                   {quotation.members.length}{" "}
-                  {quotation.members.length === 1 ? "Member" : "Members"} Covered
+                  {quotation.members.length === 1 ? "Member" : "Members"} •{" "}
+                  {quotation.duration}
                 </p>
               </div>
             </div>

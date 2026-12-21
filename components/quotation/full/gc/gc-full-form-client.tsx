@@ -9,11 +9,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
+import Link from "next/link";
 import {
   FormFieldError,
   FormFieldLabel,
+  FormSectionCard,
 } from "@/components/ui/form-primitives";
-import { PageHeader } from "@/components/layout/page-header";
 import { FullQuotationMemberCard } from "@/components/quotation/full/gc/gc-full-member-card";
 import { calculateGcBmiState } from "@/components/quotation/full/gc/gc-full-bmi";
 import {
@@ -53,17 +54,20 @@ import type {
   GcFullFormValues,
   GcFullMemberForm,
 } from "@/types/full-quotation";
-import { ArrowLeft, CheckCircle2, Plus } from "lucide-react";
+import {
+  ArrowLeft,
+  Building2,
+  CalendarClock,
+  CheckCircle2,
+  ChevronRight,
+  HeartPulse,
+  Plus,
+  Shield,
+  ShieldCheck,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
-
-function SectionTitleBar({ title }: { title: string }) {
-  return (
-    <div className="flex items-center gap-2.5 border-b border-[var(--border)] pb-2.5">
-      <span className="h-5 w-1 rounded-full bg-[#C83E4D]" />
-      <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">{title}</h2>
-    </div>
-  );
-}
 
 function createInitialValues(): GcFullFormValues {
   return {
@@ -546,141 +550,214 @@ export function GCFullQuotationFormClient() {
         subtext="Submitting underwriting details & member metrics to Generali Central"
       />
 
-      <PageHeader
-        title="Create Full Quotation"
-        description="Full quotation for insurance products"
-        breadcrumbs={[
-          { label: "Home", href: "/admin/quotations" },
-          { label: "Quote", href: "/admin/quotations/full-quotations/create" },
-          { label: "Generali Central" },
-        ]}
-        badge={
-          <span className="inline-flex items-center rounded-md border border-[#FECDD3] bg-[#FDF2F4] px-2.5 py-0.5 text-xs font-semibold text-[#C83E4D]">
-            GENERALI CENTRAL
-          </span>
-        }
-        actions={
+      {/* Generali Central Full Quotation Brand Header */}
+      <div className="px-3 pt-3 sm:px-4 sm:pt-4 2xl:px-6 2xl:pt-5 space-y-2.5 sm:space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={() => router.push("/admin/quotations/full-quotations/create")}
-            className="gap-1.5"
+            className="h-8 sm:h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)] shadow-2xs hover:bg-[var(--surface-muted)] gap-1.5"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Back</span>
           </Button>
-        }
-      />
 
-      <form onSubmit={handleSubmit} className="w-full p-6 space-y-6">
-        <div className="rounded-2xl border border-[var(--input-border)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xs space-y-7">
-          {/* 1. Family Type */}
-          <div className="space-y-3.5">
-            <SectionTitleBar title="Family Type" />
-            <div className="flex flex-wrap items-center gap-6">
-              {(["Individual", "Floater"] as const).map((mode) => {
-                const active = values.family_type === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => handleFamilyTypeChange(mode)}
-                    className="inline-flex items-center gap-2.5 text-sm font-semibold cursor-pointer"
+          <nav
+            aria-label="Breadcrumb"
+            className="inline-flex items-center gap-1 rounded-full border border-[#FECDD3] dark:border-rose-900/60 bg-[#FDF2F4] dark:bg-rose-950/40 px-3 py-1 text-[11px] font-medium text-[#9F2432] dark:text-rose-200 overflow-x-auto max-w-full"
+          >
+            <Link
+              href="/admin/quotations"
+              className="hover:underline whitespace-nowrap"
+            >
+              Home
+            </Link>
+            <ChevronRight className="h-3 w-3 shrink-0 opacity-60" />
+            <Link
+              href="/admin/quotations/full-quotations/create"
+              className="hover:underline whitespace-nowrap"
+            >
+              Quote
+            </Link>
+            <ChevronRight className="h-3 w-3 shrink-0 opacity-60" />
+            <span className="font-bold whitespace-nowrap">
+              Generali Central
+            </span>
+          </nav>
+        </div>
+
+        <section className="rounded-2xl bg-gradient-to-r from-[#C83E4D] via-[#BA3241] to-[#9F2432] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
+              {isEditRestore ? "Edit Full Quotation" : "Create Full Quotation"}
+            </h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <ShieldCheck className="h-3 w-3" />
+              GENERALI CENTRAL
+            </span>
+            {isEditRestore && (
+              <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                EDIT MODE
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-[11.5px] sm:text-xs text-white/90">
+            Generate a comprehensive member-level Generali Central quotation across family floater or individual coverage.
+          </p>
+        </section>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="w-full p-3 sm:p-4 2xl:p-6 space-y-3.5 sm:space-y-4 2xl:space-y-5"
+      >
+        {/* 1. Family Type */}
+        <FormSectionCard
+          title="1. Family Type"
+          description="Select whether the policy covers an Individual or a Family Floater sharing total sum insured."
+          icon={SlidersHorizontal}
+          brandTone="crimson"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+            {(
+              [
+                {
+                  id: "Floater",
+                  title: "Family Floater",
+                  desc: "Shared sum insured across all covered family members.",
+                },
+                {
+                  id: "Individual",
+                  title: "Individual Coverage",
+                  desc: "Separate sum insured amount chosen per member.",
+                },
+              ] as const
+            ).map((opt) => {
+              const active = values.family_type === opt.id;
+              return (
+                <label
+                  key={opt.id}
+                  className={cn(
+                    "inline-flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[var(--surface)] transition-colors cursor-pointer select-none",
+                    active
+                      ? "border-[#C83E4D]"
+                      : "border-[var(--border)] hover:border-[#CBD5E1]"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="gc_full_family_type"
+                    checked={active}
+                    onChange={() => handleFamilyTypeChange(opt.id)}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "mt-0.5 flex h-4 w-4 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                      active
+                        ? "border-[#C83E4D]"
+                        : "border-[#CBD5E1] hover:border-[#94A3B8]"
+                    )}
                   >
-                    <span
-                      className={cn(
-                        "flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors",
-                        active ? "border-[#C83E4D]" : "border-[#94A3B8]"
-                      )}
-                    >
-                      {active && (
-                        <span className="h-2 w-2 rounded-full bg-[#C83E4D]" />
-                      )}
-                    </span>
-                    <span
-                      className={cn(
-                        active ? "text-[#C83E4D] dark:text-rose-400" : "text-[var(--text-body)]"
-                      )}
-                    >
-                      {mode}
-                    </span>
-                  </button>
-                );
-              })}
+                    {active && (
+                      <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#C83E4D]" />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                      {opt.title}
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
+                      {opt.desc}
+                    </p>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </FormSectionCard>
+
+        {/* 2. Company & Product Selection */}
+        <FormSectionCard
+          title="2. Company Details"
+          description="Insurance provider, product category, and plan selection."
+          icon={Building2}
+          brandTone="crimson"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+            <div>
+              <FormFieldLabel required>Insurance Company</FormFieldLabel>
+              <AppSelect
+                options={companyOptions}
+                value={values.company_uuid}
+                onChange={() => {}}
+                placeholder="GENERALI CENTRAL INSURANCE COMPANY"
+                disabled
+                isLoading={companiesQuery.isLoading}
+              />
+            </div>
+
+            <div>
+              <FormFieldLabel required>PRODUCT CATEGORY NAME</FormFieldLabel>
+              <AppSelect
+                options={categoryOptions}
+                value={values.category_uuid}
+                onChange={(val) => {
+                  setValues((prev) => ({
+                    ...prev,
+                    category_uuid: val,
+                    product_uuid: "",
+                    sub_product_uuid: "",
+                    family_sum_insured: "",
+                  }));
+                  clearError("category_uuid");
+                }}
+                placeholder="Select Main Product"
+                isLoading={categoriesQuery.isLoading}
+                error={Boolean(errors.category_uuid)}
+              />
+              <FormFieldError message={errors.category_uuid} />
+            </div>
+
+            <div>
+              <FormFieldLabel required>PRODUCT NAME</FormFieldLabel>
+              <AppSelect
+                options={productOptions}
+                value={values.product_uuid}
+                onChange={(val) => {
+                  setValues((prev) => ({
+                    ...prev,
+                    product_uuid: val,
+                    sub_product_uuid: "",
+                    family_sum_insured: "",
+                  }));
+                  clearError("product_uuid");
+                }}
+                placeholder={
+                  values.category_uuid
+                    ? "Select Product Name"
+                    : "Select company and category first"
+                }
+                disabled={!values.category_uuid}
+                isLoading={productsQuery.isLoading}
+                error={Boolean(errors.product_uuid)}
+              />
+              <FormFieldError message={errors.product_uuid} />
             </div>
           </div>
+        </FormSectionCard>
 
-          {/* 2. Company Details */}
-          <div className="space-y-3.5">
-            <SectionTitleBar title="Company Details" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <FormFieldLabel required>Insurance Company</FormFieldLabel>
-                <AppSelect
-                  options={companyOptions}
-                  value={values.company_uuid}
-                  onChange={() => { }}
-                  placeholder="GENERALI CENTRAL INSURANCE COMPANY"
-                  disabled
-                  isLoading={companiesQuery.isLoading}
-                />
-              </div>
-
-              <div>
-                <FormFieldLabel required>PRODUCT CATEGORY NAME</FormFieldLabel>
-                <AppSelect
-                  options={categoryOptions}
-                  value={values.category_uuid}
-                  onChange={(val) => {
-                    setValues((prev) => ({
-                      ...prev,
-                      category_uuid: val,
-                      product_uuid: "",
-                      sub_product_uuid: "",
-                      family_sum_insured: "",
-                    }));
-                    clearError("category_uuid");
-                  }}
-                  placeholder="Select Main Product"
-                  isLoading={categoriesQuery.isLoading}
-                  error={Boolean(errors.category_uuid)}
-                />
-                <FormFieldError message={errors.category_uuid} />
-              </div>
-
-              <div>
-                <FormFieldLabel required>PRODUCT NAME</FormFieldLabel>
-                <AppSelect
-                  options={productOptions}
-                  value={values.product_uuid}
-                  onChange={(val) => {
-                    setValues((prev) => ({
-                      ...prev,
-                      product_uuid: val,
-                      sub_product_uuid: "",
-                      family_sum_insured: "",
-                    }));
-                    clearError("product_uuid");
-                  }}
-                  placeholder={
-                    values.category_uuid
-                      ? "Select Product Name"
-                      : "Select company and category first"
-                  }
-                  disabled={!values.category_uuid}
-                  isLoading={productsQuery.isLoading}
-                  error={Boolean(errors.product_uuid)}
-                />
-                <FormFieldError message={errors.product_uuid} />
-              </div>
-            </div>
-          </div>
-
-          {/* 3. Cover Type */}
-          <div className="space-y-3.5">
-            <SectionTitleBar title="Cover Type" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* 3. Cover Type & Tenure */}
+        <FormSectionCard
+          title="3. Cover Type & Tenure"
+          description="Plan variant, delivery pincode, and policy duration."
+          icon={CalendarClock}
+          brandTone="crimson"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
               <div>
                 <FormFieldLabel required>SUB PRODUCT NAME</FormFieldLabel>
                 <AppSelect
@@ -753,118 +830,135 @@ export function GCFullQuotationFormClient() {
               </div>
             </div>
 
-            {showCopay && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div className="flex items-center justify-between rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3">
+        </FormSectionCard>
+
+        {/* Varishtha Bima Options */}
+        {showCopay && (
+          <FormSectionCard
+            title="Varishtha Bima Plan Options"
+            description="Optional co-payment and pre-existing medical loading preferences for FG Varishtha Bima."
+            icon={HeartPulse}
+            brandTone="crimson"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+                <div className="flex items-center gap-2.5">
+                  <Shield className="h-4 w-4 text-[#C83E4D]" />
                   <div>
-                    <p className="text-xs font-bold text-[#173F5F]">
+                    <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                       Opt Co-Payment (Varishtha Bima)
                     </p>
-                    <p className="text-[11px] text-[#64748B]">
+                    <p className="text-[11px] text-[var(--text-secondary)]">
                       Apply senior citizen co-pay terms
                     </p>
                   </div>
-                  <Switch
-                    checked={values.is_copay}
-                    onCheckedChange={(checked) =>
-                      setValues((prev) => ({ ...prev, is_copay: checked }))
-                    }
-                  />
                 </div>
+                <Switch
+                  checked={values.is_copay}
+                  onCheckedChange={(checked) =>
+                    setValues((prev) => ({ ...prev, is_copay: checked }))
+                  }
+                />
+              </div>
 
-                <div className="flex items-center justify-between rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+                <div className="flex items-center gap-2.5">
+                  <HeartPulse className="h-4 w-4 text-[#C83E4D]" />
                   <div>
-                    <p className="text-xs font-bold text-[#173F5F]">
+                    <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                       Medical Loading Waiver
                     </p>
-                    <p className="text-[11px] text-[#64748B]">
+                    <p className="text-[11px] text-[var(--text-secondary)]">
                       Toggle medical loading flag for eligibility
                     </p>
                   </div>
-                  <Switch
-                    checked={values.medical_loading}
-                    onCheckedChange={(checked) =>
-                      setValues((prev) => ({
-                        ...prev,
-                        medical_loading: checked,
-                      }))
-                    }
-                  />
                 </div>
+                <Switch
+                  checked={values.medical_loading}
+                  onCheckedChange={(checked) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      medical_loading: checked,
+                    }))
+                  }
+                />
               </div>
-            )}
+            </div>
+          </FormSectionCard>
+        )}
+
+        {/* 4. Family Sum Insured (Floater only) */}
+        {values.family_type === "Floater" && (
+          <FormSectionCard
+            title="4. Family Sum Insured"
+            description="Shared coverage pool applied across all family members."
+            icon={Shield}
+            brandTone="crimson"
+          >
+            <div className="w-full sm:max-w-sm">
+              <FormFieldLabel required>
+                Total Coverage Amount (Shared by All Members)
+              </FormFieldLabel>
+              <AppSelect
+                options={sumInsuredOptions}
+                value={values.family_sum_insured}
+                onChange={(val) => {
+                  setValues((prev) => ({
+                    ...prev,
+                    family_sum_insured: val,
+                    members: prev.members.map((m) => ({
+                      ...m,
+                      sum_insured: val,
+                    })),
+                  }));
+                  clearError("family_sum_insured");
+                }}
+                placeholder={
+                  values.sub_product_uuid
+                    ? "Select Coverage Amount"
+                    : "Select sub-product first"
+                }
+                disabled={!values.sub_product_uuid}
+                isLoading={sumInsuredQuery.isLoading}
+                error={Boolean(errors.family_sum_insured)}
+              />
+              <FormFieldError message={errors.family_sum_insured} />
+            </div>
+          </FormSectionCard>
+        )}
+
+        {/* 5. Family Members */}
+        <FormSectionCard
+          title="Members Details"
+          description="Configure insured member personal details, vitals, coverage, and family roles."
+          icon={Users}
+          brandTone="crimson"
+        >
+          <div className="mb-3.5 sm:mb-4 flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 sm:px-4 py-2.5">
+            <label className="inline-flex items-center gap-2 text-[11.5px] sm:text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none min-w-0">
+              <Checkbox
+                checked={values.isSelfCovered}
+                onCheckedChange={(checked) =>
+                  handleProposerToggle(Boolean(checked))
+                }
+                className="border-[#C83E4D]/60 data-[state=checked]:border-[#C83E4D] data-[state=checked]:bg-[#C83E4D] shrink-0"
+              />
+              <span className="truncate">Self Covered</span>
+            </label>
+
+            <Button
+              type="button"
+              variant="crimson"
+              size="sm"
+              onClick={handleAddMember}
+              className="h-8 px-2.5 sm:px-3 text-[11.5px] sm:text-xs gap-1 sm:gap-1.5 font-semibold shadow-2xs shrink-0 whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              Add Member
+            </Button>
           </div>
 
-          {/* 4. Family Sum Insured (Floater only) */}
-          {values.family_type === "Floater" && (
-            <div className="space-y-3.5">
-              <SectionTitleBar title="Family Sum Insured" />
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:col-span-2">
-                  <FormFieldLabel required>
-                    Total Coverage Amount (Shared by All Members)
-                  </FormFieldLabel>
-                  <AppSelect
-                    options={sumInsuredOptions}
-                    value={values.family_sum_insured}
-                    onChange={(val) => {
-                      setValues((prev) => ({
-                        ...prev,
-                        family_sum_insured: val,
-                        members: prev.members.map((m) => ({
-                          ...m,
-                          sum_insured: val,
-                        })),
-                      }));
-                      clearError("family_sum_insured");
-                    }}
-                    placeholder={
-                      values.sub_product_uuid
-                        ? "Select Coverage Amount"
-                        : "Select sub-product first"
-                    }
-                    disabled={!values.sub_product_uuid}
-                    isLoading={sumInsuredQuery.isLoading}
-                    error={Boolean(errors.family_sum_insured)}
-                  />
-                  <FormFieldError message={errors.family_sum_insured} />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 5. Family Members */}
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="h-5 w-1 rounded-full bg-[#C83E4D]" />
-                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                  Family Members
-                </h2>
-
-                <label className="inline-flex items-center gap-2 rounded-lg border border-[#FECDD3] dark:border-rose-900/50 bg-[#FDF2F4] dark:bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-[#C83E4D] dark:text-rose-400 cursor-pointer select-none">
-                  <Checkbox
-                    checked={values.isSelfCovered}
-                    onCheckedChange={(checked) =>
-                      handleProposerToggle(Boolean(checked))
-                    }
-                    className="data-[state=checked]:border-[#C83E4D] data-[state=checked]:bg-[#C83E4D]"
-                  />
-                  <span>Self Covered</span>
-                </label>
-              </div>
-
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleAddMember}
-                className="gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937] font-semibold"
-              >
-                <Plus className="h-4 w-4" />
-                Add Member
-              </Button>
-            </div>
-
             {errors.members ? (
               <div className="rounded-lg border border-[#FECDD3] bg-[#FDF2F4] px-3.5 py-2.5 text-xs font-semibold text-[#C83E4D]">
                 {errors.members}
@@ -925,27 +1019,29 @@ export function GCFullQuotationFormClient() {
                 ))}
             </AnimatePresence>
           </div>
+        </FormSectionCard>
 
-          {/* Submit Footer */}
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#E2E8F0] pt-4">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() =>
-                router.push("/admin/quotations/full-quotations/create")
-              }
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              isLoading={createFullMutation.isPending}
-              className="gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937] font-semibold px-6"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              Submit
-            </Button>
-          </div>
+        {/* Submit Footer */}
+        <div className="flex flex-row items-center justify-end gap-2.5 sm:gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-2xs">
+          <Button
+            type="button"
+            variant="secondary"
+            className="flex-1 sm:flex-none sm:min-w-[120px]"
+            onClick={() =>
+              router.push("/admin/quotations/full-quotations/create")
+            }
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="crimson"
+            isLoading={createFullMutation.isPending}
+            className="flex-1 sm:flex-none gap-1.5 font-semibold px-6"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            Submit
+          </Button>
         </div>
       </form>
     </div>

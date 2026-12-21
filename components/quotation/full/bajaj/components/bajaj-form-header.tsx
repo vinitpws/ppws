@@ -22,21 +22,21 @@ export function BajajFormHeader({
   homeHref = "/admin/quotations",
 }: BajajFormHeaderProps) {
   return (
-    <section className="rounded-t-2xl rounded-b-xl bg-gradient-to-r from-[#0b7ac0] to-[#095a92] px-5 py-4 sm:px-6 sm:py-5 text-white shadow-md">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+    <section className="rounded-t-2xl rounded-b-xl bg-gradient-to-r from-[#0b7ac0] to-[#095a92] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-md">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to providers"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-xs transition-colors hover:bg-white/30 cursor-pointer"
+            className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-xs transition-colors hover:bg-white/30 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
 
           <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
                 {title}
               </h1>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">

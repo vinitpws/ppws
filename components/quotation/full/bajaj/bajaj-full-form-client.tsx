@@ -1276,14 +1276,15 @@ export function BajajFullQuotationFormClient() {
         }
       />
 
-      <form onSubmit={handleSubmit} className="w-full p-6 space-y-6">
+      <form onSubmit={handleSubmit} className="w-full p-3 sm:p-4 2xl:p-6 space-y-3.5 sm:space-y-4 2xl:space-y-5">
         {/* 1. Business Type & Family Type */}
         <FormSectionCard
           title="1. Business & Family Configuration"
           description="Select policy business origin and individual vs family floater plan structure."
           icon={SlidersHorizontal}
+          brandTone="blue"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 items-stretch">
             <BajajBusinessTypeSection
               value={values.business_type}
               error={errors.business_type}

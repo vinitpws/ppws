@@ -79,7 +79,7 @@ export default function AdminPage() {
         }
       />
 
-      <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="p-3.5 sm:p-5 2xl:p-6 grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
         {ADMIN_MODULES.map((mod) => {
           const Icon = mod.icon;
           const isTeal = mod.accent === "teal";

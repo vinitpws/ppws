@@ -351,14 +351,20 @@ export function PplFilterDrawer({
           )}
         </DrawerBody>
 
-        <DrawerFooter>
-          <Button type="button" variant="secondary" onClick={handleReset}>
+        <DrawerFooter className="grid grid-cols-2 sm:flex sm:flex-row sm:justify-end gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleReset}
+            className="w-full sm:w-auto"
+          >
             Reset
           </Button>
           <Button
             type="button"
             variant="teal"
             onClick={handleApply}
+            className="w-full sm:w-auto"
           >
             Apply Filters
           </Button>

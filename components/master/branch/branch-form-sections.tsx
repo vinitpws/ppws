@@ -48,7 +48,7 @@ export function BranchBasicSection({
       description="Core branch identity, official contact details, and assigned branch manager."
       icon={Building2}
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
         <div>
           <FormFieldLabel htmlFor="branch-name">Branch Name</FormFieldLabel>
           <Input
@@ -225,8 +225,8 @@ export function BranchAddressSection({
       description="Physical office address, operational status, and Google Map pin link."
       icon={MapPin}
     >
-      <div className="space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="space-y-3.5 sm:space-y-4 2xl:space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
           <div>
             <FormFieldLabel htmlFor="branch-address_line_1">
               Address Line 1
@@ -268,7 +268,7 @@ export function BranchAddressSection({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 2xl:gap-5">
           <div>
             <FormFieldLabel>State</FormFieldLabel>
             <Select

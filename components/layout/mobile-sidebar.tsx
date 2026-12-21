@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useAuth } from "@/hooks/use-auth";
@@ -13,20 +13,41 @@ export function MobileSidebar() {
   const pathname = usePathname();
   const { isMobileOpen, closeMobile } = useSidebar();
   const { user, role } = useAuth();
+  const previousPathnameRef = useRef(pathname);
 
   const currentRole = role || SystemRole.ADMIN;
   const currentRoles =
     user?.roles && user.roles.length > 0 ? user.roles : [currentRole];
 
-  // Auto-close drawer on route change
+  // Auto-close drawer only when the route actually changes
   useEffect(() => {
-    closeMobile();
+    if (previousPathnameRef.current !== pathname) {
+      previousPathnameRef.current = pathname;
+      closeMobile();
+    }
   }, [pathname, closeMobile]);
+
+  // Close drawer on Escape key press
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeMobile();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileOpen, closeMobile]);
 
   if (!isMobileOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 lg:hidden">
+    <div
+      className="fixed inset-0 z-[60] lg:hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mobile navigation"
+    >
       {/* Backdrop Overlay */}
       <div
         className="fixed inset-0 bg-[#173F5F]/45 backdrop-blur-xs transition-opacity"
@@ -37,7 +58,7 @@ export function MobileSidebar() {
       {/* Drawer */}
       <aside className="fixed inset-y-0 left-0 w-[290px] max-w-[85vw] bg-[var(--surface)] shadow-2xl flex flex-col border-r border-[var(--border)] animate-in slide-in-from-left duration-200">
         {/* Brand Header */}
-        <div className="relative flex h-16 shrink-0 items-center justify-center border-b border-[var(--border)] bg-[var(--surface)] px-12">
+        <div className="relative flex h-14 shrink-0 items-center justify-center border-b border-[var(--border)] bg-[var(--surface)] px-12">
           <SidebarBrand onNavigate={closeMobile} />
           <button
             type="button"

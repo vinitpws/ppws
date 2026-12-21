@@ -654,32 +654,33 @@ export function BajajQuickQuotationFormClient({
       {/* Form Container */}
       <form
         onSubmit={handleSubmit}
-        className="w-full p-6 space-y-6"
+        className="w-full p-3 sm:p-4 2xl:p-6 space-y-3.5 sm:space-y-4 2xl:space-y-5"
       >
         {/* 1. Business Type & Family Type */}
         <FormSectionCard
           title="1. Business & Family Configuration"
           description="Select policy business origin and individual vs family floater plan structure."
           icon={SlidersHorizontal}
+          brandTone="blue"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 items-stretch">
             {/* Business Type Sub-Card */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-4 sm:p-5 space-y-3.5">
-              <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#205F99]">
+            <div className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4 space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#205F99]">
                   <Briefcase className="h-4 w-4" />
                 </span>
                 <div>
                   <FormFieldLabel required>
                     Business Type
                   </FormFieldLabel>
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-[var(--text-secondary)] -mt-0.5">
                     Choose fresh policy issuance or existing policy portability.
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-2xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {(
                   [
                     {
@@ -698,7 +699,12 @@ export function BajajQuickQuotationFormClient({
                   return (
                     <label
                       key={opt.id}
-                      className="inline-flex items-start gap-3 cursor-pointer select-none"
+                      className={cn(
+                        "inline-flex items-start gap-2.5 rounded-xl border px-3 py-2.5 bg-[var(--surface)] transition-colors cursor-pointer select-none",
+                        active
+                          ? "border-[#205F99]"
+                          : "border-[var(--border)] hover:border-[#94A3B8]"
+                      )}
                     >
                       <input
                         type="radio"
@@ -716,21 +722,21 @@ export function BajajQuickQuotationFormClient({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                          "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
                           active
                             ? "border-[#205F99]"
                             : "border-[#CBD5E1] hover:border-[#94A3B8]"
                         )}
                       >
                         {active && (
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#205F99]" />
+                          <span className="h-2 w-2 rounded-full bg-[#205F99]" />
                         )}
                       </span>
-                      <div>
-                        <p className="text-xs font-bold text-[#173F5F]">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--text-primary)]">
                           {opt.title}
                         </p>
-                        <p className="text-[11px] text-[#64748B] mt-0.5">
+                        <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">
                           {opt.desc}
                         </p>
                       </div>
@@ -742,22 +748,22 @@ export function BajajQuickQuotationFormClient({
             </div>
 
             {/* Family Type Sub-Card */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 p-4 sm:p-5 space-y-3.5">
-              <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#205F99]">
+            <div className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4 space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#205F99]">
                   <Users className="h-4 w-4" />
                 </span>
                 <div>
                   <FormFieldLabel required>
                     Family Type
                   </FormFieldLabel>
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-[var(--text-secondary)] -mt-0.5">
                     Choose shared family floater or individual cover per member.
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-2xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {(
                   [
                     {
@@ -776,7 +782,12 @@ export function BajajQuickQuotationFormClient({
                   return (
                     <label
                       key={opt.id}
-                      className="inline-flex items-start gap-3 cursor-pointer select-none"
+                      className={cn(
+                        "inline-flex items-start gap-2.5 rounded-xl border px-3 py-2.5 bg-[var(--surface)] transition-colors cursor-pointer select-none",
+                        active
+                          ? "border-[#205F99]"
+                          : "border-[var(--border)] hover:border-[#94A3B8]"
+                      )}
                     >
                       <input
                         type="radio"
@@ -788,21 +799,21 @@ export function BajajQuickQuotationFormClient({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                          "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
                           active
                             ? "border-[#205F99]"
                             : "border-[#CBD5E1] hover:border-[#94A3B8]"
                         )}
                       >
                         {active && (
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#205F99]" />
+                          <span className="h-2 w-2 rounded-full bg-[#205F99]" />
                         )}
                       </span>
-                      <div>
-                        <p className="text-xs font-bold text-[#173F5F]">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--text-primary)]">
                           {opt.title}
                         </p>
-                        <p className="text-[11px] text-[#64748B] mt-0.5">
+                        <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">
                           {opt.desc}
                         </p>
                       </div>
@@ -962,21 +973,23 @@ export function BajajQuickQuotationFormClient({
         />
 
         {/* Footer Submit Row */}
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+        <div className="flex flex-row items-center justify-end gap-2.5 sm:gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-2xs">
           <Button
             type="button"
             variant="secondary"
             onClick={handleNavigateBack}
+            className="flex-1 sm:flex-none sm:min-w-[120px]"
           >
             Cancel
           </Button>
           <Button
             type="submit"
             isLoading={submitMutation.isPending}
-            className="gap-2 bg-[#205F99] hover:bg-[#174875] text-white font-semibold px-6"
+            className="flex-1 sm:flex-none gap-2 bg-[#205F99] hover:bg-[#174875] text-white font-semibold px-4 sm:px-6"
           >
-            <Calculator className="h-4 w-4" />
-            Generate Bajaj Quote
+            <Calculator className="h-4 w-4 shrink-0" />
+            <span className="sm:hidden">Generate Quote</span>
+            <span className="hidden sm:inline">Generate Bajaj Quote</span>
           </Button>
         </div>
       </form>

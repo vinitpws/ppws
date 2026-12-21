@@ -27,13 +27,13 @@ export function Sidebar() {
     <aside
       className={cn(
         "hidden lg:flex flex-col h-dvh overflow-clip border-r border-[var(--border)] bg-[var(--surface)] transition-all duration-300 select-none z-20 shrink-0",
-        isCollapsed ? "w-[72px]" : "w-[268px]"
+        isCollapsed ? "w-[68px]" : "lg:w-[236px] 2xl:w-[264px]"
       )}
     >
       {/* Brand Header with Prime Wealth Care Logo */}
       <div
         className={cn(
-          "shrink-0 flex h-16 items-center justify-center border-b border-[var(--border)] bg-[var(--surface)]",
+          "shrink-0 flex h-14 2xl:h-16 items-center justify-center border-b border-[var(--border)] bg-[var(--surface)]",
           isCollapsed ? "px-2" : "px-3"
         )}
       >
@@ -41,7 +41,7 @@ export function Sidebar() {
       </div>
 
       {/* Navigation List */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4">
+      <div className="flex-1 min-h-0 overflow-y-auto px-2.5 2xl:px-3 py-3 2xl:py-4">
         <SidebarNav roles={currentRoles} isCollapsed={isCollapsed} />
       </div>
 

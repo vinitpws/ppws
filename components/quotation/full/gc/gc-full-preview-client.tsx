@@ -360,56 +360,76 @@ export function GCFullQuotationPreviewClient() {
         subtext="Updating plan cover, zone multipliers & installment schedule"
       />
 
-      <div className="p-6 w-full space-y-5">
-        {/* Solid Crimson Generali Central Header Banner */}
-        <section className="rounded-2xl bg-[#C83E4D] px-5 py-4 sm:px-6 sm:py-5 text-white shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <button
-                type="button"
-                onClick={() =>
-                  router.push("/admin/quotations/full-quotations/create")
-                }
-                aria-label="Back to providers"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 cursor-pointer"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-lg sm:text-xl font-bold tracking-tight">
-                    Generali Central Full Quotation
-                  </h1>
-                  <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
-                    FULL QUOTE
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs text-white/85 truncate">
-                  {sessionState.productName} • {selectedPlanName} • Pincode{" "}
-                  {sessionState.formData.pincode}
-                </p>
+      <div className="p-3 sm:p-4 2xl:p-6 w-full space-y-3.5 sm:space-y-4 2xl:space-y-5">
+        {/* Top Mobile/Desktop Back Strip (Outside Hero Banner) */}
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              router.push("/admin/quotations/full-quotations/create")
+            }
+            className="h-8 sm:h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)] shadow-2xs hover:bg-[var(--surface-muted)] gap-1.5"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Back to Insurers</span>
+          </Button>
+
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FECDD3] dark:border-rose-900/60 bg-[#FDF2F4] dark:bg-rose-950/40 px-2.5 py-1 text-[11px] font-semibold text-[#C83E4D] dark:text-rose-300">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#16845B]" />
+            <span>
+              {sessionState.formData.family_type.toUpperCase()} Quote Ready
+            </span>
+          </div>
+        </div>
+
+        {/* Crimson Generali Central Hero Banner */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C83E4D] via-[#BA3241] to-[#9F2432] p-4 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
+                  Generali Central Full Quotation
+                </h1>
+                <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                  FULL QUOTE
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-white/90">
+                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                  {sessionState.productName}
+                </span>
+                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                  {selectedPlanName}
+                </span>
+                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium tabular-nums">
+                  PIN {sessionState.formData.pincode}
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
               <Button
                 type="button"
                 size="sm"
                 onClick={handleEditQuote}
-                className="gap-1.5 bg-white dark:bg-slate-900 text-[#C83E4D] dark:text-rose-300 hover:bg-[#FDF2F4] dark:hover:bg-slate-800 font-semibold border-0 shadow-2xs"
+                className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-white dark:bg-slate-900 text-[#C83E4D] dark:text-rose-300 hover:bg-[#FDF2F4] dark:hover:bg-slate-800 font-semibold border-0 shadow-2xs whitespace-nowrap shrink-0"
               >
-                <Edit3 className="h-3.5 w-3.5" />
-                Edit Quotation
+                <Edit3 className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Edit</span>
+                <span className="hidden sm:inline">Edit Quotation</span>
               </Button>
 
               <Button
                 type="button"
                 size="sm"
                 onClick={() => setAgentPopupOpen(true)}
-                className="gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs"
+                className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
               >
-                <Download className="h-3.5 w-3.5" />
-                Download Quote
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Download</span>
+                <span className="hidden sm:inline">Download Quote</span>
               </Button>
 
               {sessionState.quotationUuid && (
@@ -418,33 +438,51 @@ export function GCFullQuotationPreviewClient() {
                   size="sm"
                   isLoading={createPolicyMutation.isPending}
                   onClick={() => void handleCreateProposal()}
-                  className="gap-1.5 bg-[#16845B] hover:bg-[#126B4A] text-white border border-white/25 font-semibold shadow-2xs"
+                  className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#16845B] hover:bg-[#126B4A] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
                 >
-                  Create Proposal
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <span className="sm:hidden">Proposal</span>
+                  <span className="hidden sm:inline">Create Proposal</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </Button>
               )}
-
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#9F2432] border border-white/25 px-3 py-1.5 text-xs font-semibold text-white">
-                <Users className="h-3.5 w-3.5" />
-                {sessionState.formData.family_type.toUpperCase()}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#16845B] border border-white/25 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Success
-              </span>
             </div>
           </div>
         </section>
 
-        {/* 4-Card KPI Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
-              <IndianRupee className="h-4 w-4" />
+        {/* Mobile Quick Payable Highlight (Immediate Visibility on Phones) */}
+        <div className="xl:hidden rounded-2xl border border-[#FECDD3] dark:border-rose-900/60 bg-gradient-to-r from-[#FDF2F4] to-white dark:from-rose-950/35 dark:to-[var(--surface)] px-4 py-3 flex items-center justify-between gap-3 shadow-2xs">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#9F2432] dark:text-rose-300">
+              Final Payable ({pq.duration}{" "}
+              {Number(pq.duration) === 1 ? "Yr" : "Yrs"})
+            </p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-extrabold text-[#C83E4D] dark:text-rose-400 tabular-nums">
+                {inr(pq.finalPremium)}
+              </span>
+              {totalSaved > 0 && (
+                <span className="text-[11px] font-semibold text-[#16845B]">
+                  Saved {inr(totalSaved)}
+                </span>
+              )}
+            </div>
+          </div>
+          <a
+            href="#gc-full-premium-summary"
+            className="shrink-0 rounded-xl bg-[#C83E4D] px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs hover:bg-[#A32937] transition-colors"
+          >
+            Breakdown
+          </a>
+        </div>
+
+        {/* 4-Card KPI Strip (2x2 on mobile, 4-col on 13" MacBook/desktop) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 2xl:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
+              <IndianRupee className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Sum Insured
               </p>
               <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] tabular-nums truncate">
@@ -453,12 +491,12 @@ export function GCFullQuotationPreviewClient() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
-              <MapPin className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
+              <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Plan &amp; Zone
               </p>
               <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -467,12 +505,12 @@ export function GCFullQuotationPreviewClient() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
-              <Shield className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
+              <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Company
               </p>
               <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -481,12 +519,12 @@ export function GCFullQuotationPreviewClient() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
-              <Users className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
+              <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Members
               </p>
               <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -498,16 +536,21 @@ export function GCFullQuotationPreviewClient() {
         </div>
 
         {/* Middle Row: Left Controls + Key Benefits | Right Members & Premium Summary */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* LEFT: Sum Insured, Plan Variant, Policy Term, Zone & Benefits */}
-          <div className="xl:col-span-7 space-y-5">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-6 shadow-2xs">
+          <div className="xl:col-span-7 space-y-4 sm:space-y-5">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 shadow-2xs">
               {!isIndividual && sumInsuredOptions.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                    Select Sum Insured
-                  </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                      Select Sum Insured
+                    </h3>
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      Tap to recalculate
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
                     {sumInsuredOptions.map((si) => {
                       const active =
                         si.value === sessionState.formData.family_sum_insured;
@@ -525,10 +568,10 @@ export function GCFullQuotationPreviewClient() {
                             })
                           }
                           className={cn(
-                            "rounded-xl border px-4 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer tabular-nums",
+                            "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer tabular-nums",
                             active
-                              ? "border-[#C83E4D] bg-[#C83E4D] text-white shadow-2xs"
-                              : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#C83E4D] hover:bg-[#FDF2F4] dark:hover:bg-rose-950/30"
+                              ? "border-[#C83E4D] bg-[#C83E4D] text-white shadow-xs"
+                              : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#C83E4D] hover:bg-[#FDF2F4] dark:hover:bg-rose-950/30"
                           )}
                         >
                           {si.label}
@@ -540,11 +583,11 @@ export function GCFullQuotationPreviewClient() {
               )}
 
               {subProducts.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                <div className="space-y-2.5">
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                     Select Plan
                   </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
                     {subProducts.map((sp) => {
                       const active =
                         sp.uuid === sessionState.formData.sub_product_uuid;
@@ -559,10 +602,10 @@ export function GCFullQuotationPreviewClient() {
                             )
                           }
                           className={cn(
-                            "rounded-xl border px-4 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
+                            "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer truncate",
                             active
-                              ? "border-[#C83E4D] bg-[#C83E4D] text-white shadow-2xs"
-                              : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#C83E4D] hover:bg-[#FDF2F4] dark:hover:bg-rose-950/30"
+                              ? "border-[#C83E4D] bg-[#C83E4D] text-white shadow-xs"
+                              : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#C83E4D] hover:bg-[#FDF2F4] dark:hover:bg-rose-950/30"
                           )}
                         >
                           {sp.sub_product_name}
@@ -573,46 +616,52 @@ export function GCFullQuotationPreviewClient() {
                 </div>
               )}
 
-              <div className="space-y-3">
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+              <div className="space-y-2.5">
+                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                   Policy Term (Years)
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                   {TERM_OPTIONS.map((opt) => {
                     const active = opt.value === sessionState.formData.duration;
                     return (
-                      <div key={opt.value} className="relative pt-2">
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          void handleRecalculate({
+                            duration: opt.value,
+                          })
+                        }
+                        className={cn(
+                          "flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer",
+                          active
+                            ? "border-[#C83E4D] bg-[#C83E4D] text-white shadow-xs"
+                            : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#C83E4D] hover:bg-[#FDF2F4] dark:hover:bg-rose-950/30"
+                        )}
+                      >
+                        <span>{opt.label}</span>
                         {"badge" in opt && opt.badge && (
-                          <span className="absolute right-3 top-0 z-10 rounded-full bg-[#EA580C] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+                          <span
+                            className={cn(
+                              "rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none",
+                              active
+                                ? "bg-white/20 text-white"
+                                : "bg-[#EA580C]/12 text-[#EA580C]"
+                            )}
+                          >
                             {opt.badge}
                           </span>
                         )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleRecalculate({
-                              duration: opt.value,
-                            })
-                          }
-                          className={cn(
-                            "w-full rounded-xl border px-4 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
-                            active
-                              ? "border-[#C83E4D] bg-[#C83E4D] text-white shadow-2xs"
-                              : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#C83E4D] hover:bg-[#FDF2F4] dark:hover:bg-rose-950/30"
-                          )}
-                        >
-                          {opt.label}
-                        </button>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="space-y-2.5 pt-1">
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+              <div className="space-y-2 pt-1 border-t border-[var(--border-light)]">
+                <label className="block text-xs font-bold text-[var(--text-primary)]">
                   Is the proposer from Zone 2 willing to opt for Zone 1 coverage?
-                </h3>
+                </label>
                 <AppSelect
                   options={GC_ZONE_OPTIONS}
                   value={sessionState.formData.zone}
@@ -634,21 +683,21 @@ export function GCFullQuotationPreviewClient() {
           </div>
 
           {/* RIGHT: Insured Members Card on top + Premium Summary Card underneath */}
-          <div className="xl:col-span-5 space-y-5">
+          <div className="xl:col-span-5 space-y-4 sm:space-y-5">
             <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
               <button
                 type="button"
                 onClick={() => setMembersExpanded((v) => !v)}
-                className="w-full flex items-center justify-between border-b border-[var(--border)] px-5 py-4 text-left hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between border-b border-[var(--border-light)] px-4 sm:px-5 py-3.5 text-left hover:bg-[var(--surface-muted)]/40 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
                     <Users className="h-4 w-4" />
                   </span>
-                  <span className="text-sm font-bold text-[var(--text-primary)]">
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                     Insured Members Details
                   </span>
-                  <span className="rounded-md bg-[#FDF2F4] dark:bg-rose-950/40 px-2 py-0.5 text-xs font-bold text-[#C83E4D] dark:text-rose-400">
+                  <span className="rounded-md bg-[#FDF2F4] dark:bg-rose-950/40 px-2 py-0.5 text-[11px] font-bold text-[#C83E4D] dark:text-rose-400">
                     {pq.members.length}
                   </span>
                 </div>
@@ -660,7 +709,7 @@ export function GCFullQuotationPreviewClient() {
               </button>
 
               {membersExpanded && (
-                <div className="p-4 space-y-3">
+                <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-3">
                   {pq.members.map((m, idx) => {
                     const displayRel = relationDisplayName(m.relation);
                     const avatarChar = displayRel.charAt(0).toUpperCase();
@@ -691,16 +740,16 @@ export function GCFullQuotationPreviewClient() {
                     return (
                       <div
                         key={`${m.memberId}_${idx}`}
-                        className="rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3"
+                        className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/45 px-3 py-2.5 sm:px-4 sm:py-3"
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C83E4D] text-xs font-bold text-white">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#C83E4D] text-xs font-bold text-white">
                               {avatarChar}
                             </span>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                                <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                                   {m.insuredName || displayRel}
                                 </h4>
                                 {idx === 0 && (
@@ -708,11 +757,11 @@ export function GCFullQuotationPreviewClient() {
                                     HEAD
                                   </span>
                                 )}
-                                <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--text-body)]">
+                                <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                                   {m.relation}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                              <p className="mt-0.5 text-[11px] sm:text-xs text-[var(--text-secondary)]">
                                 {m.age ? `${m.age} Years` : "Covered"}
                                 {m.dob ? ` • ${m.dob}` : ""}
                                 {m.bmi ? ` • BMI ${m.bmi}` : ""}
@@ -721,7 +770,7 @@ export function GCFullQuotationPreviewClient() {
                           </div>
 
                           <div className="text-right shrink-0">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                            <p className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-[110px] ml-auto">
                               {selectedPlanName}
                             </p>
                             <div className="mt-0.5 flex items-center justify-end gap-1.5">
@@ -730,7 +779,7 @@ export function GCFullQuotationPreviewClient() {
                                   {inr(originalBeforeDiscount)}
                                 </span>
                               )}
-                              <span className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] tabular-nums">
+                              <span className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                                 {inr(m.perPersonPremium)}
                               </span>
                             </div>
@@ -743,11 +792,11 @@ export function GCFullQuotationPreviewClient() {
                         </div>
 
                         {isIndividual && sumInsuredOptions.length > 0 && (
-                          <div className="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between gap-3">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
+                          <div className="mt-2.5 pt-2.5 border-t border-[var(--border-light)] flex items-center justify-between gap-2.5">
+                            <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
                               Sum Insured
                             </span>
-                            <div className="w-44 sm:w-48">
+                            <div className="w-40 sm:w-48">
                               <AppSelect
                                 options={sumInsuredOptions}
                                 value={currentMemberSi}
@@ -778,24 +827,27 @@ export function GCFullQuotationPreviewClient() {
             </div>
 
             {/* Premium Summary Card */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5 shadow-2xs">
+            <div
+              id="gc-full-premium-summary"
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 2xl:p-6 space-y-4 shadow-2xs"
+            >
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
-                  <IndianRupee className="h-5 w-5" />
+                <span className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/40 text-[#C83E4D] dark:text-rose-400">
+                  <IndianRupee className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)]">
+                  <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                     Premium Summary
                   </h3>
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-[11px] sm:text-xs text-[var(--text-secondary)]">
                     Detailed tax &amp; discount breakdown
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3 text-sm pt-1">
+              <div className="space-y-2.5 text-xs sm:text-sm pt-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[var(--text-body)]">Base Premium</span>
+                  <span className="text-[var(--text-secondary)]">Base Premium</span>
                   <span className="font-bold text-[var(--text-primary)] tabular-nums">
                     {inr(pq.basePremium)}
                   </span>
@@ -831,7 +883,7 @@ export function GCFullQuotationPreviewClient() {
                 )}
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[var(--text-body)]">Net Premium</span>
+                  <span className="text-[var(--text-secondary)]">Net Premium</span>
                   <span className="font-bold text-[var(--text-primary)] tabular-nums">
                     {inr(pq.premWithoutServiceTax)}
                   </span>
@@ -853,9 +905,9 @@ export function GCFullQuotationPreviewClient() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#FECDD3] dark:border-rose-900/50 bg-[#FDF2F4] dark:bg-rose-950/30 px-4 py-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-xl border border-[#FECDD3] dark:border-rose-900/50 bg-gradient-to-r from-[#FDF2F4] to-[#FFF7F8] dark:from-rose-950/35 dark:to-rose-950/20 px-3.5 py-3 sm:px-4 sm:py-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
+                  <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
                     Final Payable Premium
                   </p>
                   <p className="text-[11px] text-[var(--text-secondary)]">
@@ -864,7 +916,7 @@ export function GCFullQuotationPreviewClient() {
                       : "Inclusive of all taxes"}
                   </p>
                 </div>
-                <span className="text-2xl sm:text-[26px] font-extrabold text-[#C83E4D] dark:text-rose-400 tabular-nums">
+                <span className="text-xl sm:text-2xl font-extrabold text-[#C83E4D] dark:text-rose-400 tabular-nums whitespace-nowrap">
                   {inr(pq.finalPremium)}
                 </span>
               </div>

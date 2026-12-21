@@ -57,9 +57,9 @@ export function DataTablePagination({
       : null;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-[var(--border)] bg-[var(--surface-secondary)]/55 text-xs">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 px-3.5 py-2.5 sm:px-4 sm:py-3 border-t border-[var(--border)] bg-[var(--surface-secondary)]/55 text-xs">
       {/* Left: Summary Count */}
-      <div className="text-[var(--text-secondary)] font-medium">
+      <div className="text-[var(--text-secondary)] font-medium text-center sm:text-left">
         {totalItems !== undefined ? (
           <span>
             Showing{" "}
@@ -91,7 +91,7 @@ export function DataTablePagination({
       </div>
 
       {/* Right: Page Size Selector & Controls */}
-      <div className="flex items-center gap-4 sm:gap-6">
+      <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-5">
         {onPageSizeChange && (
           <div className="flex items-center gap-2">
             <span className="text-[var(--text-secondary)] whitespace-nowrap hidden sm:inline">

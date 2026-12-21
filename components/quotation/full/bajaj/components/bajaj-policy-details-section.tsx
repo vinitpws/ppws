@@ -172,6 +172,7 @@ export function BajajPolicyDetailsSection({
       title="2. Policy, Location & Plan Features"
       description="Configure Bajaj product variant, pincode zone, waiting periods, Plan 9 benefits, and riders."
       icon={FileText}
+      brandTone="blue"
     >
       <div className="space-y-5">
         {/* Product & Cover Row */}
@@ -624,53 +625,40 @@ export function BajajPolicyDetailsSection({
                             locked ? "cursor-default" : "cursor-pointer",
                             checked
                               ? "border-[#0284C7] ring-1 ring-[#0284C7]/20"
-                              : "border-[var(--input-border)] hover:border-[#93C5FD]"
+                              : "border-[var(--border)] hover:border-[#93C5FD]"
                           )}
                         >
-                          <div className="flex items-center justify-between gap-2.5">
-                            <div className="min-w-0 space-y-1">
-                              <span className="block text-xs font-semibold text-[var(--text-primary)] leading-snug">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1 min-w-0 space-y-1.5">
+                              <span className="block text-xs font-semibold text-[var(--text-primary)] leading-snug break-words">
                                 {rider.name}
                               </span>
-                              {isExtMedical && (
-                                <span className="inline-block text-[10px] font-semibold text-[#0277BD] dark:text-sky-300">
-                                  {extMedDisplayText}
-                                </span>
-                              )}
-                              {isInstaShield && (
-                                <span className="inline-block rounded border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300">
-                                  Age ≤ 55 yrs • Opens Medical Declaration
-                                </span>
+
+                              {(locked || isExtMedical || isInstaShield) && (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {locked && (
+                                    <span className="inline-flex items-center rounded bg-[#0284C7] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                                      INCLUDED
+                                    </span>
+                                  )}
+                                  {isExtMedical && (
+                                    <span className="text-[10.5px] font-semibold text-[#0277BD] dark:text-sky-300">
+                                      {extMedDisplayText}
+                                    </span>
+                                  )}
+                                  {isInstaShield && (
+                                    <span className="inline-block rounded border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-700 dark:text-amber-300">
+                                      Age ≤ 55 yrs • Opens Medical Declaration
+                                    </span>
+                                  )}
+                                </div>
                               )}
                             </div>
 
                             <div
-                              className="flex items-center gap-2 shrink-0"
+                              className="shrink-0 pt-0.5"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              {locked && (
-                                <span className="rounded bg-[#0284C7] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
-                                  INCLUDED
-                                </span>
-                              )}
-
-                              {isAirAmbulance && checked && (
-                                <div className="w-[108px]">
-                                  <AppSelect
-                                    options={AIR_AMBULANCE_COVER_OPTIONS}
-                                    value={airAmbVal}
-                                    size="sm"
-                                    searchable={false}
-                                    disabled={locked}
-                                    onChange={(val) => {
-                                      if (!locked) {
-                                        onRiderAmountChange("addon35", val);
-                                      }
-                                    }}
-                                  />
-                                </div>
-                              )}
-
                               <Switch
                                 checked={checked}
                                 disabled={locked}
@@ -681,6 +669,31 @@ export function BajajPolicyDetailsSection({
                               />
                             </div>
                           </div>
+
+                          {isAirAmbulance && checked && (
+                            <div
+                              className="pt-2.5 border-t border-[var(--border-light)] flex items-center justify-between gap-2.5"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <span className="text-[11px] font-semibold text-[var(--text-secondary)] shrink-0">
+                                Cover Limit
+                              </span>
+                              <div className="w-36 sm:w-40">
+                                <AppSelect
+                                  options={AIR_AMBULANCE_COVER_OPTIONS}
+                                  value={airAmbVal}
+                                  size="sm"
+                                  searchable={false}
+                                  disabled={locked}
+                                  onChange={(val) => {
+                                    if (!locked) {
+                                      onRiderAmountChange("addon35", val);
+                                    }
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })}

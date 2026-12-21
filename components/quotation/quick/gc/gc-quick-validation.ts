@@ -77,7 +77,7 @@ export function createEmptyGcMember(index: number, sumInsured = ""): GCQuickMemb
   return {
     id: `gc_mem_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 6)}`,
     name: `Member ${index + 1}`,
-    age: index === 0 ? "26-30" : index === 1 ? "18-25" : "0-17",
+    age: "",
     sum_insured: sumInsured,
     relation,
     gender: inferGenderFromRelation(relation),

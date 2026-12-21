@@ -9,7 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { features } from "@/components/ui/data-table/data-table-features";
 import { ManagementTableCard } from "@/components/ui/data-table/management-table-card";
-import { ColumnVisibilityPopover } from "@/components/ui/data-table/table-primitives";
+import { MobileRecordCard } from "@/components/ui/data-table/mobile-record-card";
+import {
+  ColumnVisibilityPopover,
+  TableActionButtons,
+  TagBadge,
+} from "@/components/ui/data-table/table-primitives";
 import {
   getPplColumns,
   PPL_TOGGLEABLE_COLUMNS,
@@ -38,15 +43,20 @@ import {
   Filter,
   Layers,
   type LucideIcon,
+  Mail,
+  MapPin,
   MessageSquare,
+  Phone,
   Printer,
   RotateCcw,
   Search,
+  Sparkles,
   Target,
   UserCheck,
   UserSearch,
   X,
 } from "lucide-react";
+import { getInitials } from "@/lib/formatters/string";
 import { cn } from "@/lib/utils";
 
 const STAGE_ICON_MAP: Record<PplStageFilter, LucideIcon> = {
@@ -312,33 +322,34 @@ export function PplDashboardClient() {
           { label: "PPL" },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={handleExportExcel}
-              className="gap-1.5"
+              className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1.5 whitespace-nowrap shrink-0"
             >
-              <FileSpreadsheet className="h-4 w-4" />
-              Export Excel
+              <FileSpreadsheet className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span>Export Excel</span>
             </Button>
             <Button
               type="button"
               variant="teal"
               size="sm"
               onClick={handleExportPdf}
-              className="gap-1.5"
+              className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1.5 whitespace-nowrap shrink-0"
             >
-              <Printer className="h-4 w-4" />
-              Export PDF
+              <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span>Export PDF</span>
             </Button>
           </div>
         }
       />
 
-      <div className="p-6 space-y-6">
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className="p-3.5 sm:p-5 2xl:p-6 space-y-3.5 sm:space-y-5">
+        {/* Stage Filter Strip: Single-row swipeable pills on mobile, 4/7-col grid on tablet/MacBook */}
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-2 sm:gap-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 lg:grid-cols-7 sm:overflow-visible sm:pb-0">
           {STAGE_CARDS.map((card) => {
             const isSelected = selectedStage === card.key;
             const StageIcon = card.icon;
@@ -351,16 +362,17 @@ export function PplDashboardClient() {
                   setPagination((prev) => ({ ...prev, pageIndex: 0 }));
                 }}
                 className={cn(
-                  "flex flex-col items-start justify-between rounded-xl border p-4 text-left transition-all cursor-pointer",
+                  "group relative flex flex-col items-start justify-between rounded-xl border p-3 sm:p-3.5 text-left transition-all duration-150 cursor-pointer",
+                  "min-w-[116px] shrink-0 snap-start sm:min-w-0",
                   isSelected
-                    ? "border-[var(--teal)] bg-[var(--teal)] text-white shadow-sm"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--teal)]/50 hover:bg-[var(--section-teal)]"
+                    ? "border-[var(--teal-dark)] bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] text-white shadow-md ring-2 ring-[var(--teal)]/20"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--teal)]/50 hover:bg-[var(--section-teal)]/70 shadow-2xs"
                 )}
               >
-                <div className="flex w-full items-center justify-between gap-2">
+                <div className="flex w-full items-center justify-between gap-1.5">
                   <span
                     className={cn(
-                      "text-xs font-semibold uppercase tracking-wider",
+                      "text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider truncate",
                       isSelected
                         ? "text-white/90"
                         : "text-[var(--text-secondary)]"
@@ -368,30 +380,40 @@ export function PplDashboardClient() {
                   >
                     {card.label}
                   </span>
-                  <StageIcon
+                  <span
                     className={cn(
-                      "h-4 w-4 shrink-0",
-                      isSelected ? "text-white/85" : "text-[var(--teal)]"
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors",
+                      isSelected
+                        ? "bg-white/15 text-white"
+                        : "bg-[var(--section-teal)] text-[var(--teal-dark)]"
                     )}
-                  />
+                  >
+                    <StageIcon className="h-3.5 w-3.5" />
+                  </span>
                 </div>
-                <div className="mt-2.5 text-2xl font-bold tracking-tight">
-                  <AnimatedCount value={stageCounts[card.key] ?? 0} />
+                <div className="mt-2 flex w-full items-baseline justify-between gap-1">
+                  <span className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums">
+                    <AnimatedCount value={stageCounts[card.key] ?? 0} />
+                  </span>
+                  {isSelected && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-white/90 shrink-0" />
+                  )}
                 </div>
               </button>
             );
           })}
         </div>
 
-        <Card className="border border-[var(--border)] bg-[var(--surface)]">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="flex-1 max-w-md">
+        <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
+          <CardContent className="p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="flex-1 w-full lg:max-w-md">
                 <Input
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search prospect name, mobile, email, RM..."
+                  className="h-9 sm:h-10"
                   leftIcon={
                     <Search className="h-4 w-4 text-[var(--text-muted)]" />
                   }
@@ -418,28 +440,30 @@ export function PplDashboardClient() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setDrawerOpen(true)}
-                  className="gap-1.5"
+                  className="h-8 sm:h-9 px-2.5 sm:px-3 text-xs gap-1.5 shrink-0 whitespace-nowrap"
                 >
-                  <Filter className="h-4 w-4 text-[var(--teal-dark)]" />
+                  <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--teal-dark)]" />
                   <span>Filters</span>
                   {activeDrawerCount > 0 && (
-                    <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--teal)] px-1.5 text-[10px] font-bold text-white">
+                    <span className="ml-0.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[var(--teal)] px-1 text-[10px] font-bold text-white">
                       {activeDrawerCount}
                     </span>
                   )}
                 </Button>
 
-                <ColumnVisibilityPopover
-                  columns={PPL_TOGGLEABLE_COLUMNS}
-                  getColumn={(id) => table.getColumn(id)}
-                  title="Toggle Table Columns"
-                />
+                <div className="hidden md:block shrink-0">
+                  <ColumnVisibilityPopover
+                    columns={PPL_TOGGLEABLE_COLUMNS}
+                    getColumn={(id) => table.getColumn(id)}
+                    title="Toggle Table Columns"
+                  />
+                </div>
 
                 {activeFilterSummary.length > 0 && (
                   <Button
@@ -447,7 +471,7 @@ export function PplDashboardClient() {
                     variant="ghost"
                     size="sm"
                     onClick={handleResetAllFilters}
-                    className="gap-1.5 text-[var(--error)] hover:bg-[var(--error)]/10 hover:text-[var(--error)]"
+                    className="h-8 sm:h-9 px-2.5 text-xs gap-1.5 text-[var(--error)] hover:bg-[var(--error)]/10 hover:text-[var(--error)] shrink-0 whitespace-nowrap"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Reset All
@@ -457,15 +481,25 @@ export function PplDashboardClient() {
             </div>
 
             {activeFilterSummary.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--section-blue)] px-3.5 py-2 text-xs text-[var(--text-primary)]">
-                <span>
-                  <strong className="font-semibold">Active Filters:</strong>{" "}
-                  {activeFilterSummary.join("  •  ")}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--section-blue)]/80 px-3 py-2 text-xs text-[var(--text-primary)]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[var(--primary)] mr-1">
+                    <Sparkles className="h-3 w-3" />
+                    Active:
+                  </span>
+                  {activeFilterSummary.map((chip) => (
+                    <span
+                      key={chip}
+                      className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={handleResetAllFilters}
-                  className="font-semibold text-[var(--teal-dark)] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[var(--teal-dark)] hover:underline cursor-pointer shrink-0"
                 >
                   Clear all
                 </button>
@@ -492,6 +526,115 @@ export function PplDashboardClient() {
             setPagination({ pageIndex: 0, pageSize: newSize })
           }
           onRowClick={(row) => handleRowNavigate(row)}
+          renderMobileCard={(row: PplProspect) => {
+            const lower = row.prospect_status.toLowerCase();
+            const statusTone =
+              lower === "sell"
+                ? "success"
+                : lower === "closing"
+                  ? "blue"
+                  : "neutral";
+            const totalSteps = Math.max(1, row.total_steps || 6);
+            const progressPct = Math.min(
+              100,
+              Math.round(((row.current_step || 1) / totalSteps) * 100)
+            );
+            return (
+              <MobileRecordCard
+                onClick={() => handleRowNavigate(row)}
+                className="overflow-hidden border-[var(--border)] hover:shadow-sm"
+                headerLeft={
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--teal)] to-[var(--primary)] text-xs font-bold text-white shadow-2xs">
+                      {getInitials(row.name || "PP")}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[var(--text-primary)] truncate">
+                        {row.name}
+                      </p>
+                      <p className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] truncate">
+                        <MapPin className="h-3 w-3 shrink-0 text-[var(--teal)]" />
+                        <span className="truncate">
+                          {row.city || row.state || "Location N/A"}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                }
+                headerRight={
+                  <TagBadge tone={statusTone} dot>
+                    {row.prospect_status}
+                  </TagBadge>
+                }
+                title={
+                  <div className="space-y-1.5 pt-0.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-[var(--teal-dark)]">
+                        {row.current_stage}
+                      </span>
+                      <span className="font-medium text-[var(--text-secondary)] tabular-nums">
+                        Step {row.current_step}/{totalSteps} ({progressPct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-secondary)]">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[var(--teal)] to-[var(--primary)] transition-all duration-300"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                }
+                badges={
+                  <div
+                    className="flex flex-wrap items-center gap-1.5 pt-1"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <TagBadge tone="blue">{row.lead_source}</TagBadge>
+                    {row.mobile && row.mobile !== "—" && (
+                      <a
+                        href={`tel:${row.mobile}`}
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--teal)] hover:text-[var(--teal-dark)]"
+                      >
+                        <Phone className="h-3 w-3 text-[var(--teal)]" />
+                        {row.mobile}
+                      </a>
+                    )}
+                    {row.email && row.email !== "—" && (
+                      <a
+                        href={`mailto:${row.email}`}
+                        className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                      >
+                        <Mail className="h-3 w-3 shrink-0 text-[var(--primary)]" />
+                        <span className="truncate max-w-[165px]">
+                          {row.email}
+                        </span>
+                      </a>
+                    )}
+                  </div>
+                }
+                metrics={[
+                  { label: "Assigned RM", value: row.assigned_rm || "—" },
+                  {
+                    label: "Created",
+                    value: formatDate(row.created_at, "short"),
+                  },
+                ]}
+                footerLeft={
+                  <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                    {row.meetings.length} Meetings •{" "}
+                    {row.approach_logs.length} Logs
+                  </span>
+                }
+                footerRight={
+                  <TableActionButtons
+                    onPreview={() => setPreviewTarget(row)}
+                    onEdit={() => handleRowNavigate(row)}
+                    editLabel="View"
+                  />
+                }
+              />
+            );
+          }}
           errorTitle="Unable to load PPL prospects"
           emptyTitle="No PPL prospects found"
           emptyDescription="Adjust your stage filter, search query, or date filters."

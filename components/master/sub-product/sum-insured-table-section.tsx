@@ -146,8 +146,177 @@ export function SumInsuredTableSection({
         description="Configure age brackets (0–100) and sum insured amounts. At least one row is required."
         icon={ShieldCheck}
       >
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-xl border border-[var(--border)]">
+        <div className="space-y-3.5 sm:space-y-4">
+          {/* Mobile Card Layout for Sum Insured Tiers */}
+          <div className="block md:hidden space-y-2.5">
+            {rows.map((row) => {
+              const isEditing = editingRowId === row.local_id;
+              return (
+                <div
+                  key={row.local_id}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 space-y-2.5"
+                >
+                  {isEditing ? (
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--text-secondary)]">
+                            Min Age
+                          </span>
+                          <AppSelect
+                            size="sm"
+                            searchable={false}
+                            options={ageOptions}
+                            value={editDraft.min_age}
+                            onChange={(val) =>
+                              setEditDraft((d) => ({ ...d, min_age: val }))
+                            }
+                          />
+                        </div>
+                        <div>
+                          <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--text-secondary)]">
+                            Max Age
+                          </span>
+                          <AppSelect
+                            size="sm"
+                            searchable={false}
+                            options={ageOptions}
+                            value={editDraft.max_age}
+                            onChange={(val) =>
+                              setEditDraft((d) => ({ ...d, max_age: val }))
+                            }
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--text-secondary)]">
+                          Sum Insured
+                        </span>
+                        <Input
+                          type="number"
+                          value={editDraft.total_sum}
+                          onChange={(e) =>
+                            setEditDraft((d) => ({
+                              ...d,
+                              total_sum: e.target.value,
+                            }))
+                          }
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => onEditingChange(null)}
+                          className="h-8 gap-1 px-2.5 text-xs"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="teal"
+                          size="sm"
+                          onClick={() => saveEdit(row)}
+                          className="h-8 gap-1 px-2.5 text-xs"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Save
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                          Age {row.min_age} – {row.max_age} yrs
+                        </p>
+                        <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
+                          ₹{Number(row.total_sum).toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => startEdit(row)}
+                          className="h-8 gap-1 px-2.5 text-xs"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDeleteTarget(row)}
+                          className="h-8 px-2 text-[var(--error)] hover:bg-rose-50 hover:border-rose-200"
+                          aria-label="Delete Sum Insured row"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Mobile Add Row Card */}
+            <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)]/60 p-3 space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--text-secondary)]">
+                    Min Age
+                  </span>
+                  <AppSelect
+                    size="sm"
+                    searchable={false}
+                    options={ageOptions}
+                    value={newMinAge}
+                    onChange={setNewMinAge}
+                  />
+                </div>
+                <div>
+                  <span className="mb-1 block text-[10.5px] font-semibold uppercase text-[var(--text-secondary)]">
+                    Max Age
+                  </span>
+                  <AppSelect
+                    size="sm"
+                    searchable={false}
+                    options={ageOptions}
+                    value={newMaxAge}
+                    onChange={setNewMaxAge}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  placeholder="Sum Insured (e.g. 500000)"
+                  value={newTotalSum}
+                  onChange={(e) => setNewTotalSum(e.target.value)}
+                  className="h-9 flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="teal"
+                  size="sm"
+                  onClick={handleAdd}
+                  className="h-9 gap-1 px-3.5 font-semibold shrink-0"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  ADD
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* 13" MacBook & Desktop Table */}
+          <div className="hidden md:block overflow-hidden rounded-xl border border-[var(--border)]">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -162,7 +331,7 @@ export function SumInsuredTableSection({
                   const isEditing = editingRowId === row.local_id;
                   return (
                     <TableRow key={row.local_id}>
-                      <TableCell className="text-center w-36">
+                      <TableCell className="text-center w-32 2xl:w-36">
                         {isEditing ? (
                           <AppSelect
                             size="sm"
@@ -177,7 +346,7 @@ export function SumInsuredTableSection({
                           <span>{row.min_age} yrs</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-center w-36">
+                      <TableCell className="text-center w-32 2xl:w-36">
                         {isEditing ? (
                           <AppSelect
                             size="sm"
@@ -206,7 +375,7 @@ export function SumInsuredTableSection({
                             className="h-9 max-w-[200px] mx-auto"
                           />
                         ) : (
-                          <span className="font-medium text-[var(--text-primary)]">
+                          <span className="font-medium text-[var(--text-primary)] tabular-nums">
                             {Number(row.total_sum).toLocaleString("en-IN")}
                           </span>
                         )}
@@ -268,7 +437,7 @@ export function SumInsuredTableSection({
 
                 {/* Bottom Input Row to Add Sum Insured */}
                 <TableRow className="bg-[var(--background)]/60 hover:bg-[var(--background)]/60">
-                  <TableCell className="w-36">
+                  <TableCell className="w-32 2xl:w-36">
                     <AppSelect
                       size="sm"
                       searchable={false}
@@ -277,7 +446,7 @@ export function SumInsuredTableSection({
                       onChange={setNewMinAge}
                     />
                   </TableCell>
-                  <TableCell className="w-36">
+                  <TableCell className="w-32 2xl:w-36">
                     <AppSelect
                       size="sm"
                       searchable={false}

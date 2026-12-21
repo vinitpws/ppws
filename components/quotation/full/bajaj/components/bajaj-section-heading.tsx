@@ -30,8 +30,8 @@ export function BajajSectionHeading({
         className
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-secondary)]/40 px-5 py-3.5">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-b border-[var(--border)] bg-[var(--surface-secondary)]/40 px-4 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <span className="h-6 w-1 shrink-0 rounded-full bg-[#0b7ac0]" />
           {Icon && (
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0b7ac0]/10 dark:bg-[#0b7ac0]/25 text-[#0b7ac0] dark:text-sky-400">
@@ -55,7 +55,7 @@ export function BajajSectionHeading({
         {rightSlot && <div className="shrink-0">{rightSlot}</div>}
       </div>
 
-      <div className="p-5 sm:p-6">{children}</div>
+      <div className="p-3.5 sm:p-5 2xl:p-6">{children}</div>
     </section>
   );
 }

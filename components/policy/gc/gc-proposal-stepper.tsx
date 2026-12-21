@@ -43,6 +43,7 @@ interface GcProposalStepperProps {
   currentStep: GcProposalViewStep;
   maxReachedStep: GcProposalViewStep;
   isNonStp?: boolean;
+  isPolicyCompleted?: boolean;
 }
 
 /**
@@ -54,6 +55,7 @@ export function GcProposalStepper({
   currentStep,
   maxReachedStep,
   isNonStp = false,
+  isPolicyCompleted = false,
 }: GcProposalStepperProps) {
   const stepRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -77,14 +79,24 @@ export function GcProposalStepper({
   const currentRank = getViewStepRank(currentStep);
   const maxRank = getViewStepRank(maxReachedStep);
   const progressPercent = Math.round(((activeIdx + 1) / items.length) * 100);
+  const isFinalStepSuccess = Boolean(currentStep === 9 && isPolicyCompleted);
 
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4 shadow-2xs space-y-3">
       {/* Progress Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center rounded-md bg-[#FDF2F4] px-2 py-0.5 text-[11px] font-bold text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold",
+              isFinalStepSuccess
+                ? "border border-emerald-200 bg-emerald-50 text-[#16845B] dark:border-emerald-800/60 dark:bg-emerald-950/35 dark:text-emerald-300"
+                : "bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300"
+            )}
+          >
+            {isFinalStepSuccess && <Check className="h-3 w-3 stroke-[2.5]" />}
             Step {activeStepMeta.badge} of {isNonStp ? 5 : items.length}
+            {isFinalStepSuccess ? " • Success" : ""}
           </span>
           <span className="text-xs font-semibold text-[var(--text-primary)]">
             {activeStepMeta.label}
@@ -92,12 +104,24 @@ export function GcProposalStepper({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <span className="text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
+          <span
+            className={cn(
+              "text-[11px] tabular-nums",
+              isFinalStepSuccess
+                ? "font-bold text-[#16845B] dark:text-emerald-300"
+                : "font-medium text-[var(--text-secondary)]"
+            )}
+          >
             {progressPercent}% Progress
           </span>
           <div className="h-1.5 w-24 sm:w-32 overflow-hidden rounded-full bg-[var(--border-light)]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#A32937] to-[#C83E4D] transition-all duration-300"
+              className={cn(
+                "h-full rounded-full transition-all duration-300",
+                isFinalStepSuccess
+                  ? "bg-gradient-to-r from-[#16845B] to-emerald-500"
+                  : "bg-gradient-to-r from-[#A32937] to-[#C83E4D]"
+              )}
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -108,8 +132,14 @@ export function GcProposalStepper({
       <div className="flex items-center gap-0 overflow-x-auto px-0.5 py-1 scrollbar-thin xl:overflow-visible xl:p-0">
         {items.map((item, idx) => {
           const itemRank = getViewStepRank(item.step);
-          const isActive = item.step === currentStep;
-          const isCompleted = itemRank < currentRank || itemRank < maxRank;
+          const isFinalItemSuccess = Boolean(
+            item.step === 9 && isPolicyCompleted && currentStep === 9
+          );
+          const isActive = item.step === currentStep && !isFinalItemSuccess;
+          const isCompleted =
+            isFinalItemSuccess ||
+            itemRank < currentRank ||
+            itemRank < maxRank;
           const isConnectorCompleted =
             itemRank < currentRank || itemRank < maxRank;
 

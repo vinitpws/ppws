@@ -814,6 +814,11 @@ export function GcProposalWizardClient({
           currentStep={currentStep}
           maxReachedStep={maxReachedStep}
           isNonStp={isNonStpFlow}
+          isPolicyCompleted={Boolean(
+            proposal.is_issued ||
+              proposal.issuance?.policy_number ||
+              proposal.is_existing_policy
+          )}
         />
 
         {currentStep === 1 && (

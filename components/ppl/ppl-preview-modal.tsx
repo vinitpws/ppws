@@ -42,33 +42,35 @@ export function PplPreviewModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[88vh] flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="border-b border-[var(--border)] bg-[var(--surface)] px-6 py-4 pr-12">
-          <DialogTitle className="text-base font-semibold">
+      <DialogContent className="w-[calc(100vw-1.25rem)] sm:w-full max-w-3xl max-h-[90dvh] flex flex-col p-0 overflow-hidden rounded-2xl">
+        <DialogHeader className="border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-6 sm:py-4 pr-12 text-left">
+          <DialogTitle className="text-sm sm:text-base font-semibold">
             Prospect Summary Preview
           </DialogTitle>
-          <DialogDescription className="text-xs">
+          <DialogDescription className="text-[11px] sm:text-xs">
             Overview for {prospect.name} ({prospect.current_stage} • Step{" "}
             {prospect.current_step}/{prospect.total_steps})
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 bg-[var(--background)]/50">
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-3.5 sm:space-y-4 bg-[var(--background)]/50">
           {/* Top Prospect Banner */}
-          <div className="rounded-xl bg-[var(--teal)] p-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
+          <div className="rounded-xl bg-gradient-to-br from-[var(--teal-dark)] via-[var(--teal)] to-[#1B7F8C] p-3.5 sm:p-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/20">
                 <User className="h-5 w-5" />
               </div>
-              <div>
-                <p className="text-base font-semibold">{prospect.name}</p>
-                <p className="text-xs text-white/85 mt-0.5">
+              <div className="min-w-0">
+                <p className="text-sm sm:text-base font-semibold truncate">
+                  {prospect.name}
+                </p>
+                <p className="text-xs text-white/85 mt-0.5 break-words">
                   {prospect.mobile} • {prospect.email}
                 </p>
               </div>
             </div>
-            <div className="text-left sm:text-right space-y-1">
-              <p className="text-xs font-medium">RM: {rmName}</p>
+            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+              <p className="text-xs font-medium text-white/90">RM: {rmName}</p>
               <TagBadge tone="teal" className="bg-white/95 border-white/20">
                 {prospect.prospect_status}
               </TagBadge>
@@ -107,20 +109,20 @@ export function PplPreviewModal({
 
           {/* Section 2: Activity Summary */}
           <PreviewSectionBox title="Activity Summary" icon={Activity}>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-[var(--border-light)] bg-[var(--background)] p-3.5">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="rounded-lg border border-[var(--border-light)] bg-[var(--background)] p-3 sm:p-3.5">
+                <p className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
                   Meetings Logged
                 </p>
-                <p className="text-xl font-bold text-[var(--teal-dark)] mt-1">
+                <p className="text-lg sm:text-xl font-bold text-[var(--teal-dark)] mt-1 tabular-nums">
                   {prospect.meetings.length}
                 </p>
               </div>
-              <div className="rounded-lg border border-[var(--border-light)] bg-[var(--background)] p-3.5">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+              <div className="rounded-lg border border-[var(--border-light)] bg-[var(--background)] p-3 sm:p-3.5">
+                <p className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
                   Approach Logs
                 </p>
-                <p className="text-xl font-bold text-[var(--primary)] mt-1">
+                <p className="text-lg sm:text-xl font-bold text-[var(--primary)] mt-1 tabular-nums">
                   {prospect.approach_logs.length}
                 </p>
               </div>
@@ -128,7 +130,7 @@ export function PplPreviewModal({
           </PreviewSectionBox>
         </div>
 
-        <DialogFooter className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-3.5 pt-3.5">
+        <DialogFooter className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-6 sm:py-3.5 flex-row justify-end gap-2">
           <Button
             type="button"
             variant="secondary"

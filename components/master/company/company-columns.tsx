@@ -113,7 +113,7 @@ export function getCompanyColumns({
         />
       ),
       cell: ({ row }) => (
-        <div className="min-w-[175px] text-center space-y-1">
+        <div className="min-w-[140px] 2xl:min-w-[175px] text-center space-y-1">
           <p className="font-medium text-[var(--text-primary)]">
             {row.original.insurance_company_name || "—"}
           </p>

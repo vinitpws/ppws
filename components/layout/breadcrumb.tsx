@@ -9,10 +9,13 @@ interface BreadcrumbItem {
 
 export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
   return (
-    <nav className="flex items-center space-x-1.5 text-xs text-[var(--text-muted)] select-none">
+    <nav
+      aria-label="Breadcrumb"
+      className="flex items-center space-x-1.5 text-[11px] sm:text-xs text-[var(--text-muted)] select-none overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       <Link
         href="/dashboard"
-        className="flex items-center hover:text-[var(--text-primary)] transition-colors"
+        className="flex items-center shrink-0 hover:text-[var(--text-primary)] transition-colors"
       >
         <Home className="h-3.5 w-3.5" />
       </Link>

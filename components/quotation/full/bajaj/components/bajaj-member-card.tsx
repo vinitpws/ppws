@@ -215,7 +215,7 @@ export function BajajMemberCard({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-[var(--border)] border-l-4 border-l-[#205F99] bg-[var(--surface)] shadow-2xs transition-all",
+        "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs transition-all",
         member.is_head && "ring-1 ring-[#205F99]/20",
         !isPresent && "pointer-events-none select-none"
       )}
@@ -223,95 +223,120 @@ export function BajajMemberCard({
       {/* Card Header */}
       <div
         onClick={onToggleExpand}
-        className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[#EAF3FA]/80 dark:bg-sky-950/35 px-4 py-2.5 cursor-pointer select-none"
+        className="border-b border-[var(--border-light)] bg-[var(--surface)] px-3 sm:px-4 py-2.5 cursor-pointer select-none"
       >
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#205F99] text-xs font-bold text-white shadow-2xs">
-            {index + 1}
-          </span>
-          <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
-            {fullNameDisplay || `Member #${index + 1}`}
-          </span>
-
-          {member.is_head && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#205F99] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-              <Crown className="h-3 w-3" />
-              Head of Family
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#205F99] text-xs font-bold text-white shadow-2xs">
+              {index + 1}
             </span>
-          )}
-
-          {isProposerOnly && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-              Proposer Only (Not Insured)
+            <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+              {fullNameDisplay || `Member #${index + 1}`}
             </span>
-          )}
 
-          {member.relation && (
-            <span className="rounded-full border border-[#BFDBFE] dark:border-sky-800 bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#205F99] dark:text-sky-300">
-              {member.relation}
-            </span>
-          )}
-
-          {!isProposerOnly && debouncedBmi && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold",
-                debouncedBmi.colorClass
-              )}
-            >
-              <Activity className="h-3 w-3" />
-              BMI {debouncedBmi.bmi} • {debouncedBmi.category}
-            </span>
-          )}
-        </div>
-
-        <div
-          className="flex items-center gap-2 shrink-0"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={() => onSetHead(index)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer",
-              member.is_head
-                ? "border-[#0b7ac0] bg-[#0b7ac0]/12 dark:bg-sky-900/60 text-[#0b7ac0] dark:text-sky-300"
-                : "border-sky-200 dark:border-sky-800 bg-[var(--surface)] text-[var(--text-body)] hover:border-[#0b7ac0] hover:text-[#0b7ac0]"
+            {member.relation && (
+              <span className="hidden sm:inline-flex shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#205F99] dark:text-sky-300">
+                {member.relation}
+              </span>
             )}
-          >
-            <UserCheck className="h-3.5 w-3.5" />
-            <span>Head</span>
-          </button>
 
-          {totalMembers > 1 && (
+            {isProposerOnly && (
+              <span className="hidden md:inline-flex shrink-0 items-center rounded-full border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                Proposer Only
+              </span>
+            )}
+
+            {!isProposerOnly && debouncedBmi && (
+              <span
+                className={cn(
+                  "hidden md:inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap",
+                  debouncedBmi.colorClass
+                )}
+              >
+                <Activity className="h-3 w-3 shrink-0" />
+                BMI {debouncedBmi.bmi} • {debouncedBmi.category}
+              </span>
+            )}
+          </div>
+
+          <div
+            className="flex items-center gap-1.5 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
-              onClick={() => onRemoveMember(index)}
-              aria-label={`Remove Member ${index + 1}`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/50 bg-[var(--surface)] text-[#C83E4D] hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+              onClick={() => onSetHead(index)}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg border px-2 sm:px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                member.is_head
+                  ? "border-[#205F99] bg-[#205F99] text-white shadow-2xs"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[#205F99] hover:text-[#205F99]"
+              )}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              {member.is_head ? (
+                <Crown className="h-3 w-3 shrink-0" />
+              ) : (
+                <UserCheck className="h-3 w-3 shrink-0" />
+              )}
+              <span>{member.is_head ? "Head" : "Set Head"}</span>
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            aria-label={expanded ? "Collapse member card" : "Expand member card"}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface)] cursor-pointer"
-          >
-            {expanded ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
+            {totalMembers > 1 && (
+              <button
+                type="button"
+                onClick={() => onRemoveMember(index)}
+                aria-label={`Remove Member ${index + 1}`}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-900/50 bg-[var(--surface)] text-[#C83E4D] hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              aria-label={expanded ? "Collapse member card" : "Expand member card"}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] cursor-pointer"
+            >
+              {expanded ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
+
+        {(member.relation || isProposerOnly || (!isProposerOnly && debouncedBmi)) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-9 md:hidden">
+            {member.relation && (
+              <span className="sm:hidden inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#205F99] dark:text-sky-300 whitespace-nowrap">
+                {member.relation}
+              </span>
+            )}
+            {isProposerOnly && (
+              <span className="inline-flex items-center rounded-full border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 whitespace-nowrap">
+                Proposer Only
+              </span>
+            )}
+            {!isProposerOnly && debouncedBmi && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap",
+                  debouncedBmi.colorClass
+                )}
+              >
+                <Activity className="h-2.5 w-2.5 shrink-0" />
+                BMI {debouncedBmi.bmi} • {debouncedBmi.category}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Card Body */}
       {expanded && (
-        <div className="p-4 sm:p-5 space-y-5">
+        <div className="p-3.5 sm:p-4 2xl:p-5 space-y-4 sm:space-y-5">
           {/* 1. PERSONAL & OCCUPATION INFORMATION */}
           <div className="space-y-3">
             <CardSubHeader title="Personal & Occupation Details" />
@@ -898,33 +923,40 @@ export function BajajMemberCard({
                             }
                           }}
                           className={cn(
-                            "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors",
+                            "flex items-start justify-between gap-2.5 rounded-xl border bg-[var(--surface)] px-3.5 py-3 transition-colors",
                             locked || disabledByAge
                               ? "cursor-default opacity-85"
                               : "cursor-pointer",
                             checked
-                              ? "border-[#0284C7] bg-sky-50/70 dark:bg-sky-950/35"
-                              : "border-[var(--input-border)] bg-[var(--surface)]"
+                              ? "border-[#0284C7] ring-1 ring-[#0284C7]/20"
+                              : "border-[var(--border)] hover:border-[#93C5FD]"
                           )}
                         >
-                          <div className="min-w-0 space-y-0.5">
-                            <span className="block text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <span className="block text-xs font-semibold text-[var(--text-primary)] leading-snug break-words">
                               {rider.name}
                             </span>
-                            {isExtMedical && (
-                              <span className="block text-[10px] font-semibold text-[#0277BD] dark:text-sky-300">
-                                {formatExternalMedicalAidDisplay(
-                                  member.sum_insured
+                            {(locked || isExtMedical) && (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {locked && (
+                                  <span className="inline-block rounded bg-[#0284C7] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                                    INCLUDED
+                                  </span>
                                 )}
-                              </span>
-                            )}
-                            {locked && (
-                              <span className="inline-block rounded bg-[#0284C7] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
-                                INCLUDED
-                              </span>
+                                {isExtMedical && (
+                                  <span className="text-[10px] font-semibold text-[#0277BD] dark:text-sky-300">
+                                    {formatExternalMedicalAidDisplay(
+                                      member.sum_insured
+                                    )}
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </div>
-                          <div onClick={(e) => e.stopPropagation()}>
+                          <div
+                            className="shrink-0 pt-0.5"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <Switch
                               checked={checked}
                               disabled={locked || disabledByAge}

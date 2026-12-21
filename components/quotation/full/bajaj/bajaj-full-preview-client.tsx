@@ -422,102 +422,6 @@ function MemberCard({
   );
 }
 
-function MemberBottomSheet({
-  finalPremium,
-  basePremium,
-  netPremium,
-  taxAmount,
-  open,
-  onToggle,
-  onDownload,
-  onProceedProposal,
-  creatingPolicy,
-  canProceedProposal,
-}: {
-  finalPremium: number;
-  basePremium: number;
-  netPremium: number;
-  taxAmount: number;
-  open: boolean;
-  onToggle: () => void;
-  onDownload: () => void;
-  onProceedProposal: () => void;
-  creatingPolicy: boolean;
-  canProceedProposal: boolean;
-}) {
-  return (
-    <div className="xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[var(--input-border)] bg-[var(--surface)] px-4 py-3 shadow-lg">
-      {open && (
-        <div className="mb-3 space-y-2 border-b border-[var(--border)] pb-3 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--text-secondary)]">Base Premium</span>
-            <span className="font-bold text-[var(--text-primary)] tabular-nums">
-              {inr(basePremium)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--text-secondary)]">Net Premium</span>
-            <span className="font-bold text-[var(--text-primary)] tabular-nums">
-              {inr(netPremium)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--text-secondary)]">Tax Amount</span>
-            <span className="font-semibold text-[var(--text-secondary)] tabular-nums">
-              {inr(taxAmount)}
-            </span>
-          </div>
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onToggle}
-          className="flex items-center gap-2 text-left cursor-pointer"
-        >
-          <div>
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-              Final Payable
-            </span>
-            <span className="text-lg font-extrabold text-[#0277BD] dark:text-sky-400 tabular-nums">
-              {inr(finalPremium)}
-            </span>
-          </div>
-          {open ? (
-            <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
-          ) : (
-            <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
-          )}
-        </button>
-
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            onClick={onDownload}
-            className="gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white font-semibold"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download PDF
-          </Button>
-          {canProceedProposal && (
-            <Button
-              type="button"
-              size="sm"
-              isLoading={creatingPolicy}
-              onClick={onProceedProposal}
-              className="gap-1 bg-[#0277BD] hover:bg-[#01579B] text-white font-semibold"
-            >
-              Proposal
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function BajajFullQuotationPreviewClient() {
   const router = useRouter();
   const { user } = useAuth();
@@ -528,7 +432,6 @@ export function BajajFullQuotationPreviewClient() {
     useState<BajajFullPreviewSessionState | null>(null);
   const [mounted, setMounted] = useState(false);
   const [membersExpanded, setMembersExpanded] = useState(true);
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [agentPopupOpen, setAgentPopupOpen] = useState(false);
   const [reloadingSubMeta, setReloadingSubMeta] = useState(false);
   const [agentDetails, setAgentDetails] = useState<QuickQuoteAgentDetails>({
@@ -785,69 +688,89 @@ export function BajajFullQuotationPreviewClient() {
   );
 
   return (
-    <div className="flex flex-col w-full pb-24 xl:pb-0">
+    <div className="flex flex-col w-full">
       <BrandLoaderOverlay
         open={updateQuoteMutation.isPending || reloadingSubMeta}
         text="Recalculating Bajaj Full Quote..."
         subtext="Updating sum insured, plan variant & policy term premiums"
       />
 
-      <div className="p-6 w-full space-y-5">
-        {/* Solid Royal/Sky Bajaj Header Banner — Matching Quick Quotation Preview */}
-        <section className="rounded-2xl bg-[#0277BD] px-5 py-4 sm:px-6 sm:py-5 text-white shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <button
-                type="button"
-                onClick={() =>
-                  router.push("/admin/quotations/full-quotations/create")
-                }
-                aria-label="Back to providers"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 cursor-pointer"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-lg sm:text-xl font-bold tracking-tight">
-                    Bajaj Full Quotation
-                  </h1>
-                  <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
-                    FULL QUOTE
+      <div className="p-3 sm:p-4 2xl:p-6 w-full space-y-3.5 sm:space-y-4 2xl:space-y-5">
+        {/* Top Mobile/Desktop Back Strip (Outside Hero Banner) */}
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              router.push("/admin/quotations/full-quotations/create")
+            }
+            className="h-8 sm:h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)] shadow-2xs hover:bg-[var(--surface-muted)] gap-1.5"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Back to Insurers</span>
+          </Button>
+
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] dark:border-sky-900/60 bg-[#EAF3FA] dark:bg-sky-950/40 px-2.5 py-1 text-[11px] font-semibold text-[#0277BD] dark:text-sky-300">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#16845B]" />
+            <span>{fd.family_type.toUpperCase()} Quote Ready</span>
+          </div>
+        </div>
+
+        {/* Bajaj Royal/Sky Gradient Hero Banner */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0277BD] via-[#0266A4] to-[#01579B] p-4 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
+                  Bajaj Full Quotation
+                </h1>
+                <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                  FULL QUOTE
+                </span>
+                {!fd.selfcoveredflag && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                    <UserCheck className="h-3 w-3" />
+                    Proposer Only (Not Insured)
                   </span>
-                  {!fd.selfcoveredflag && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                      <UserCheck className="h-3 w-3" />
-                      Proposer Only (Not Insured)
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-xs text-white/85 truncate">
-                  Reference ID:{" "}
-                  {pq.quotationNumber || pq.transactionId || "FULL QUOTE"} •{" "}
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-white/90">
+                <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono font-medium">
+                  Ref: {pq.quotationNumber || pq.transactionId || "FULL QUOTE"}
+                </span>
+                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
                   {sessionState.productName}
-                </p>
+                </span>
+                {(sessionState.subProductName || fd.sub_plan || fd.plan) && (
+                  <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                    {sessionState.subProductName || fd.sub_plan || fd.plan}
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
               <Button
                 type="button"
                 size="sm"
                 onClick={handleEditQuote}
-                className="gap-1.5 bg-white text-[#0277BD] hover:bg-[#EAF3FA] font-semibold border-0 shadow-2xs"
+                className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-white dark:bg-slate-900 text-[#0277BD] dark:text-sky-300 hover:bg-[#EAF3FA] dark:hover:bg-slate-800 font-semibold border-0 shadow-2xs whitespace-nowrap shrink-0"
               >
-                <Edit3 className="h-3.5 w-3.5" />
-                Edit Quotation
+                <Edit3 className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Edit</span>
+                <span className="hidden sm:inline">Edit Quotation</span>
               </Button>
               <Button
                 type="button"
                 size="sm"
                 onClick={() => setAgentPopupOpen(true)}
-                className="gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs"
+                className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
               >
-                <Download className="h-3.5 w-3.5" />
-                Download Quote
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Download</span>
+                <span className="hidden sm:inline">Download Quote</span>
               </Button>
               {sessionState.quotationUuid && (
                 <Button
@@ -855,32 +778,51 @@ export function BajajFullQuotationPreviewClient() {
                   size="sm"
                   isLoading={createPolicyMutation.isPending}
                   onClick={() => void handleProceedToProposal()}
-                  className="gap-1.5 bg-[#16845B] hover:bg-[#126b49] text-white border border-white/25 font-semibold shadow-2xs"
+                  className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#16845B] hover:bg-[#126b49] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
                 >
-                  Proceed to Proposal
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <span className="sm:hidden">Proposal</span>
+                  <span className="hidden sm:inline">Proceed to Proposal</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </Button>
               )}
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#01579B] border border-white/25 px-3 py-1.5 text-xs font-semibold text-white">
-                <Users className="h-3.5 w-3.5" />
-                {fd.family_type}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#16845B] border border-white/25 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Success
-              </span>
             </div>
           </div>
         </section>
 
-        {/* 4-Card KPI Strip — Matching Quick Quotation Preview */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
-              <Hash className="h-4 w-4" />
+        {/* Mobile Quick Payable Highlight (Immediate Visibility on Phones) */}
+        <div className="xl:hidden rounded-2xl border border-[#BFDBFE] dark:border-sky-900/60 bg-gradient-to-r from-[#EAF3FA] to-white dark:from-sky-950/35 dark:to-[var(--surface)] px-4 py-3 flex items-center justify-between gap-3 shadow-2xs">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#01579B] dark:text-sky-300">
+              Final Payable ({fd.duration}{" "}
+              {Number(fd.duration) === 1 ? "Yr" : "Yrs"})
+            </p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-extrabold text-[#0277BD] dark:text-sky-400 tabular-nums">
+                {inr(premiums.finalPremium)}
+              </span>
+              {premiums.discountAmount > 0 && (
+                <span className="text-[11px] font-semibold text-[#16845B]">
+                  Saved {inr(premiums.discountAmount)}
+                </span>
+              )}
+            </div>
+          </div>
+          <a
+            href="#bajaj-full-premium-summary"
+            className="shrink-0 rounded-xl bg-[#0277BD] px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs hover:bg-[#01579B] transition-colors"
+          >
+            Breakdown
+          </a>
+        </div>
+
+        {/* 4-Card KPI Strip (2x2 on mobile, 4-col on 13" MacBook/desktop) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 2xl:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
+              <Hash className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Quotation No.
               </p>
               <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] font-mono truncate">
@@ -889,12 +831,12 @@ export function BajajFullQuotationPreviewClient() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
-              <ReceiptText className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
+              <ReceiptText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Transaction ID
               </p>
               <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] font-mono truncate">
@@ -903,26 +845,26 @@ export function BajajFullQuotationPreviewClient() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
-              <Shield className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
+              <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Company
               </p>
               <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
-                BAJAJ GENERAL INSURANCE
+                BAJAJ GENERAL
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-2xs">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
-              <Users className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
+              <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate">
                 Members
               </p>
               <p className="mt-0.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -934,16 +876,21 @@ export function BajajFullQuotationPreviewClient() {
         </div>
 
         {/* Middle Row: Left Controls Card (7 cols) + Right Members & Premium Summary (5 cols) */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* LEFT: Sum Insured Grid, Plan Variant, Policy Term & Policy Summary */}
-          <div className="xl:col-span-7 flex h-full flex-col gap-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xs">
-            <div className="space-y-6 shrink-0">
+          <div className="xl:col-span-7 flex flex-col gap-4 sm:gap-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-5 2xl:p-6 shadow-2xs">
+            <div className="space-y-4 sm:space-y-5 shrink-0">
             {fd.family_type === "FAMILY" && sumInsuredOptions.length > 0 && (
-              <div className="space-y-3">
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                  Select Sum Insured
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                    Select Sum Insured
+                  </h3>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Tap to recalculate
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
                   {sumInsuredOptions.map((si) => {
                     const active = si.value === fd.sum_insured;
                     return (
@@ -963,10 +910,10 @@ export function BajajFullQuotationPreviewClient() {
                           })
                         }
                         className={cn(
-                          "rounded-xl border px-4 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer tabular-nums",
+                          "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer tabular-nums",
                           active
-                            ? "border-[#0277BD] bg-[#0277BD] text-white shadow-2xs"
-                            : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
+                            ? "border-[#0277BD] bg-[#0277BD] text-white shadow-xs"
+                            : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
                         )}
                       >
                         {si.label}
@@ -977,13 +924,13 @@ export function BajajFullQuotationPreviewClient() {
               </div>
             )}
 
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+            <div className="space-y-2.5">
+              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                 Policy Term (Years)
               </h3>
               <div
                 className={cn(
-                  "grid grid-cols-2 gap-2.5",
+                  "grid grid-cols-3 gap-2 sm:gap-2.5",
                   durationOpts.length === 5
                     ? "sm:grid-cols-5"
                     : "sm:grid-cols-3"
@@ -1006,10 +953,10 @@ export function BajajFullQuotationPreviewClient() {
                         });
                       }}
                       className={cn(
-                        "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer",
+                        "rounded-xl border px-2.5 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer",
                         active
-                          ? "border-[#0277BD] bg-[#0277BD] text-white shadow-2xs"
-                          : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
+                          ? "border-[#0277BD] bg-[#0277BD] text-white shadow-xs"
+                          : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
                       )}
                     >
                       {opt.label.replace(/\s*\(\d+\)/, "")}
@@ -1021,7 +968,7 @@ export function BajajFullQuotationPreviewClient() {
             </div>
 
             {/* Policy Details & Location Summary */}
-            <div className="flex flex-1 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)]/50 p-4 gap-3.5">
+            <div className="flex flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 p-3.5 sm:p-4 gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                   Policy Coverage &amp; Location Summary
@@ -1169,25 +1116,81 @@ export function BajajFullQuotationPreviewClient() {
             </div>
           </div>
 
-          {/* RIGHT: Premium Summary on top + Collapsible Insured Members Details underneath */}
-          <div className="xl:col-span-5 flex h-full flex-col gap-5">
+          {/* RIGHT: Insured Members Details on top + Premium Summary underneath (matching GC Full Preview) */}
+          <div className="xl:col-span-5 space-y-4 sm:space-y-5">
+            {/* Collapsible Insured Members Details Card */}
+            <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setMembersExpanded((v) => !v)}
+                className={cn(
+                  "w-full flex items-center justify-between px-4 sm:px-5 py-3.5 text-left hover:bg-[var(--surface-muted)]/40 transition-colors cursor-pointer",
+                  membersExpanded && "border-b border-[var(--border-light)]"
+                )}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
+                    <Users className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                    Insured Members Details
+                  </span>
+                  <span className="rounded-md bg-[#EAF3FA] dark:bg-sky-950/60 px-2 py-0.5 text-[11px] font-bold text-[#0277BD] dark:text-sky-300">
+                    {fd.members.length}
+                  </span>
+                </div>
+                {membersExpanded ? (
+                  <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
+                )}
+              </button>
+
+              {membersExpanded && (
+                <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+                  {fd.members.map((m, idx) => (
+                    <MemberCard
+                      key={m.id || idx}
+                      member={m}
+                      parsedMember={pq.members[idx]}
+                      index={idx}
+                      formData={fd}
+                      session={sessionState}
+                      occupationMap={occupationMap}
+                      onChangeIndividualSi={(targetIdx, nextSi) => {
+                        const nextMembers = fd.members.map((mem, i) =>
+                          i === targetIdx
+                            ? { ...mem, sum_insured: nextSi }
+                            : mem
+                        );
+                        void handleRecalculate({ members: nextMembers });
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Premium Summary Card */}
-            <div className="shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5 shadow-2xs">
+            <div
+              id="bajaj-full-premium-summary"
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 2xl:p-6 space-y-4 shadow-2xs"
+            >
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
-                  <IndianRupee className="h-5 w-5" />
+                <span className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
+                  <IndianRupee className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)]">
+                  <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                     Premium Summary
                   </h3>
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-[11px] sm:text-xs text-[var(--text-secondary)]">
                     Detailed tax &amp; discount breakdown
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3 text-sm pt-1">
+              <div className="space-y-2.5 text-xs sm:text-sm pt-1">
                 <PremiumRow
                   label="Base Premium"
                   value={inr(premiums.basePremium)}
@@ -1223,90 +1226,23 @@ export function BajajFullQuotationPreviewClient() {
                 />
               </div>
 
-              <div className="rounded-xl border border-[#BFDBFE] dark:border-sky-800 bg-[#EAF3FA]/80 dark:bg-sky-950/40 px-4 py-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-xl border border-[#BFDBFE] dark:border-sky-800 bg-gradient-to-r from-[#EAF3FA] to-[#F5FAFF] dark:from-sky-950/40 dark:to-sky-950/20 px-3.5 py-3 sm:px-4 sm:py-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
+                  <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
                     Final Payable Premium
                   </p>
                   <p className="text-[11px] text-[var(--text-secondary)]">
                     Inclusive of all taxes
                   </p>
                 </div>
-                <span className="text-2xl sm:text-[26px] font-extrabold text-[#0277BD] dark:text-sky-400 tabular-nums">
+                <span className="text-xl sm:text-2xl font-extrabold text-[#0277BD] dark:text-sky-400 tabular-nums whitespace-nowrap">
                   {inr(premiums.finalPremium)}
                 </span>
               </div>
             </div>
-
-            {/* Collapsible Insured Members Details Card */}
-            <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setMembersExpanded((v) => !v)}
-                className={cn(
-                  "w-full flex items-center justify-between px-5 py-4 text-left hover:bg-[var(--surface-hover)]/40 transition-colors cursor-pointer",
-                  membersExpanded && "border-b border-[var(--border)]"
-                )}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/60 text-[#0277BD] dark:text-sky-400">
-                    <Users className="h-4 w-4" />
-                  </span>
-                  <span className="text-sm font-bold text-[var(--text-primary)]">
-                    Insured Members Details
-                  </span>
-                  <span className="rounded-md bg-[#EAF3FA] dark:bg-sky-950/60 px-2 py-0.5 text-xs font-bold text-[#0277BD] dark:text-sky-300">
-                    {fd.members.length}
-                  </span>
-                </div>
-                {membersExpanded ? (
-                  <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
-                )}
-              </button>
-
-              {membersExpanded && (
-                <div className="p-4 space-y-3">
-                  {fd.members.map((m, idx) => (
-                    <MemberCard
-                      key={m.id || idx}
-                      member={m}
-                      parsedMember={pq.members[idx]}
-                      index={idx}
-                      formData={fd}
-                      session={sessionState}
-                      occupationMap={occupationMap}
-                      onChangeIndividualSi={(targetIdx, nextSi) => {
-                        const nextMembers = fd.members.map((mem, i) =>
-                          i === targetIdx
-                            ? { ...mem, sum_insured: nextSi }
-                            : mem
-                        );
-                        void handleRecalculate({ members: nextMembers });
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>
-
-      {/* Responsive Mobile Sticky Bottom Sheet */}
-      <MemberBottomSheet
-        finalPremium={premiums.finalPremium}
-        basePremium={premiums.basePremium}
-        netPremium={premiums.netPremium}
-        taxAmount={premiums.taxAmount}
-        open={mobileSheetOpen}
-        onToggle={() => setMobileSheetOpen((v) => !v)}
-        onDownload={() => setAgentPopupOpen(true)}
-        onProceedProposal={() => void handleProceedToProposal()}
-        creatingPolicy={createPolicyMutation.isPending}
-        canProceedProposal={Boolean(sessionState.quotationUuid)}
-      />
 
       <AgentDetailsPopup
         open={agentPopupOpen}

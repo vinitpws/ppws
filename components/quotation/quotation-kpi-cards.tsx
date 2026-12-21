@@ -85,7 +85,7 @@ export function QuotationKpiCards({
   onSelectStatus: (status: QuotationStatusFilter) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 2xl:gap-4">
       {STAT_CARDS.map((card) => {
         const isActive = activeStatus === card.key;
         const Icon = card.icon;
@@ -97,7 +97,7 @@ export function QuotationKpiCards({
             type="button"
             onClick={() => onSelectStatus(card.key)}
             className={cn(
-              "relative flex items-center justify-between rounded-xl border p-4 text-left transition-all cursor-pointer shadow-2xs",
+              "relative flex items-center justify-between gap-2 rounded-xl border p-3.5 sm:p-4 text-left transition-all cursor-pointer shadow-2xs",
               isActive
                 ? card.activeBorderClass
                 : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)]/40"
@@ -106,7 +106,7 @@ export function QuotationKpiCards({
             {/* Pulsing active beacon indicator */}
             {isActive && (
               <span
-                className="absolute right-3 top-3 flex h-2.5 w-2.5"
+                className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3 flex h-2.5 w-2.5"
                 aria-hidden="true"
               >
                 <span
@@ -124,16 +124,16 @@ export function QuotationKpiCards({
               </span>
             )}
 
-            <div className="space-y-1.5 min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <div className="space-y-1 sm:space-y-1.5 min-w-0">
+              <p className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] truncate">
                 {card.label}
               </p>
               {isLoading ? (
-                <Skeleton className="h-7 w-16 rounded-md" />
+                <Skeleton className="h-6 sm:h-7 w-14 sm:w-16 rounded-md" />
               ) : (
                 <p
                   className={cn(
-                    "text-2xl font-bold tracking-tight",
+                    "text-xl sm:text-2xl font-bold tracking-tight tabular-nums",
                     isActive ? card.accentTextClass : "text-[var(--text-primary)]"
                   )}
                 >
@@ -144,11 +144,11 @@ export function QuotationKpiCards({
 
             <div
               className={cn(
-                "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
+                "flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl",
                 card.iconBoxClass
               )}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
             </div>
           </button>
         );

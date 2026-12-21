@@ -221,11 +221,13 @@ export function SummaryMetricCard({
   value,
   icon: Icon,
   tone = "teal",
+  className,
 }: {
   label: string;
   value: number | string;
   icon: LucideIcon;
   tone?: "teal" | "success" | "error";
+  className?: string;
 }) {
   const toneBox =
     tone === "error"
@@ -242,23 +244,28 @@ export function SummaryMetricCard({
         : "text-[var(--text-primary)]";
 
   return (
-    <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-      <CardContent className="p-4 flex items-center justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+    <Card
+      className={cn(
+        "border border-[var(--border)] bg-[var(--surface)] shadow-2xs",
+        className
+      )}
+    >
+      <CardContent className="p-3.5 sm:p-4 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[10.5px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] truncate">
             {label}
           </p>
-          <p className={cn("mt-1.5 text-2xl font-bold", valueColor)}>
+          <p className={cn("mt-1 sm:mt-1.5 text-xl sm:text-2xl font-bold tabular-nums", valueColor)}>
             {typeof value === "number" ? value.toLocaleString("en-IN") : value}
           </p>
         </div>
         <div
           className={cn(
-            "flex h-11 w-11 items-center justify-center rounded-xl",
+            "flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl",
             toneBox
           )}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
         </div>
       </CardContent>
     </Card>

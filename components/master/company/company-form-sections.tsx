@@ -57,7 +57,7 @@ export function CompanyBasicSection({
       description="Insurance partner identity, helpline, ADO code, category, and status."
       icon={Building2}
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
         <div>
           <FormFieldLabel htmlFor="company-insurance_company_name">
             Company Name
@@ -225,7 +225,7 @@ export function CompanyAddressLocationSections({
         description="Regional office address details and assigned Zone Head contact."
         icon={MapPin}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 2xl:gap-5">
           <div>
             <FormFieldLabel htmlFor="company-address_line1">
               Address Line 1
@@ -313,7 +313,7 @@ export function CompanyAddressLocationSections({
         description="State, city, and 6-digit postal pincode."
         icon={Navigation}
       >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
           <div>
             <FormFieldLabel>State</FormFieldLabel>
             <Select

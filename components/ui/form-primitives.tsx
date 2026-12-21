@@ -65,25 +65,34 @@ export function FormSectionCard({
   title,
   description,
   icon: Icon,
+  brandTone = "teal",
   children,
 }: {
   title: string;
   description: string;
   icon: LucideIcon;
+  brandTone?: "teal" | "crimson" | "blue";
   children: React.ReactNode;
 }) {
+  const iconColor =
+    brandTone === "crimson"
+      ? "h-4 w-4 shrink-0 text-[#C83E4D] dark:text-rose-400"
+      : brandTone === "blue"
+        ? "h-4 w-4 shrink-0 text-[#205F99] dark:text-sky-400"
+        : "h-4 w-4 shrink-0 text-[var(--teal-dark)]";
+
   return (
     <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-      <CardHeader className="border-b border-[var(--border-light)] px-6 py-4">
-        <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-          <Icon className="h-4 w-4 text-[var(--teal-dark)]" />
-          {title}
+      <CardHeader className="border-b border-[var(--border-light)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4">
+        <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+          <Icon className={iconColor} />
+          <span>{title}</span>
         </CardTitle>
-        <CardDescription className="text-xs text-[var(--text-secondary)]">
+        <CardDescription className="text-[11px] sm:text-xs text-[var(--text-secondary)]">
           {description}
         </CardDescription>
       </CardHeader>
-      <CardContent className="p-6">{children}</CardContent>
+      <CardContent className="p-3 sm:p-4 2xl:p-5">{children}</CardContent>
     </Card>
   );
 }

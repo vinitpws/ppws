@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -29,13 +30,15 @@ interface ManagementTableCardProps {
   onPageSizeChange: (size: number) => void;
   onRowClick?: (originalRow: any) => void;
   getRowClassName?: (originalRow: any) => string;
+  renderMobileCard?: (originalRow: any, index: number) => React.ReactNode;
   errorTitle: string;
   emptyTitle: string;
   emptyDescription: string;
 }
 
 /**
- * Shared table container with skeleton loading, error retry, empty state, and pagination.
+ * Shared table container with skeleton loading, error retry, empty state,
+ * mobile card rendering when `renderMobileCard` is provided, and pagination.
  */
 export function ManagementTableCard({
   table,
@@ -52,6 +55,7 @@ export function ManagementTableCard({
   onPageSizeChange,
   onRowClick,
   getRowClassName,
+  renderMobileCard,
   errorTitle,
   emptyTitle,
   emptyDescription,
@@ -61,51 +65,51 @@ export function ManagementTableCard({
   const colSpan = Math.max(1, visibleCols.length);
   const enableInnerScroll = pageSize > 20 && rows.length > 20;
 
-  return (
-    <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
-      <Table
-        containerClassName={
-          enableInnerScroll ? "max-h-[720px] overflow-y-auto" : undefined
-        }
-      >
-        <TableHeader
-          className={
-            enableInnerScroll
-              ? "sticky top-0 z-10 shadow-[0_1px_0_0_var(--border)]"
-              : undefined
-          }
-        >
-          {table.getHeaderGroups().map((headerGroup: any) => (
-            <TableRow key={headerGroup.id} className="hover:bg-transparent">
-              {headerGroup.headers.map((header: any) => (
-                <TableHead key={header.id} className="text-center">
-                  {header.isPlaceholder ? null : (
-                    <table.FlexRender header={header} />
-                  )}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
+  const paginationNode = (
+    <DataTablePagination
+      pageIndex={pageIndex}
+      pageSize={pageSize}
+      pageCount={pageCount}
+      totalItems={totalItems}
+      canPreviousPage={pageIndex > 0}
+      canNextPage={pageIndex + 1 < pageCount}
+      onPageChange={onPageChange}
+      onPageSizeChange={onPageSizeChange}
+      isLoading={isLoading || isFetching}
+    />
+  );
 
-        <TableBody>
+  return (
+    <>
+      {renderMobileCard && (
+        <div className="block md:hidden space-y-3">
           {isLoading ? (
-            Array.from({ length: 6 }).map((_, rIdx) => (
-              <TableRow key={`skel-${rIdx}`}>
-                {visibleCols.map((col: any) => (
-                  <TableCell key={`skel-cell-${rIdx}-${col.id}`}>
-                    <Skeleton className="h-4.5 w-full rounded-md" />
-                  </TableCell>
-                ))}
-              </TableRow>
+            Array.from({ length: 4 }).map((_, idx) => (
+              <Card
+                key={`mob-skel-${idx}`}
+                className="border border-[var(--border)] bg-[var(--surface)]"
+              >
+                <CardContent className="p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-5 w-16 rounded-md" />
+                  </div>
+                  <Skeleton className="h-5 w-44" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Skeleton className="h-10 w-full rounded-lg" />
+                    <Skeleton className="h-10 w-full rounded-lg" />
+                  </div>
+                  <Skeleton className="h-8 w-full rounded-lg" />
+                </CardContent>
+              </Card>
             ))
           ) : isError ? (
-            <TableRow>
-              <TableCell colSpan={colSpan} className="py-12 text-center">
+            <Card className="border border-[var(--border)] bg-[var(--surface)]">
+              <CardContent className="py-10 px-4 text-center">
                 <p className="text-sm font-semibold text-[var(--error)]">
                   {errorTitle}
                 </p>
-                <p className="text-xs text-[var(--text-secondary)] mt-1">
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   {errorMessage ||
                     "Please check your API connection and try again."}
                 </p>
@@ -118,62 +122,146 @@ export function ManagementTableCard({
                 >
                   Retry
                 </Button>
-              </TableCell>
-            </TableRow>
+              </CardContent>
+            </Card>
           ) : rows.length > 0 ? (
-            rows.map((row: any) => (
-              <TableRow
-                key={row.id}
-                onClick={
-                  onRowClick ? () => onRowClick(row.original) : undefined
-                }
-                className={
-                  getRowClassName
-                    ? `transition-colors ${onRowClick ? "cursor-pointer" : ""} ${getRowClassName(row.original)}`
-                    : onRowClick
-                      ? "cursor-pointer transition-colors hover:bg-[var(--table-row-hover)]"
-                      : "transition-colors hover:bg-[var(--table-row-hover)]"
-                }
-              >
-                {(typeof row.getVisibleCells === "function"
-                  ? row.getVisibleCells()
-                  : row.getAllCells()
-                ).map((cell: any) => (
-                  <TableCell key={cell.id} className="py-3.5 text-center">
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
-                ))}
-              </TableRow>
+            rows.map((row: any, idx: number) => (
+              <React.Fragment key={row.id ?? idx}>
+                {renderMobileCard(row.original, idx)}
+              </React.Fragment>
             ))
           ) : (
-            <TableRow>
-              <TableCell colSpan={colSpan} className="h-48 text-center">
-                <div className="flex flex-col items-center justify-center p-6">
-                  <Inbox className="h-8 w-8 text-[var(--text-muted)] mb-2" />
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {emptyTitle}
+            <Card className="border border-[var(--border)] bg-[var(--surface)]">
+              <CardContent className="py-10 px-4 flex flex-col items-center text-center">
+                <Inbox className="h-8 w-8 text-[var(--text-muted)] mb-2" />
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  {emptyTitle}
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {emptyDescription}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
+          <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
+            {paginationNode}
+          </div>
+        </div>
+      )}
+
+      <div
+        className={
+          renderMobileCard
+            ? "hidden md:block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-10 [&_th]:px-3 [&_td]:px-3 2xl:[&_th]:h-11 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
+            : "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-10 [&_th]:px-3 [&_td]:px-3 2xl:[&_th]:h-11 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
+        }
+      >
+        <Table
+          containerClassName={
+            enableInnerScroll ? "max-h-[720px] overflow-y-auto" : undefined
+          }
+        >
+          <TableHeader
+            className={
+              enableInnerScroll
+                ? "sticky top-0 z-10 shadow-[0_1px_0_0_var(--border)]"
+                : undefined
+            }
+          >
+            {table.getHeaderGroups().map((headerGroup: any) => (
+              <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                {headerGroup.headers.map((header: any) => (
+                  <TableHead key={header.id} className="text-center">
+                    {header.isPlaceholder ? null : (
+                      <table.FlexRender header={header} />
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 6 }).map((_, rIdx) => (
+                <TableRow key={`skel-${rIdx}`}>
+                  {visibleCols.map((col: any) => (
+                    <TableCell key={`skel-cell-${rIdx}-${col.id}`}>
+                      <Skeleton className="h-4.5 w-full rounded-md" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : isError ? (
+              <TableRow>
+                <TableCell colSpan={colSpan} className="py-12 text-center">
+                  <p className="text-sm font-semibold text-[var(--error)]">
+                    {errorTitle}
                   </p>
                   <p className="text-xs text-[var(--text-secondary)] mt-1">
-                    {emptyDescription}
+                    {errorMessage ||
+                      "Please check your API connection and try again."}
                   </p>
-                </div>
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={onRetry}
+                    className="mt-3"
+                  >
+                    Retry
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ) : rows.length > 0 ? (
+              rows.map((row: any) => (
+                <TableRow
+                  key={row.id}
+                  onClick={
+                    onRowClick ? () => onRowClick(row.original) : undefined
+                  }
+                  className={
+                    getRowClassName
+                      ? `transition-colors ${onRowClick ? "cursor-pointer" : ""} ${getRowClassName(row.original)}`
+                      : onRowClick
+                        ? "cursor-pointer transition-colors hover:bg-[var(--table-row-hover)]"
+                        : "transition-colors hover:bg-[var(--table-row-hover)]"
+                  }
+                >
+                  {(typeof row.getVisibleCells === "function"
+                    ? row.getVisibleCells()
+                    : row.getAllCells()
+                  ).map((cell: any) => (
+                    <TableCell
+                      key={cell.id}
+                      className="py-2.5 2xl:py-3.5 text-center"
+                    >
+                      <table.FlexRender cell={cell} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={colSpan} className="h-48 text-center">
+                  <div className="flex flex-col items-center justify-center p-6">
+                    <Inbox className="h-8 w-8 text-[var(--text-muted)] mb-2" />
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                      {emptyTitle}
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">
+                      {emptyDescription}
+                    </p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
 
-      <DataTablePagination
-        pageIndex={pageIndex}
-        pageSize={pageSize}
-        pageCount={pageCount}
-        totalItems={totalItems}
-        canPreviousPage={pageIndex > 0}
-        canNextPage={pageIndex + 1 < pageCount}
-        onPageChange={onPageChange}
-        onPageSizeChange={onPageSizeChange}
-        isLoading={isLoading || isFetching}
-      />
-    </div>
+        {paginationNode}
+      </div>
+    </>
   );
 }
