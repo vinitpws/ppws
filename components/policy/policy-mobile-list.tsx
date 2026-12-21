@@ -13,6 +13,7 @@ import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
+  getPolicyStageBadge,
 } from "@/helpers/policy.helper";
 import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ import {
   Download,
   Inbox,
   Loader2,
+  Phone,
   SquarePen,
   UserCheck,
 } from "lucide-react";
@@ -77,7 +79,7 @@ function MobileCopyChip({
     <button
       type="button"
       onClick={(e) => void handleCopy(e)}
-      className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)] cursor-pointer"
+      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)] cursor-pointer"
       aria-label={`Copy ${label}`}
     >
       {copied ? (
@@ -111,27 +113,29 @@ export function PolicyMobileList({
   onDownloadPdf,
 }: PolicyMobileListProps) {
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       {isLoading ? (
-        Array.from({ length: 4 }).map((_, idx) => (
-          <Card
-            key={`mob-skel-${idx}`}
-            className="border border-[var(--border)] bg-[var(--surface)]"
-          >
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-5 w-20 rounded-md" />
-              </div>
-              <Skeleton className="h-5 w-44" />
-              <div className="grid grid-cols-2 gap-2">
-                <Skeleton className="h-10 w-full rounded-lg" />
-                <Skeleton className="h-10 w-full rounded-lg" />
-              </div>
-              <Skeleton className="h-9 w-full rounded-lg" />
-            </CardContent>
-          </Card>
-        ))
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <Card
+              key={`mob-skel-${idx}`}
+              className="border border-[var(--border)] bg-[var(--surface)]"
+            >
+              <CardContent className="p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-5 w-20 rounded-md" />
+                </div>
+                <Skeleton className="h-5 w-44" />
+                <div className="grid grid-cols-2 gap-2">
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                </div>
+                <Skeleton className="h-9 w-full rounded-lg" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : isError ? (
         <Card className="border border-[var(--border)] bg-[var(--surface)]">
           <CardContent className="py-10 px-5 text-center">
@@ -165,180 +169,211 @@ export function PolicyMobileList({
           </CardContent>
         </Card>
       ) : (
-        items.map((item) => {
-          const primaryCode =
-            item.policy_number ||
-            (item.unique_code !== "—" ? item.unique_code : "");
-          const isCloning = pendingCloneId === item.uuid;
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {items.map((item) => {
+            const primaryCode =
+              item.policy_number ||
+              (item.unique_code !== "—" ? item.unique_code : "");
+            const isCloning = pendingCloneId === item.uuid;
+            const companyLabel =
+              item.company_short_name || item.company_name || "—";
+            const stage = getPolicyStageBadge(item.current_status);
 
-          return (
-            <Card
-              key={item.uuid || item.id}
-              onClick={() => onViewDetails(item)}
-              className={cn(
-                "border transition-all cursor-pointer active:scale-[0.995]",
-                item.is_bajaj
-                  ? "border-sky-200/80 bg-sky-50/60 hover:border-sky-300 dark:border-sky-900/50 dark:bg-sky-950/25"
-                  : item.company_type === "GENERALI_CENTRAL"
-                    ? "border-rose-200/80 bg-rose-50/60 hover:border-rose-300 dark:border-rose-900/50 dark:bg-rose-950/25"
-                    : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--teal)]/45"
-              )}
-            >
-              <CardContent className="p-4 space-y-3">
-                {/* Header Row: Policy Number + Company (plain text) + Step */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1">
-                      <span className="font-mono text-xs font-bold text-[var(--primary)] truncate">
-                        {primaryCode || "—"}
-                      </span>
-                      {primaryCode && (
-                        <MobileCopyChip
-                          value={primaryCode}
-                          label="Policy number"
-                        />
-                      )}
+            return (
+              <Card
+                key={item.uuid || item.id}
+                onClick={() => onViewDetails(item)}
+                className={cn(
+                  "flex flex-col border transition-all cursor-pointer active:scale-[0.995]",
+                  item.is_bajaj
+                    ? "border-sky-200/80 bg-sky-50/60 hover:border-sky-300 dark:border-sky-900/50 dark:bg-sky-950/25"
+                    : item.company_type === "GENERALI_CENTRAL"
+                      ? "border-rose-200/80 bg-rose-50/60 hover:border-rose-300 dark:border-rose-900/50 dark:bg-rose-950/25"
+                      : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--teal)]/45"
+                )}
+              >
+                <CardContent className="flex flex-1 flex-col justify-between p-3.5 space-y-2.5">
+                  {/* Header Row: Policy Number + Company + Stage/Step */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span
+                            title={primaryCode || undefined}
+                            className="font-mono text-xs font-bold text-[var(--primary)] truncate"
+                          >
+                            {primaryCode || "—"}
+                          </span>
+                          {primaryCode && (
+                            <MobileCopyChip
+                              value={primaryCode}
+                              label="Policy number"
+                            />
+                          )}
+                        </div>
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                          <Calendar className="h-3 w-3 shrink-0" />
+                          <span>
+                            {item.login_date
+                              ? formatPolicyDateEnIn(item.login_date)
+                              : formatPolicyDateEnIn(item.created_at)}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-1 shrink-0 max-w-[48%]">
+                        <span
+                          title={item.company_name || companyLabel}
+                          className="text-[11px] font-semibold text-[var(--text-secondary)] truncate max-w-[130px]"
+                        >
+                          {companyLabel}
+                        </span>
+                        {item.step ? (
+                          <TagBadge tone="warning">
+                            {item.total_steps
+                              ? `${item.step}/${item.total_steps}`
+                              : item.step}
+                          </TagBadge>
+                        ) : (
+                          <TagBadge tone={stage.tone} dot>
+                            {stage.label}
+                          </TagBadge>
+                        )}
+                      </div>
                     </div>
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
-                      <Calendar className="h-3 w-3 shrink-0" />
-                      {item.login_date
-                        ? formatPolicyDateEnIn(item.login_date)
-                        : formatPolicyDateEnIn(item.created_at)}
-                    </p>
-                  </div>
 
-                  <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                    <span className="text-xs font-medium text-[var(--text-secondary)]">
-                      {item.company_name || item.company_short_name || "—"}
-                    </span>
-                    {item.step && (
-                      <TagBadge tone="warning">
-                        {item.total_steps
-                          ? `${item.step}/${item.total_steps}`
-                          : item.step}
-                      </TagBadge>
-                    )}
-                  </div>
-                </div>
-
-                {/* Policy Holder & Product */}
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {item.full_name}
-                  </p>
-                  <p className="text-xs text-[var(--text-body)]">
-                    {item.product_name || "—"}
-                    {item.business_type ? ` • ${item.business_type}` : ""}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
-                    <span className="inline-flex items-center gap-1">
-                      <UserCheck className="h-3 w-3 text-[var(--text-muted)]" />
-                      <span className="text-[var(--text-muted)]">Risk Manager:</span>{" "}
-                      <span
-                        className={
-                          item.rm_name?.trim()
-                            ? "font-medium text-[var(--text-primary)]"
-                            : "italic text-[var(--text-muted)]"
-                        }
+                    {/* Policy Holder & Product */}
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-[var(--text-primary)] leading-snug break-words">
+                        {item.full_name}
+                      </p>
+                      <p className="text-xs text-[var(--text-body)] leading-relaxed line-clamp-2">
+                        {item.product_name || "—"}
+                        {item.business_type ? ` • ${item.business_type}` : ""}
+                      </p>
+                      <div
+                        className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs text-[var(--text-secondary)]"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        {item.rm_name?.trim() || "Unassigned"}
-                      </span>
-                    </span>
-                    {item.source && (
-                      <TagBadge tone="neutral">{item.source}</TagBadge>
-                    )}
-                    {item.payment_mode && (
-                      <TagBadge tone="blue">{item.payment_mode}</TagBadge>
-                    )}
-                  </div>
-                </div>
+                        <span className="inline-flex items-center gap-1 min-w-0">
+                          <UserCheck className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
+                          <span className="text-[var(--text-muted)]">RM:</span>
+                          <span
+                            className={
+                              item.rm_name?.trim()
+                                ? "font-medium text-[var(--text-primary)] truncate max-w-[140px]"
+                                : "italic text-[var(--text-muted)]"
+                            }
+                          >
+                            {item.rm_name?.trim() || "Unassigned"}
+                          </span>
+                        </span>
+                        {item.mobile && item.mobile !== "—" && (
+                          <a
+                            href={`tel:${item.mobile}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--teal)] hover:text-[var(--teal-dark)]"
+                          >
+                            <Phone className="h-2.5 w-2.5 text-[var(--teal)]" />
+                            <span className="font-mono">{item.mobile}</span>
+                          </a>
+                        )}
+                        {item.source && (
+                          <TagBadge tone="neutral">{item.source}</TagBadge>
+                        )}
+                        {item.payment_mode && (
+                          <TagBadge tone="blue">{item.payment_mode}</TagBadge>
+                        )}
+                      </div>
+                    </div>
 
-                {/* Metrics Strip */}
-                <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border-light)] bg-[var(--background)] p-2.5">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Category
-                    </p>
-                    <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      {item.product_category_name || "—"}
-                    </p>
+                    {/* Metrics Strip */}
+                    <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border-light)] bg-[var(--background)] p-2.5">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                          Category
+                        </p>
+                        <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                          {item.product_category_name || "—"}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                          Premium
+                        </p>
+                        <p className="text-xs font-bold text-[var(--success)] tabular-nums truncate">
+                          {formatPolicyAmount(item.total_premium)}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Premium
-                    </p>
-                    <p className="text-xs font-bold text-[var(--success)] tabular-nums">
-                      {formatPolicyAmount(item.total_premium)}
-                    </p>
-                  </div>
-                </div>
 
-                {/* Footer Action Bar */}
-                <div
-                  className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border-light)]"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <StatusToggleCell
-                    status={item.status}
-                    isBusy={pendingStatusId === item.uuid}
-                    onToggle={(nextStatus) =>
-                      onRequestStatusToggle(item, nextStatus)
-                    }
-                  />
+                  {/* Footer Action Bar */}
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-light)]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <StatusToggleCell
+                      status={item.status}
+                      isBusy={pendingStatusId === item.uuid}
+                      onToggle={(nextStatus) =>
+                        onRequestStatusToggle(item, nextStatus)
+                      }
+                    />
 
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={Boolean(openingPolicyId)}
-                      onClick={() => onViewDetails(item)}
-                      className="h-8 gap-1 rounded-lg px-2.5 text-xs"
-                    >
-                      {openingPolicyId === item.uuid ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <SquarePen className="h-3.5 w-3.5" />
-                      )}
-                      View
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={isCloning}
-                      onClick={() => onRequestClone(item)}
-                      className="h-8 gap-1 rounded-lg px-2.5 text-xs"
-                    >
-                      {isCloning ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <CopyPlus className="h-3.5 w-3.5" />
-                      )}
-                      Clone
-                    </Button>
-                    {item.pdf_url && (
+                    <div className="flex items-center gap-1.5 ml-auto">
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => onDownloadPdf(item)}
-                        aria-label="Download policy PDF"
-                        className="h-8 w-8 rounded-lg text-[var(--primary)]"
+                        variant="outline"
+                        size="sm"
+                        disabled={Boolean(openingPolicyId)}
+                        onClick={() => onViewDetails(item)}
+                        className="h-8 gap-1 rounded-lg px-2.5 text-xs"
                       >
-                        <Download className="h-3.5 w-3.5" />
+                        {openingPolicyId === item.uuid ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <SquarePen className="h-3.5 w-3.5" />
+                        )}
+                        View
                       </Button>
-                    )}
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={isCloning}
+                        onClick={() => onRequestClone(item)}
+                        className="h-8 gap-1 rounded-lg px-2.5 text-xs"
+                      >
+                        {isCloning ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CopyPlus className="h-3.5 w-3.5" />
+                        )}
+                        Clone
+                      </Button>
+                      {item.pdf_url && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => onDownloadPdf(item)}
+                          aria-label="Download policy PDF"
+                          className="h-8 w-8 rounded-lg text-[var(--primary)]"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
       )}
 
       {/* Mobile Pagination */}
-      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
         <DataTablePagination
           pageIndex={pageIndex}
           pageSize={pageSize}

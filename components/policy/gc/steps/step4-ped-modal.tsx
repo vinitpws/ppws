@@ -265,17 +265,17 @@ export function GcPedModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden [&>button:last-child]:top-4 [&>button:last-child]:right-4 [&>button:last-child]:rounded-lg [&>button:last-child]:p-1.5 [&>button:last-child]:text-white/90 [&>button:last-child]:hover:bg-white/15 [&>button:last-child]:hover:text-white">
-          <DialogHeader className="bg-gradient-to-r from-[#A32937] to-[#C83E4D] px-6 py-4 pr-14 text-white">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
-                <Stethoscope className="h-5 w-5" />
+        <DialogContent className="w-[calc(100vw-1rem)] sm:w-full max-w-3xl max-h-[92dvh] flex flex-col gap-0 p-0 overflow-hidden [&>button:last-child]:top-3.5 [&>button:last-child]:right-3.5 [&>button:last-child]:rounded-lg [&>button:last-child]:p-1.5 [&>button:last-child]:text-white/90 [&>button:last-child]:hover:bg-white/15 [&>button:last-child]:hover:text-white">
+          <DialogHeader className="shrink-0 bg-gradient-to-r from-[#A32937] to-[#C83E4D] px-4 py-3.5 sm:px-6 sm:py-4 pr-12 sm:pr-14 text-white">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
+                <Stethoscope className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
               <div className="min-w-0 text-left">
-                <DialogTitle className="text-base font-bold text-white tracking-wide">
+                <DialogTitle className="text-sm sm:text-base font-bold text-white tracking-wide">
                   PED DETAILS
                 </DialogTitle>
-                <DialogDescription className="text-xs text-white/85">
+                <DialogDescription className="text-[11px] sm:text-xs text-white/85 truncate">
                   Pre-Existing Disease &amp; Rating Sheet details for{" "}
                   <span className="font-semibold text-white">{memberName}</span>
                 </DialogDescription>
@@ -283,7 +283,7 @@ export function GcPedModal({
             </div>
           </DialogHeader>
 
-          <div className="max-h-[68vh] overflow-y-auto px-6 py-5 space-y-5">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4 sm:space-y-5">
             {/* A. Diseases Section */}
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -575,7 +575,7 @@ export function GcPedModal({
             </div>
           </div>
 
-          <DialogFooter className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-3.5 sm:space-x-2">
+          <DialogFooter className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-6 sm:py-3.5 sm:space-x-2">
             <Button
               type="button"
               variant="outline"

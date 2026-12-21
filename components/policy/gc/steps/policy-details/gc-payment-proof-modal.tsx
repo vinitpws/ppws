@@ -68,7 +68,7 @@ function formatPaymentDateTime(raw?: string | null): string {
  * 12-point scalloped / starburst outer seal rotating smoothly around a solid
  * GC-crimson circle with a drawing checkmark.
  */
-function AnimatedScallopedSuccessBadge({
+export function AnimatedScallopedSuccessBadge({
   isSuccess,
 }: {
   isSuccess: boolean;
@@ -366,9 +366,9 @@ export function GcPaymentProofModal({
             </p>
           </div>
         ) : (
-          <div className="max-h-[85vh] overflow-y-auto">
+          <div className="max-h-[88dvh] sm:max-h-[85vh] overflow-y-auto">
             {/* Centered Clean White Receipt Header */}
-            <div className="border-b border-[var(--border-light)] bg-[var(--surface)] px-6 pt-5 pb-6 text-center">
+            <div className="border-b border-[var(--border-light)] bg-[var(--surface)] px-4 sm:px-6 pt-5 pb-5 sm:pb-6 text-center">
               {/* Centered Brand Logo Pill */}
               <div className="flex justify-center mb-4">
                 {isGeneraliCentral ? (
@@ -396,7 +396,7 @@ export function GcPaymentProofModal({
                   {isSuccess ? "Payment Successful!" : "Payment Pending"}
                 </h2>
 
-                <p className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)] tabular-nums">
+                <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] tabular-nums">
                   {inr(paidAmount)}
                 </p>
 
@@ -419,7 +419,7 @@ export function GcPaymentProofModal({
             </div>
 
             {/* Clean Divider-Separated Receipt Details */}
-            <div className="px-6 py-4 space-y-4">
+            <div className="px-4 sm:px-6 py-4 space-y-4">
               {isFibe ? (
                 <>
                   {/* 4-Column Fibe EMI Summary Strip */}

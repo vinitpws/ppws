@@ -211,13 +211,59 @@ export interface GcCkycState {
   status: "VERIFIED" | "PENDING" | "FAILED" | "NOT_STARTED";
   ckyc_number?: string;
   kyc_url?: string;
+  proposal_id?: string;
   message?: string;
+}
+
+export interface GcPayuPayInfo {
+  TransactionID: string;
+  PaymentOption: string;
+  ResponseURL: string;
+  ProposalNumber: string;
+  PremiumAmount: string;
+  UserIdentifier: string;
+  UserId: string;
+  FirstName: string;
+  LastName: string;
+  Mobile: string;
+  Email: string;
+  Vendor: string;
+  CheckSum: string;
+  GatewayURL?: string;
+  paymentLink?: string;
+}
+
+export interface GcPayuFailureDetails {
+  responseStatus: string;
+  transactionId: string;
+  pgId: string;
+  wsPId?: string;
+  proposalNumber: string;
+  amount: string | number;
+  reason: string;
+  occurredAt: string;
+  riskManager?: string;
 }
 
 export interface GcPayuLinkState {
   link_url: string;
   status: "NOT_ISSUED" | "ISSUED" | "CONSUMED" | "EXPIRED";
   expires_at?: string;
+  consumed_at?: string;
+}
+
+export interface GcPublicPayuLinkStatus {
+  link_status: "issued" | "consumed" | "expired" | "invalid";
+  payment_status: "PENDING" | "SUCCESS" | "FAILED";
+  link_expires_at?: string;
+  customer_name?: string;
+  amount?: number;
+  proposal_number?: string;
+  transaction_id?: string;
+  gateway_id?: string;
+  paid_at?: string;
+  step?: string;
+  raw?: Record<string, any>;
 }
 
 export interface GcFibeApplicationValues {

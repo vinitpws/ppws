@@ -1,10 +1,17 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppSelect } from "@/components/ui/app-select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Drawer,
   DrawerBody,
@@ -16,11 +23,26 @@ import {
   DrawerLabel,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import {
   FormFieldError,
   FormFieldLabel,
 } from "@/components/ui/form-primitives";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
+import {
+  buildFailureDetailsFromCallback,
+  buildGcReceiptFromProposal,
+  clearPayuCallbackQueryParams,
+  formatMmSs,
+  GcPayuHiddenForm,
+  getRemainingSeconds,
+  openGeneraliPaymentPopup,
+  parsePayuCallbackParams,
+  prepareAndValidatePayuPayload,
+} from "@/components/policy/gc/gc-payu-hidden-form";
+import { GcPayuFailedCard } from "@/components/policy/gc/gc-payu-failed-card";
+import { GcPayuSuccessCard } from "@/components/policy/gc/gc-payu-success-card";
+import { GC_DIRECT_PAYU_CTX_KEY } from "@/components/policy/gc/gc-payu-callback-bridge";
 import {
   createEmptyFibeValues,
   EMPLOYMENT_TYPE_OPTIONS,
@@ -34,31 +56,37 @@ import {
   GcPaymentProofModal,
 } from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
 import {
+  confirmGcPayuDirectPayment,
+  fetchGcPaymentStatus,
+  getGcProposalById,
+  initiateGcPayuDirectCheckout,
   useGcFibeApplyMutation,
   useGcFibeStatusMutation,
-  useGcPaymentStatusQuery,
-  useGcPayuGatewayMutation,
   useGcPayuLinkMutation,
 } from "@/queries/policy/gc-proposal.queries";
 import { formatCurrency } from "@/lib/formatters/currency";
 import type {
   GcFibeApplicationValues,
   GcPaymentReceipt,
+  GcPayuFailureDetails,
   GcPayuLinkState,
+  GcPayuPayInfo,
   GcProposalRecord,
 } from "@/types/gc-proposal";
 import {
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
+  Check,
   Clock,
   Copy,
   CreditCard,
   ExternalLink,
   Landmark,
   Link2,
+  Lock,
   ReceiptText,
   RefreshCw,
+  Share2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -74,27 +102,61 @@ const APPLICANT_TYPE_OPTIONS = [
   { label: "Other Insured Member", value: "OTHER" },
 ];
 
-function formatCountdown(expiresAt?: string): string {
-  if (!expiresAt) return "24:00:00";
-  const diff = new Date(expiresAt).getTime() - Date.now();
-  if (isNaN(diff) || diff <= 0) return "00:00:00";
-  const hrs = Math.floor(diff / 3600000);
-  const mins = Math.floor((diff % 3600000) / 60000);
-  const secs = Math.floor((diff % 60000) / 1000);
-  return [hrs, mins, secs].map((n) => String(n).padStart(2, "0")).join(":");
-}
-
 export function Step8Payment({
   proposal,
   onPaymentSuccess,
   onBack,
   onNext,
 }: Step8PaymentProps) {
-  const [linkState, setLinkState] = useState<GcPayuLinkState>({
-    link_url: "",
-    status: "NOT_ISSUED",
+  const [selectedGateway, setSelectedGateway] = useState<"PAYU" | "FIBE">("PAYU");
+  const [payuChoiceOpen, setPayuChoiceOpen] = useState(false);
+
+  // Direct PayU Checkout state
+  const [directPayInfo, setDirectPayInfo] = useState<GcPayuPayInfo | null>(null);
+  const [directActionUrl, setDirectActionUrl] = useState<string | undefined>(
+    undefined
+  );
+  const [pendingSubmitTarget, setPendingSubmitTarget] = useState<
+    "generaliPayment" | "_self" | null
+  >(null);
+  const [directStatus, setDirectStatus] = useState<
+    "idle" | "initiating" | "processing" | "confirming" | "failed"
+  >("idle");
+  const [failedDetails, setFailedDetails] =
+    useState<GcPayuFailureDetails | null>(null);
+  const [processingElapsedSec, setProcessingElapsedSec] = useState<number>(0);
+  const [isRecoveringProcessing, setIsRecoveringProcessing] = useState(false);
+  const payuPopupRef = useRef<Window | null>(null);
+  const payuFormRef = useRef<HTMLFormElement | null>(null);
+  const handledResponseRef = useRef(false);
+
+  // Shareable Payment Link state
+  const [linkState, setLinkState] = useState<GcPayuLinkState>(() => {
+    const raw = proposal.raw || {};
+    const rawLinkSt = String(raw.link_status || "").toUpperCase();
+    const initialStatus: GcPayuLinkState["status"] =
+      rawLinkSt === "CONSUMED"
+        ? "CONSUMED"
+        : rawLinkSt === "EXPIRED"
+          ? "EXPIRED"
+          : rawLinkSt === "ISSUED"
+            ? "ISSUED"
+            : "NOT_ISSUED";
+    return {
+      link_url: "",
+      status: initialStatus,
+      expires_at: raw.link_expires_at ? String(raw.link_expires_at) : undefined,
+      consumed_at: raw.link_consumed_at ? String(raw.link_consumed_at) : undefined,
+    };
   });
-  const [countdown, setCountdown] = useState("24:00:00");
+  const [linkExpirySeconds, setLinkExpirySeconds] = useState<number>(() =>
+    getRemainingSeconds(proposal.raw?.link_expires_at)
+  );
+  const [globalWaitSeconds, setGlobalWaitSeconds] = useState<number>(0);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+
+  // Modals & Drawers
   const [proofOpen, setProofOpen] = useState(false);
   const [fibeOpen, setFibeOpen] = useState(false);
   const [fibeValues, setFibeValues] = useState<GcFibeApplicationValues>(() => ({
@@ -107,78 +169,681 @@ export function Step8Payment({
   const [fibeErrors, setFibeErrors] = useState<FieldErrors>({});
 
   const payuLinkMutation = useGcPayuLinkMutation();
-  const payuGatewayMutation = useGcPayuGatewayMutation(proposal.policy_uuid);
   const fibeApplyMutation = useGcFibeApplyMutation(proposal.policy_uuid);
   const fibeStatusMutation = useGcFibeStatusMutation(proposal.policy_uuid);
 
-  const isPaid = proposal.payment_status === "SUCCESS" && Boolean(proposal.payment_receipt);
+  const isPaid =
+    proposal.payment_status === "SUCCESS" && Boolean(proposal.payment_receipt);
 
-  // Periodic polling every 5s while payment is pending
-  const paymentPollQuery = useGcPaymentStatusQuery(
+  const payableAmount =
+    Number(
+      proposal.premium_breakdown?.final_premium ||
+        proposal.raw?.total_payable_premium ||
+        proposal.raw?.basic_premium ||
+        0
+    ) || 0;
+
+  const hasExpiresAt = Boolean(linkState.expires_at);
+  const isLinkExpired =
+    linkState.status === "EXPIRED" ||
+    (hasExpiresAt && linkExpirySeconds <= 0 && linkState.status === "ISSUED");
+  const isActiveNonExpiredLink = Boolean(
+    linkState.status === "ISSUED" && linkState.expires_at && linkExpirySeconds > 0
+  );
+  const isSessionConsumed = Boolean(
+    linkState.status === "CONSUMED" && !isPaid
+  );
+  const disableChoiceButtons =
+    payuLinkMutation.isPending ||
+    directStatus === "initiating" ||
+    directStatus === "processing" ||
+    directStatus === "confirming" ||
+    isActiveNonExpiredLink ||
+    isSessionConsumed;
+
+  const proposalNumberDisplay =
+    proposal.proposal_number ||
+    String(proposal.raw?.proposal_id || proposal.policy_uuid);
+  const riskManagerDisplay = String(
+    proposal.raw?.risk_manager || proposal.step1.rm_name || ""
+  ).trim();
+
+  // Live 1s countdown for shareable link expiry & consumed session lock
+  useEffect(() => {
+    if (!linkState.expires_at || isPaid) {
+      setLinkExpirySeconds(0);
+      setGlobalWaitSeconds(0);
+      return;
+    }
+
+    const updateTimers = () => {
+      const rem = getRemainingSeconds(linkState.expires_at);
+      if (linkState.status === "CONSUMED") {
+        setGlobalWaitSeconds(rem);
+        setLinkExpirySeconds(0);
+      } else {
+        setLinkExpirySeconds(rem);
+        setGlobalWaitSeconds(0);
+        if (rem <= 0 && linkState.status === "ISSUED") {
+          setLinkState((prev) => ({ ...prev, status: "EXPIRED" }));
+        }
+      }
+    };
+
+    updateTimers();
+    const interval = window.setInterval(updateTimers, 1000);
+    return () => window.clearInterval(interval);
+  }, [linkState.expires_at, linkState.status, isPaid]);
+
+  // Submit hidden POST form into popup / _self only after React has flushed inputs into DOM
+  useEffect(() => {
+    if (!pendingSubmitTarget || !directPayInfo || !payuFormRef.current) return;
+    const target = pendingSubmitTarget;
+    const expectedTxn = directPayInfo.TransactionID;
+    const expectedSum = directPayInfo.CheckSum;
+
+    const rafId = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const formEl = payuFormRef.current;
+        if (!formEl) return;
+        const txnInput = formEl.elements.namedItem(
+          "TransactionID"
+        ) as HTMLInputElement | null;
+        const sumInput = formEl.elements.namedItem(
+          "CheckSum"
+        ) as HTMLInputElement | null;
+        if (
+          txnInput?.value !== expectedTxn ||
+          sumInput?.value !== expectedSum
+        ) {
+          return;
+        }
+        formEl.target = target;
+        formEl.submit();
+        setPendingSubmitTarget(null);
+      });
+    });
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [pendingSubmitTarget, directPayInfo]);
+
+  // Reset payment state & clear URL callback query params for Retry
+  const handleResetForRetry = useCallback(() => {
+    clearPayuCallbackQueryParams({ preserveStepParam: true });
+    if (payuPopupRef.current && !payuPopupRef.current.closed) {
+      payuPopupRef.current.close();
+    }
+    payuPopupRef.current = null;
+    handledResponseRef.current = false;
+    setDirectPayInfo(null);
+    setDirectActionUrl(undefined);
+    setPendingSubmitTarget(null);
+    setFailedDetails(null);
+    setProcessingElapsedSec(0);
+    setDirectStatus("idle");
+  }, []);
+
+  // Shared confirmation handler after PayU returns Response === "success"
+  const confirmDirectPayuSuccess = useCallback(async () => {
+    if (handledResponseRef.current) return;
+    handledResponseRef.current = true;
+
+    if (payuPopupRef.current && !payuPopupRef.current.closed) {
+      payuPopupRef.current.close();
+    }
+    payuPopupRef.current = null;
+
+    setDirectStatus("confirming");
+    setFailedDetails(null);
+
+    try {
+      const latestProposal = await confirmGcPayuDirectPayment(
+        proposal.policy_uuid
+      );
+      if (latestProposal.payment_status === "SUCCESS") {
+        clearPayuCallbackQueryParams({ preserveStepParam: true });
+        const receipt = buildGcReceiptFromProposal(
+          latestProposal,
+          payableAmount
+        );
+        setDirectStatus("idle");
+        setPayuChoiceOpen(false);
+        onPaymentSuccess(receipt);
+        toast.success("Payment verified and confirmed successfully!");
+      } else {
+        setPayuChoiceOpen(false);
+        setDirectStatus("failed");
+        setFailedDetails({
+          responseStatus: "Unconfirmed",
+          transactionId: directPayInfo?.TransactionID || "—",
+          pgId: "—",
+          proposalNumber: proposalNumberDisplay,
+          amount: payableAmount,
+          reason:
+            "Payment is not marked SUCCESS in our database yet. Please verify with Check Payment Status or try again.",
+          occurredAt: new Date().toLocaleString("en-IN"),
+          riskManager: riskManagerDisplay || undefined,
+        });
+        toast.error("Payment confirmation could not be verified in database.");
+      }
+    } catch (err: any) {
+      setPayuChoiceOpen(false);
+      setDirectStatus("failed");
+      setFailedDetails({
+        responseStatus: "Verification Failed",
+        transactionId: directPayInfo?.TransactionID || "—",
+        pgId: "—",
+        proposalNumber: proposalNumberDisplay,
+        amount: payableAmount,
+        reason:
+          err?.message || "Failed to confirm PayU payment with server.",
+        occurredAt: new Date().toLocaleString("en-IN"),
+        riskManager: riskManagerDisplay || undefined,
+      });
+      toast.error(err?.message || "Failed to confirm PayU payment.");
+    }
+  }, [
     proposal.policy_uuid,
-    !isPaid
+    payableAmount,
+    onPaymentSuccess,
+    directPayInfo?.TransactionID,
+    proposalNumberDisplay,
+    riskManagerDisplay,
+  ]);
+
+  const handleDirectPayuFailure = useCallback(
+    (override?: Partial<GcPayuFailureDetails>) => {
+      if (handledResponseRef.current) return;
+      handledResponseRef.current = true;
+
+      if (payuPopupRef.current && !payuPopupRef.current.closed) {
+        payuPopupRef.current.close();
+      }
+      payuPopupRef.current = null;
+      setPendingSubmitTarget(null);
+      setPayuChoiceOpen(false);
+      setDirectStatus("failed");
+
+      const details: GcPayuFailureDetails = {
+        responseStatus: override?.responseStatus || "Failed",
+        transactionId:
+          override?.transactionId || directPayInfo?.TransactionID || "—",
+        pgId: override?.pgId || "—",
+        wsPId: override?.wsPId,
+        proposalNumber: override?.proposalNumber || proposalNumberDisplay,
+        amount: override?.amount ?? payableAmount,
+        reason:
+          override?.reason ||
+          "PayU payment was not completed or failed. Please try again.",
+        occurredAt: override?.occurredAt || new Date().toLocaleString("en-IN"),
+        riskManager: override?.riskManager || riskManagerDisplay || undefined,
+      };
+      setFailedDetails(details);
+      toast.error(details.reason);
+    },
+    [
+      directPayInfo?.TransactionID,
+      proposalNumberDisplay,
+      payableAmount,
+      riskManagerDisplay,
+    ]
   );
 
+  // Detect PayU callback params when returning via _self or callback bridge URL
   useEffect(() => {
-    const data = paymentPollQuery.data;
-    if (!data) return;
-    if (data.link_state?.link_url) {
-      setLinkState((prev) => ({
-        link_url: data.link_state?.link_url || prev.link_url,
-        status: data.link_state?.status || prev.status,
-        expires_at: data.link_state?.expires_at || prev.expires_at,
-      }));
+    if (isPaid || handledResponseRef.current || typeof window === "undefined") {
+      return;
     }
-    if (data.status === "SUCCESS" && data.receipt && !isPaid) {
-      onPaymentSuccess(data.receipt);
-      toast.success("Payment received successfully!");
+    const urlParams = new URLSearchParams(window.location.search);
+    const parsed = parsePayuCallbackParams(urlParams);
+    if (!parsed.hasCallback) return;
+
+    if (parsed.isSuccess) {
+      void confirmDirectPayuSuccess();
+    } else {
+      handleDirectPayuFailure(
+        buildFailureDetailsFromCallback(parsed, {
+          proposalNumber: proposalNumberDisplay,
+          amount: payableAmount,
+          transactionId: parsed.tid || directPayInfo?.TransactionID,
+          riskManager: riskManagerDisplay,
+        })
+      );
     }
-  }, [paymentPollQuery.data, isPaid, onPaymentSuccess]);
+  }, [
+    isPaid,
+    confirmDirectPayuSuccess,
+    handleDirectPayuFailure,
+    proposalNumberDisplay,
+    payableAmount,
+    directPayInfo?.TransactionID,
+    riskManagerDisplay,
+  ]);
 
-  // Live countdown timer for payment link
-  useEffect(() => {
-    if (linkState.status !== "ISSUED" || !linkState.expires_at) return;
-    setCountdown(formatCountdown(linkState.expires_at));
-    const interval = setInterval(() => {
-      const next = formatCountdown(linkState.expires_at);
-      setCountdown(next);
-      if (next === "00:00:00") {
-        setLinkState((prev) => ({ ...prev, status: "EXPIRED" }));
-      }
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [linkState.status, linkState.expires_at]);
-
-  const payableAmount = proposal.premium_breakdown?.final_premium ?? 0;
-
-  const handlePayNowGateway = async () => {
+  // Helper action to escape a cross-origin stuck popup and verify live DB status
+  const handleCancelAndCheckProcessing = useCallback(async () => {
+    setIsRecoveringProcessing(true);
     try {
-      const url = await payuGatewayMutation.mutateAsync();
-      window.open(url, "_blank", "noopener,noreferrer");
-      toast.info("PayU checkout opened. Payment status is being monitored.");
+      if (payuPopupRef.current && !payuPopupRef.current.closed) {
+        payuPopupRef.current.close();
+      }
+      payuPopupRef.current = null;
+      setPendingSubmitTarget(null);
+
+      const latestProposal = await getGcProposalById(proposal.policy_uuid);
+      if (latestProposal.payment_status === "SUCCESS") {
+        handledResponseRef.current = true;
+        clearPayuCallbackQueryParams({ preserveStepParam: true });
+        const receipt = buildGcReceiptFromProposal(
+          latestProposal,
+          payableAmount
+        );
+        setDirectStatus("idle");
+        setPayuChoiceOpen(false);
+        onPaymentSuccess(receipt);
+        toast.success("Payment verified in database!");
+        return;
+      }
+
+      handleDirectPayuFailure({
+        responseStatus: "Cancelled / Unconfirmed",
+        transactionId: directPayInfo?.TransactionID || "—",
+        pgId: "—",
+        proposalNumber: proposalNumberDisplay,
+        amount: payableAmount,
+        reason:
+          "Payment was not confirmed at the gateway. Close completed or retry with a fresh Transaction ID.",
+      });
     } catch (err: any) {
+      handleDirectPayuFailure({
+        responseStatus: "Unconfirmed",
+        transactionId: directPayInfo?.TransactionID || "—",
+        pgId: "—",
+        proposalNumber: proposalNumberDisplay,
+        amount: payableAmount,
+        reason:
+          err?.message ||
+          "Unable to confirm payment status. Please retry checkout.",
+      });
+    } finally {
+      setIsRecoveringProcessing(false);
+    }
+  }, [
+    proposal.policy_uuid,
+    payableAmount,
+    onPaymentSuccess,
+    handleDirectPayuFailure,
+    directPayInfo?.TransactionID,
+    proposalNumberDisplay,
+  ]);
+
+  // Track processing duration and provide timeout fallback if gateway stays stuck cross-origin
+  useEffect(() => {
+    if (directStatus !== "processing") {
+      setProcessingElapsedSec(0);
+      return;
+    }
+
+    const ticker = window.setInterval(() => {
+      setProcessingElapsedSec((prev) => prev + 1);
+    }, 1000);
+
+    // Safety fallback after 3 minutes so user is never trapped on processing screen
+    const timeoutId = window.setTimeout(() => {
+      void handleCancelAndCheckProcessing();
+    }, 180000);
+
+    return () => {
+      window.clearInterval(ticker);
+      window.clearTimeout(timeoutId);
+    };
+  }, [directStatus, handleCancelAndCheckProcessing]);
+
+  // 3-Channel listener while processing PayU popup: window message, BroadcastChannel, and 800ms href poll
+  useEffect(() => {
+    if (directStatus !== "processing") return;
+
+    const processGatewayMessage = (payload: any) => {
+      if (
+        !payload ||
+        typeof payload !== "object" ||
+        payload.type !== "GC_POLICY_PAYU_RESPONSE"
+      ) {
+        return;
+      }
+      const parsed = parsePayuCallbackParams(payload as Record<string, unknown>);
+      if (parsed.isSuccess) {
+        void confirmDirectPayuSuccess();
+      } else {
+        handleDirectPayuFailure(
+          buildFailureDetailsFromCallback(parsed, {
+            proposalNumber: proposalNumberDisplay,
+            amount: payableAmount,
+            transactionId: parsed.tid || directPayInfo?.TransactionID,
+            riskManager: riskManagerDisplay,
+          })
+        );
+      }
+    };
+
+    const handleWindowMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      processGatewayMessage(event.data);
+    };
+
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      bc = new BroadcastChannel("gc_payment_channel");
+      bc.onmessage = (event) => processGatewayMessage(event.data);
+    }
+
+    const pollTimer = window.setInterval(() => {
+      const popup = payuPopupRef.current;
+      if (!popup) return;
+
+      if (popup.closed) {
+        handleDirectPayuFailure({
+          responseStatus: "Window Closed",
+          transactionId: directPayInfo?.TransactionID || "—",
+          pgId: "—",
+          proposalNumber: proposalNumberDisplay,
+          amount: payableAmount,
+          reason:
+            "Payment window was closed before completion. Please try again or check payment status.",
+        });
+        return;
+      }
+
+      try {
+        const href = popup.location.href;
+        if (!href || href === "about:blank") return;
+        const parsedUrl = new URL(href);
+        if (parsedUrl.origin === window.location.origin) {
+          const parsed = parsePayuCallbackParams(parsedUrl.searchParams);
+          if (parsed.hasCallback) {
+            if (parsed.isSuccess) {
+              void confirmDirectPayuSuccess();
+            } else {
+              handleDirectPayuFailure(
+                buildFailureDetailsFromCallback(parsed, {
+                  proposalNumber: proposalNumberDisplay,
+                  amount: payableAmount,
+                  transactionId: parsed.tid || directPayInfo?.TransactionID,
+                  riskManager: riskManagerDisplay,
+                })
+              );
+            }
+          }
+        }
+      } catch {
+        // Cross-origin while user is on external PayU/FG domain
+      }
+    }, 800);
+
+    window.addEventListener("message", handleWindowMessage);
+    return () => {
+      window.removeEventListener("message", handleWindowMessage);
+      bc?.close();
+      window.clearInterval(pollTimer);
+    };
+  }, [
+    directStatus,
+    confirmDirectPayuSuccess,
+    handleDirectPayuFailure,
+    proposalNumberDisplay,
+    payableAmount,
+    directPayInfo?.TransactionID,
+    riskManagerDisplay,
+  ]);
+
+  // Clean up PayU popup on unmount
+  useEffect(() => {
+    return () => {
+      if (payuPopupRef.current && !payuPopupRef.current.closed) {
+        payuPopupRef.current.close();
+      }
+      payuPopupRef.current = null;
+    };
+  }, []);
+
+  // Sync policy details (used for 30s background sync and manual status check)
+  const syncPolicyAndLinkStatus = useCallback(
+    async (options: { notify?: boolean; includeLinkEndpoint?: boolean } = {}) => {
+      setIsCheckingStatus(true);
+      try {
+        const [latestProposal, linkRes] = await Promise.all([
+          getGcProposalById(proposal.policy_uuid),
+          options.includeLinkEndpoint
+            ? fetchGcPaymentStatus(proposal.policy_uuid).catch(() => null)
+            : Promise.resolve(null),
+        ]);
+
+        const raw = latestProposal.raw || {};
+        const rawLinkSt = String(
+          linkRes?.link_state?.status || raw.link_status || ""
+        ).toUpperCase();
+        const expiresAt =
+          linkRes?.link_state?.expires_at ||
+          (raw.link_expires_at ? String(raw.link_expires_at) : undefined);
+
+        if (latestProposal.payment_status === "SUCCESS" || linkRes?.status === "SUCCESS") {
+          const receipt =
+            linkRes?.receipt ||
+            buildGcReceiptFromProposal(latestProposal, payableAmount);
+          setPayuChoiceOpen(false);
+          onPaymentSuccess(receipt);
+          if (options.notify) {
+            toast.success("Payment received successfully!");
+          }
+          return;
+        }
+
+        if (rawLinkSt === "CONSUMED") {
+          setLinkState((prev) => ({
+            ...prev,
+            status: "CONSUMED",
+            expires_at: expiresAt || prev.expires_at,
+          }));
+          if (options.notify) {
+            toast.info("Customer payment session is currently in progress.");
+          }
+        } else if (rawLinkSt === "ISSUED") {
+          const rem = getRemainingSeconds(expiresAt);
+          setLinkState((prev) => ({
+            ...prev,
+            status: rem > 0 || !expiresAt ? "ISSUED" : "EXPIRED",
+            expires_at: expiresAt || prev.expires_at,
+          }));
+          if (options.notify) {
+            toast.info("Payment link is active and awaiting customer payment.");
+          }
+        } else if (rawLinkSt === "EXPIRED") {
+          setLinkState((prev) => ({
+            ...prev,
+            status: "EXPIRED",
+            expires_at: expiresAt || prev.expires_at,
+          }));
+          if (options.notify) {
+            toast.warning("Payment link has expired. Please regenerate a new link.");
+          }
+        } else if (options.notify) {
+          toast.info(
+            "Payment is still pending. Please complete checkout in PayU."
+          );
+        }
+      } catch (err: any) {
+        if (options.notify) {
+          toast.error(err?.message || "Unable to check PayU payment status.");
+        }
+      } finally {
+        setIsCheckingStatus(false);
+      }
+    },
+    [proposal.policy_uuid, payableAmount, onPaymentSuccess]
+  );
+
+  // Poll policy details every 30s while a shareable link is active or consumed
+  useEffect(() => {
+    if (
+      isPaid ||
+      (linkState.status !== "ISSUED" && linkState.status !== "CONSUMED")
+    ) {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      void syncPolicyAndLinkStatus({ notify: false, includeLinkEndpoint: false });
+    }, 30000);
+
+    return () => window.clearInterval(interval);
+  }, [isPaid, linkState.status, syncPolicyAndLinkStatus]);
+
+  // Option A: Direct PayU Checkout
+  const handleDirectPayuCheckout = async () => {
+    if (disableChoiceButtons) return;
+
+    handledResponseRef.current = false;
+    setFailedDetails(null);
+
+    // Pre-open centered 900x700 popup synchronously on click with connecting screen
+    const { popup, blocked: popupBlocked } = openGeneraliPaymentPopup();
+    payuPopupRef.current = popup;
+
+    // Persist proposal context in case callback lands on root `/` or bridge route
+    try {
+      sessionStorage.setItem(
+        GC_DIRECT_PAYU_CTX_KEY,
+        JSON.stringify({
+          policyUuid: proposal.policy_uuid,
+          proposalNumber: proposalNumberDisplay,
+          riskManager: riskManagerDisplay,
+          amount: payableAmount,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+
+    setDirectStatus("initiating");
+
+    try {
+      const {
+        payInfo,
+        fallbackUrl,
+        serverMessage,
+        responseKeys,
+        infoKeys,
+      } = await initiateGcPayuDirectCheckout(proposal.policy_uuid);
+
+      // Share link payloads only contain paymentLink and do not carry CheckSum
+      if (payInfo?.paymentLink) {
+        if (payuPopupRef.current && !payuPopupRef.current.closed) {
+          payuPopupRef.current.close();
+        }
+        payuPopupRef.current = null;
+        setDirectStatus("idle");
+        toast.info("Shareable payment link returned. Please use Share Payment Link.");
+        return;
+      }
+
+      if (payInfo) {
+        if (!payInfo.CheckSum && process.env.NODE_ENV !== "production") {
+          console.warn("[Step 8 Direct PayU] Missing CheckSum in initiation response", {
+            responseKeys,
+            infoKeys,
+            serverMessage,
+          });
+        }
+
+        const validation = prepareAndValidatePayuPayload(payInfo, {
+          mode: "direct",
+          policyUuid: proposal.policy_uuid,
+          overrideGatewayUrl: fallbackUrl,
+        });
+
+        if (!validation.ok || !validation.normalizedPayInfo) {
+          if (payuPopupRef.current && !payuPopupRef.current.closed) {
+            payuPopupRef.current.close();
+          }
+          payuPopupRef.current = null;
+          setDirectPayInfo(null);
+          setPendingSubmitTarget(null);
+          setDirectStatus("idle");
+          const isMeaningfulServerError = Boolean(
+            serverMessage &&
+              !/^(success|ok|created|policy created successfully|policy fetched successfully)$/i.test(
+                serverMessage.trim()
+              )
+          );
+          toast.error(
+            isMeaningfulServerError && !payInfo.CheckSum
+              ? serverMessage
+              : validation.error ||
+                  "CheckSum is missing from PayU initiation response."
+          );
+          return;
+        }
+
+        setDirectActionUrl(validation.gatewayUrl);
+        setDirectPayInfo(validation.normalizedPayInfo);
+        setDirectStatus("processing");
+        setPendingSubmitTarget(popupBlocked ? "_self" : "generaliPayment");
+        toast.info(
+          popupBlocked
+            ? "Redirecting to PayU payment gateway..."
+            : "PayU checkout opened. Complete payment in the popup window."
+        );
+        return;
+      }
+
+      if (fallbackUrl) {
+        if (!popupBlocked && popup) {
+          popup.location.href = fallbackUrl;
+          setDirectStatus("processing");
+          toast.info("PayU checkout opened. Complete payment in the popup window.");
+        } else {
+          window.location.href = fallbackUrl;
+        }
+        return;
+      }
+
+      throw new Error("PayU gateway details were not returned.");
+    } catch (err: any) {
+      if (payuPopupRef.current && !payuPopupRef.current.closed) {
+        payuPopupRef.current.close();
+      }
+      payuPopupRef.current = null;
+      setDirectStatus("failed");
+      setFailedDetails({
+        responseStatus: "Initiation Error",
+        transactionId: "—",
+        pgId: "—",
+        proposalNumber: proposalNumberDisplay,
+        amount: payableAmount,
+        reason: err?.message || "Unable to initiate PayU payment gateway.",
+        occurredAt: new Date().toLocaleString("en-IN"),
+        riskManager: riskManagerDisplay || undefined,
+      });
+      setPayuChoiceOpen(false);
       toast.error(err?.message || "Unable to start PayU payment gateway.");
     }
   };
 
-  const handleGeneratePaymentLink = async () => {
+  // Option B: Generate / Regenerate Shareable Payment Link
+  const handleGenerateShareLink = async () => {
     try {
-      const res = await payuLinkMutation.mutateAsync({
+      const nextLink = await payuLinkMutation.mutateAsync({
         policy_uuid: proposal.policy_uuid,
         amount: payableAmount,
         customer_name: `${proposal.step1.first_name} ${proposal.step1.last_name}`.trim(),
         email: proposal.step1.email,
         mobile: proposal.step1.mobile,
       });
-      setLinkState({
-        ...res,
-        expires_at:
-          res.expires_at ||
-          new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      });
-      toast.success("PayU Payment Link generated.");
+      setLinkState(nextLink);
+      setLinkExpirySeconds(getRemainingSeconds(nextLink.expires_at));
+      toast.success("Shareable PayU payment link generated.");
     } catch (err: any) {
-      toast.error(err?.message || "Failed to generate payment link.");
+      toast.error(err?.message || "Failed to generate shareable payment link.");
     }
   };
 
@@ -186,7 +851,9 @@ export function Step8Payment({
     if (!linkState.link_url) return;
     try {
       await navigator.clipboard.writeText(linkState.link_url);
+      setCopiedLink(true);
       toast.success("Payment link copied to clipboard.");
+      setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       toast.error("Unable to copy payment link.");
     }
@@ -249,144 +916,375 @@ export function Step8Payment({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="w-full space-y-4">
+      <BrandLoaderOverlay
+        open={directStatus === "confirming"}
+        text="Confirming PayU Payment..."
+        subtext="Verifying payment status with Generali Central"
+      />
+
+      {/* Hidden POST Form for Direct PayU Checkout */}
+      <GcPayuHiddenForm
+        ref={payuFormRef}
+        payInfo={directPayInfo}
+        actionUrl={directActionUrl}
+      />
+
       {isPaid && proposal.payment_receipt ? (
-        <Card className="border-emerald-200 bg-emerald-50/60 dark:border-emerald-800/60 dark:bg-emerald-950/25 shadow-2xs">
-          <CardHeader className="border-b border-emerald-200 dark:border-emerald-800/60 px-6 py-4 flex flex-wrap flex-row items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-base font-bold text-[#16845B] dark:text-emerald-300">
-              <CheckCircle2 className="h-5 w-5" />
-              Payment Receipt — Confirmed
-            </CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
-              <GcPaymentGatewayBadge
-                paymentType={proposal.payment_receipt.payment_mode}
-              />
-              <TagBadge tone="success">SUCCESS</TagBadge>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setProofOpen(true)}
-                className="h-8 gap-1.5 border-[#16845B]/35 bg-white text-xs font-bold text-[#16845B] hover:bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-              >
-                <ReceiptText className="h-3.5 w-3.5" />
-                Payment Proof
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div>
-              <p className="text-[var(--text-muted)]">Customer Name</p>
-              <p className="font-bold text-[var(--text-primary)]">
-                {proposal.payment_receipt.customer_name}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--text-muted)]">Transaction ID</p>
-              <p className="font-mono font-bold text-[var(--text-primary)]">
-                {proposal.payment_receipt.transaction_id}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--text-muted)]">Amount Paid</p>
-              <p className="font-bold text-[#16845B] dark:text-emerald-300">
-                {formatCurrency(
-                  proposal.payment_receipt.amount || payableAmount,
-                  "INR",
-                  "en-IN"
-                )}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--text-muted)]">Proposal Number</p>
-              <p className="font-mono font-semibold text-[var(--text-primary)]">
-                {proposal.payment_receipt.proposal_number}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--text-muted)]">Gateway Reference ID</p>
-              <p className="font-mono font-semibold text-[var(--text-primary)]">
-                {proposal.payment_receipt.gateway_id}
-              </p>
-            </div>
-            <div>
-              <p className="text-[var(--text-muted)]">Payment Timestamp</p>
-              <p className="font-medium text-[var(--text-primary)]">
-                {new Date(proposal.payment_receipt.paid_at).toLocaleString("en-IN")}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Option 1: PayU */}
-          <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-            <CardHeader className="border-b border-[var(--border)] px-6 py-4 flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-base font-bold">
-                <CreditCard className="h-4 w-4 text-[#C83E4D]" />
-                Option 1 — PayU Payment
-              </CardTitle>
-              <TagBadge tone="teal">
-                {formatCurrency(payableAmount, "INR", "en-IN")}
-              </TagBadge>
-            </CardHeader>
-
-            <CardContent className="p-6 space-y-4">
-              <p className="text-xs text-[var(--text-secondary)]">
-                Complete payment immediately via the PayU gateway or generate a shareable payment link for the customer.
-              </p>
-
-              <div className="flex flex-wrap gap-2.5">
-                <Button
-                  type="button"
-                  isLoading={payuGatewayMutation.isPending}
-                  onClick={() => void handlePayNowGateway()}
-                  className="gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  Pay Now via PayU
-                </Button>
-
+        <GcPayuSuccessCard
+          receipt={{
+            customerName: proposal.payment_receipt.customer_name,
+            amount: proposal.payment_receipt.amount || payableAmount,
+            transactionId: proposal.payment_receipt.transaction_id,
+            gatewayId: proposal.payment_receipt.gateway_id,
+            proposalNumber: proposal.payment_receipt.proposal_number,
+            paidAt: proposal.payment_receipt.paid_at,
+            riskManager: riskManagerDisplay || undefined,
+            statusLabel: "Success",
+            pillText: "Payment already done",
+          }}
+          headerActions={
+            <>
+              <div className="flex items-center gap-2">
+                <GcPaymentGatewayBadge
+                  paymentType={proposal.payment_receipt.payment_mode}
+                />
+                <TagBadge tone="success">SUCCESS</TagBadge>
+              </div>
+              <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  isLoading={payuLinkMutation.isPending}
-                  onClick={() => void handleGeneratePaymentLink()}
-                  className="gap-1.5"
+                  size="sm"
+                  onClick={() => setProofOpen(true)}
+                  className="h-8 gap-1.5 border-[#C83E4D]/35 bg-[var(--surface)] text-xs font-bold text-[#C83E4D] hover:bg-[#FDF2F4] dark:border-rose-700 dark:text-rose-300"
                 >
-                  <Link2 className="h-4 w-4" />
-                  Generate Payment Link
+                  <ReceiptText className="h-3.5 w-3.5" />
+                  Payment Proof
                 </Button>
+                <div className="hidden sm:inline-flex items-center rounded-lg border border-[#C83E4D]/20 bg-[var(--surface)] px-2 py-1 shadow-2xs dark:border-rose-800/50">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/icons/gc_logo.png"
+                    alt="Generali Central"
+                    className="h-4 w-auto object-contain"
+                  />
+                </div>
+              </div>
+            </>
+          }
+          footer={
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onBack}
+                className="w-full sm:w-auto gap-1.5 hover:border-[#C83E4D]/40 hover:bg-[#FDF2F4]/50 hover:text-[#A32937]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </Button>
+
+              <Button
+                type="button"
+                onClick={onNext}
+                className="w-full sm:w-auto gap-2 bg-gradient-to-r from-[#A32937] to-[#C83E4D] text-white hover:from-[#8F212E] hover:to-[#B53240]"
+              >
+                Next
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          }
+        />
+      ) : (
+        <Card className="overflow-hidden rounded-2xl border border-[var(--border)] border-t-4 border-t-[#C83E4D] bg-[var(--surface)] shadow-2xs">
+          {/* Card Brand Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[#C83E4D]/15 bg-[#FDF2F4]/45 px-4 py-3 sm:px-6 sm:py-3.5 dark:border-rose-900/40 dark:bg-rose-950/20">
+            <div className="space-y-0.5">
+              <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#A32937] dark:text-rose-300">
+                Payment
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Select a payment gateway to proceed securely
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#C83E4D]/25 bg-[var(--surface)] px-3 py-1.5 text-xs font-extrabold text-[#A32937] shadow-2xs dark:border-rose-800/50 dark:text-rose-300 tabular-nums">
+                <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Payable:
+                </span>
+                <span>{formatCurrency(payableAmount, "INR", "en-IN")}</span>
               </div>
 
-              {linkState.link_url && (
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center rounded-xl border border-[#C83E4D]/20 bg-[var(--surface)] px-2.5 py-1.5 shadow-2xs dark:border-rose-800/50">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/icons/gc_logo.png"
+                  alt="Generali Central"
+                  className="h-5 w-auto object-contain"
+                />
+              </div>
+            </div>
+          </div>
+
+          <CardContent className="px-4 py-6 sm:px-6 sm:py-8 2xl:py-10 space-y-6">
+            {/* Compact Centered Inner Div Container for Gateway Options */}
+            <div className="mx-auto my-1 sm:my-2 w-full max-w-3xl rounded-2xl border border-[var(--border-light)] bg-[var(--background)]/70 p-4 sm:p-6 space-y-4">
+              {/* Two Selectable Gateway Cards (PayU & Fibe) */}
+              <div
+                role="radiogroup"
+                aria-label="Payment Gateway"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+              >
+                {/* Card 1: PayU */}
+                <div
+                  role="radio"
+                  tabIndex={0}
+                  aria-checked={selectedGateway === "PAYU"}
+                  onClick={() => setSelectedGateway("PAYU")}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedGateway("PAYU");
+                    }
+                  }}
+                  className={`group relative flex flex-col justify-between gap-3.5 rounded-xl border-2 p-4 sm:p-5 transition-all cursor-pointer select-none ${
+                    selectedGateway === "PAYU"
+                      ? "border-[#C83E4D] bg-[var(--surface)] shadow-sm ring-2 ring-[#C83E4D]/10 dark:border-rose-500/80"
+                      : "border-[var(--border)] bg-[var(--surface)] hover:border-[#C83E4D]/45"
+                  }`}
+                >
+                  {isActiveNonExpiredLink && (
+                    <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md border border-[#C83E4D]/25 bg-[#FDF2F4] px-2 py-0.5 text-[10px] font-bold text-[#A32937] tabular-nums dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300">
+                      <Clock className="h-2.5 w-2.5" />
+                      Link active — {formatMmSs(linkExpirySeconds)}
+                    </span>
+                  )}
+
+                  <div className="flex flex-col items-center justify-center gap-2 pt-2">
+                    {/* Centered PayU Logo */}
+                    <svg
+                      viewBox="0 0 164 60"
+                      className="h-11 sm:h-12 w-auto"
+                      aria-label="PayU"
+                    >
+                      <text
+                        x="14"
+                        y="42"
+                        fontFamily="Inter, system-ui, sans-serif"
+                        fontSize="36"
+                        fontWeight="600"
+                        letterSpacing="-1.5"
+                        className="fill-[var(--text-primary)]"
+                      >
+                        pay
+                      </text>
+                      <path
+                        d="M84 14 L138 9 L133 49 L84 45 Z"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3.8"
+                        strokeLinejoin="round"
+                        className="text-[var(--text-primary)]"
+                      />
+                      <text
+                        x="98"
+                        y="40"
+                        fontFamily="Inter, system-ui, sans-serif"
+                        fontSize="32"
+                        fontWeight="800"
+                        fill="#C83E4D"
+                      >
+                        u
+                      </text>
+                    </svg>
+
+                    {/* Radio Label */}
+                    <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold">
+                      <span
+                        className={`flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors ${
+                          selectedGateway === "PAYU"
+                            ? "border-[#C83E4D]"
+                            : "border-[var(--input-border)] group-hover:border-[#C83E4D]/60"
+                        }`}
+                      >
+                        {selectedGateway === "PAYU" && (
+                          <span className="h-2 w-2 rounded-full bg-[#C83E4D]" />
+                        )}
+                      </span>
+                      <span
+                        className={
+                          selectedGateway === "PAYU"
+                            ? "text-[#C83E4D] dark:text-rose-300"
+                            : "text-[var(--text-secondary)]"
+                        }
+                      >
+                        PayU
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Pay with PayU Button inside PayU Box */}
+                  <div
+                    className="pt-3 border-t border-[var(--border-light)]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedGateway("PAYU");
+                        setPayuChoiceOpen(true);
+                      }}
+                      className="w-full h-9 gap-1.5 bg-gradient-to-r from-[#A32937] to-[#C83E4D] text-xs font-bold text-white hover:from-[#8F212E] hover:to-[#B53240]"
+                    >
+                      <CreditCard className="h-3.5 w-3.5 shrink-0" />
+                      Pay with PayU
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Card 2: Fibe */}
+                <div
+                  role="radio"
+                  tabIndex={0}
+                  aria-checked={selectedGateway === "FIBE"}
+                  onClick={() => setSelectedGateway("FIBE")}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedGateway("FIBE");
+                    }
+                  }}
+                  className={`group relative flex flex-col justify-between gap-3.5 rounded-xl border-2 p-4 sm:p-5 transition-all cursor-pointer select-none ${
+                    selectedGateway === "FIBE"
+                      ? "border-[#C83E4D] bg-[var(--surface)] shadow-sm ring-2 ring-[#C83E4D]/10 dark:border-rose-500/80"
+                      : "border-[var(--border)] bg-[var(--surface)] hover:border-[#C83E4D]/45"
+                  }`}
+                >
+                  {/* Top-Right EMI AVAILABLE Badge */}
+                  <span className="absolute right-3 top-3 rounded-md bg-gradient-to-r from-[#A32937] to-[#C83E4D] px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
+                    EMI AVAILABLE
+                  </span>
+
+                  <div className="flex flex-col items-center justify-center gap-1.5 pt-2">
+                    {/* Centered Fibe Logo */}
+                    <svg
+                      viewBox="0 0 160 72"
+                      className="h-11 sm:h-12 w-auto"
+                      aria-label="Fibe"
+                    >
+                      <circle cx="42" cy="14" r="3" fill="#C83E4D" />
+                      <circle cx="52" cy="21" r="3.8" fill="#14B8A6" />
+                      <circle cx="39" cy="25" r="4.2" fill="#F59E0B" />
+                      <text
+                        x="28"
+                        y="59"
+                        fontFamily="Poppins, Inter, system-ui, sans-serif"
+                        fontSize="38"
+                        fontWeight="800"
+                        letterSpacing="-1.5"
+                        className="fill-[var(--text-primary)]"
+                      >
+                        fibe
+                      </text>
+                      <text
+                        x="120"
+                        y="39"
+                        fontFamily="Inter, system-ui, sans-serif"
+                        fontSize="8.5"
+                        fontWeight="700"
+                        className="fill-[var(--text-muted)]"
+                      >
+                        TM
+                      </text>
+                    </svg>
+
+                    {/* Radio Label */}
+                    <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold">
+                      <span
+                        className={`flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors ${
+                          selectedGateway === "FIBE"
+                            ? "border-[#C83E4D]"
+                            : "border-[var(--input-border)] group-hover:border-[#C83E4D]/60"
+                        }`}
+                      >
+                        {selectedGateway === "FIBE" && (
+                          <span className="h-2 w-2 rounded-full bg-[#C83E4D]" />
+                        )}
+                      </span>
+                      <span
+                        className={
+                          selectedGateway === "FIBE"
+                            ? "text-[#C83E4D] dark:text-rose-300"
+                            : "text-[var(--text-secondary)]"
+                        }
+                      >
+                        Fibe
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Fibe Action Button inside Fibe Box */}
+                  <div
+                    className="pt-3 border-t border-[var(--border-light)]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={selectedGateway === "FIBE" ? "default" : "outline"}
+                      onClick={() => {
+                        setSelectedGateway("FIBE");
+                        setFibeOpen(true);
+                      }}
+                      className={
+                        selectedGateway === "FIBE"
+                          ? "w-full h-9 gap-1.5 bg-gradient-to-r from-[#A32937] to-[#C83E4D] text-xs font-bold text-white hover:from-[#8F212E] hover:to-[#B53240]"
+                          : "w-full h-9 gap-1.5 border-[#C83E4D]/30 bg-[var(--surface)] text-xs font-semibold text-[#A32937] hover:bg-[#FDF2F4] dark:border-rose-800/50 dark:text-rose-300"
+                      }
+                    >
+                      <Landmark className="h-3.5 w-3.5 shrink-0" />
+                      Apply Fibe EMI
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Active Shareable Link Banner (if generated & modal closed) */}
+              {linkState.link_url && !payuChoiceOpen && (
+                <div className="rounded-xl border border-[#C83E4D]/25 bg-[var(--surface)] p-3.5 space-y-2.5 dark:border-rose-800/50">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <TagBadge
                       tone={
-                        linkState.status === "CONSUMED"
-                          ? "success"
-                          : linkState.status === "EXPIRED"
+                        isSessionConsumed
+                          ? "warning"
+                          : isLinkExpired
                             ? "error"
-                            : "blue"
+                            : "teal"
                       }
                       dot
                     >
-                      Link {linkState.status}
+                      {isSessionConsumed
+                        ? `Session Locked (${formatMmSs(globalWaitSeconds)})`
+                        : isLinkExpired
+                          ? "Link Expired"
+                          : `Link Active — ${formatMmSs(linkExpirySeconds)}`}
                     </TagBadge>
-                    {linkState.status === "ISSUED" && (
-                      <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
-                        <Clock className="h-3.5 w-3.5" />
-                        Expires in {countdown}
-                      </span>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPayuChoiceOpen(true)}
+                      className="text-[11px] font-bold text-[#C83E4D] hover:underline cursor-pointer"
+                    >
+                      Manage Link
+                    </button>
                   </div>
-
                   <div className="flex items-center gap-2">
                     <Input
                       readOnly
                       value={linkState.link_url}
-                      className="h-9 font-mono text-xs"
+                      className="h-9 min-w-0 flex-1 font-mono text-xs bg-[var(--background)]"
                     />
                     <Button
                       type="button"
@@ -395,90 +1293,330 @@ export function Step8Payment({
                       onClick={() => void handleCopyLink()}
                       className="gap-1 shrink-0"
                     >
-                      <Copy className="h-3.5 w-3.5" />
-                      Copy
+                      {copiedLink ? (
+                        <Check className="h-3.5 w-3.5 text-[var(--success)]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedLink ? "Copied" : "Copy"}
                     </Button>
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-2 text-[11px] text-[var(--text-muted)]">
-                <span>Auto-checking payment status every 5 seconds</span>
-                <button
-                  type="button"
-                  onClick={() => void paymentPollQuery.refetch()}
-                  className="inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline cursor-pointer"
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  Check Now
-                </button>
-              </div>
-            </CardContent>
-          </Card>
+              {/* Direct Checkout Processing Card with Stuck-Popup Escape Actions */}
+              {directStatus === "processing" && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 space-y-3 dark:border-amber-800/60 dark:bg-amber-950/35">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200">
+                      <RefreshCw className="h-4 w-4 animate-spin shrink-0 text-[#C83E4D]" />
+                      <span>Processing PayU Payment...</span>
+                    </div>
+                    <span className="font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
+                      Elapsed: {formatMmSs(processingElapsedSec)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    {processingElapsedSec >= 30
+                      ? "If the gateway popup appears stuck on a cross-origin error page or completed without closing, use Close Payment Window & Retry or Cancel & Check Status below."
+                      : "Complete your transaction in the PayU popup window. Do not close this tab while payment is being processed."}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      isLoading={isRecoveringProcessing}
+                      onClick={() => void handleCancelAndCheckProcessing()}
+                      className="gap-1.5 border-[#C83E4D]/40 bg-[var(--surface)] text-xs font-bold text-[#A32937] hover:bg-[#FDF2F4]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Cancel &amp; Check Status
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isRecoveringProcessing}
+                      onClick={handleResetForRetry}
+                      className="gap-1.5 bg-[#C83E4D] hover:bg-[#A32937] text-white text-xs font-bold"
+                    >
+                      Close Payment Window &amp; Retry
+                    </Button>
+                  </div>
+                </div>
+              )}
 
-          {/* Option 2: Fibe EMI */}
-          <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-            <CardHeader className="border-b border-[var(--border)] px-6 py-4">
-              <CardTitle className="flex items-center gap-2 text-base font-bold">
-                <Landmark className="h-4 w-4 text-[var(--primary)]" />
-                Option 2 — Fibe EMI Financing
-              </CardTitle>
-            </CardHeader>
+              {/* Direct Checkout Failed Card (screen === "failed") */}
+              {directStatus === "failed" && failedDetails && (
+                <GcPayuFailedCard
+                  details={failedDetails}
+                  onRetry={handleResetForRetry}
+                  retryLabel="Try Again"
+                  compact
+                />
+              )}
 
-            <CardContent className="p-6 space-y-4">
-              <p className="text-xs text-[var(--text-secondary)]">
-                Apply for monthly EMI financing via Fibe for the proposer or an eligible adult insured member.
-              </p>
+              {/* Check Payment Status Button */}
+              <Button
+                type="button"
+                variant="outline"
+                isLoading={
+                  selectedGateway === "PAYU"
+                    ? isCheckingStatus
+                    : fibeStatusMutation.isPending
+                }
+                onClick={() =>
+                  void (selectedGateway === "PAYU"
+                    ? syncPolicyAndLinkStatus({
+                        notify: true,
+                        includeLinkEndpoint: true,
+                      })
+                    : handleCheckFibeStatus())
+                }
+                className="w-full h-11 rounded-xl border border-[#C83E4D] bg-[var(--surface)] text-xs sm:text-sm font-bold text-[#C83E4D] hover:bg-[#FDF2F4] hover:text-[#A32937] dark:border-rose-500/80 dark:text-rose-300 dark:hover:bg-rose-950/30 gap-2"
+              >
+                <RefreshCw className="h-4 w-4" />
+                {selectedGateway === "PAYU"
+                  ? "Check Payment Status (PayU only)"
+                  : "Check Payment Status (Fibe EMI)"}
+              </Button>
+            </div>
 
-              <div className="flex flex-wrap gap-2.5">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setFibeOpen(true)}
-                  className="gap-1.5"
-                >
-                  <Landmark className="h-4 w-4" />
-                  Open Fibe EMI Application
-                </Button>
+            {/* Navigation Bar inside Card */}
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-5 border-t border-[var(--border-light)]">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onBack}
+                className="w-full sm:w-auto gap-1.5 hover:border-[#C83E4D]/40 hover:bg-[#FDF2F4]/50 hover:text-[#A32937]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to Preview
+              </Button>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  isLoading={fibeStatusMutation.isPending}
-                  onClick={() => void handleCheckFibeStatus()}
-                  className="gap-1.5"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  Verify Fibe Status
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+              <Button
+                type="button"
+                disabled={!isPaid}
+                onClick={onNext}
+                className="w-full sm:w-auto gap-2 bg-gradient-to-r from-[#A32937] to-[#C83E4D] text-white hover:from-[#8F212E] hover:to-[#B53240]"
+              >
+                Continue to Policy Issuance
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
-      {/* Navigation Bar */}
-      <div className="flex items-center justify-between pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onBack}
-          className="gap-1.5"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Preview
-        </Button>
+      {/* PayU Choice & Shareable Link Modal */}
+      <Dialog open={payuChoiceOpen} onOpenChange={setPayuChoiceOpen}>
+        <DialogContent className="w-[calc(100vw-1rem)] sm:w-full max-w-lg p-0 overflow-hidden rounded-2xl [&>button:last-child]:top-3.5 [&>button:last-child]:right-3.5 [&>button:last-child]:rounded-lg [&>button:last-child]:p-1.5 [&>button:last-child]:text-white/90 [&>button:last-child]:hover:bg-white/15 [&>button:last-child]:hover:text-white">
+          <DialogHeader className="bg-gradient-to-r from-[#A32937] to-[#C83E4D] px-5 py-4 pr-12 text-white">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
+                <CreditCard className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 text-left">
+                <DialogTitle className="text-base font-bold text-white">
+                  Pay with PayU
+                </DialogTitle>
+                <DialogDescription className="text-xs text-white/85 mt-0.5">
+                  Payable Amount:{" "}
+                  <span className="font-bold text-white tabular-nums">
+                    {formatCurrency(payableAmount, "INR", "en-IN")}
+                  </span>
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
 
-        <Button
-          type="button"
-          disabled={!isPaid}
-          onClick={onNext}
-          className="gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
-        >
-          Continue to Policy Issuance
-          <ArrowRight className="h-4 w-4" />
-        </Button>
-      </div>
+          <div className="p-5 space-y-4">
+            {/* Active Link Countdown Banner when buttons are locked */}
+            {isActiveNonExpiredLink && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#C83E4D]/25 bg-[#FDF2F4] px-3.5 py-2.5 text-xs font-bold text-[#A32937] dark:border-rose-800/50 dark:bg-rose-950/35 dark:text-rose-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-[#C83E4D]" />
+                  Link active — {formatMmSs(linkExpirySeconds)}
+                </span>
+                <span className="text-[11px] font-medium opacity-85">
+                  Awaiting customer payment
+                </span>
+              </div>
+            )}
+
+            {/* Consumed Session Lock Banner */}
+            {isSessionConsumed && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="h-4 w-4 shrink-0" />
+                  Customer PayU session in progress
+                </span>
+                {globalWaitSeconds > 0 && (
+                  <span className="font-mono tabular-nums">
+                    {formatMmSs(globalWaitSeconds)}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Two Choice Buttons */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Button
+                type="button"
+                disabled={disableChoiceButtons}
+                isLoading={directStatus === "initiating"}
+                onClick={() => void handleDirectPayuCheckout()}
+                className="h-11 gap-2 bg-gradient-to-r from-[#A32937] to-[#C83E4D] text-xs sm:text-sm font-bold text-white hover:from-[#8F212E] hover:to-[#B53240]"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" />
+                {isActiveNonExpiredLink
+                  ? `Link active — ${formatMmSs(linkExpirySeconds)}`
+                  : "Pay with PayU"}
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disableChoiceButtons}
+                isLoading={payuLinkMutation.isPending}
+                onClick={() => void handleGenerateShareLink()}
+                className="h-11 gap-2 border-[#C83E4D]/35 text-xs sm:text-sm font-bold text-[#A32937] hover:bg-[#FDF2F4] dark:border-rose-800/50 dark:text-rose-300"
+              >
+                <Share2 className="h-4 w-4 shrink-0" />
+                {isActiveNonExpiredLink
+                  ? `Link active — ${formatMmSs(linkExpirySeconds)}`
+                  : "Share Payment Link"}
+              </Button>
+            </div>
+
+            {/* Direct PayU Processing Helper Inside Modal */}
+            {directStatus === "processing" && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-3 space-y-2 dark:border-amber-800/60 dark:bg-amber-950/35">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
+                  <span className="inline-flex items-center gap-1.5">
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#C83E4D]" />
+                    Processing payment in popup...
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {formatMmSs(processingElapsedSec)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    isLoading={isRecoveringProcessing}
+                    onClick={() => void handleCancelAndCheckProcessing()}
+                    className="h-8 text-[11px] font-bold border-[#C83E4D]/35 text-[#A32937]"
+                  >
+                    Cancel &amp; Check Status
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isRecoveringProcessing}
+                    onClick={handleResetForRetry}
+                    className="h-8 text-[11px] font-bold bg-[#C83E4D] hover:bg-[#A32937] text-white"
+                  >
+                    Close Payment Window &amp; Retry
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Active Shareable Link Details inside Modal */}
+            {linkState.link_url && !isLinkExpired && (
+              <div className="rounded-xl border border-[#C83E4D]/25 bg-[#FDF2F4]/45 p-4 space-y-3 dark:border-rose-800/50 dark:bg-rose-950/20">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A32937] dark:text-rose-300">
+                    <Link2 className="h-3.5 w-3.5" />
+                    Shareable Customer Link
+                  </span>
+                  {linkState.expires_at && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] border border-[#C83E4D]/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#C83E4D] tabular-nums">
+                      <Clock className="h-3 w-3" />
+                      {formatMmSs(
+                        isSessionConsumed ? globalWaitSeconds : linkExpirySeconds
+                      )}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Input
+                    readOnly
+                    value={linkState.link_url}
+                    className="h-9 min-w-0 flex-1 font-mono text-xs bg-[var(--surface)]"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleCopyLink()}
+                    className="gap-1.5 shrink-0"
+                  >
+                    {copiedLink ? (
+                      <Check className="h-3.5 w-3.5 text-[var(--success)]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedLink ? "Copied" : "Copy"}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Expired Link State */}
+            {isLinkExpired && (
+              <div className="rounded-xl border border-rose-300 bg-rose-50/80 p-4 space-y-3 text-center dark:border-rose-800/60 dark:bg-rose-950/35">
+                <p className="text-xs font-bold text-[#9F2432] dark:text-rose-300">
+                  This link is expired. Please generate a new link
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  isLoading={payuLinkMutation.isPending}
+                  onClick={() => void handleGenerateShareLink()}
+                  className="gap-1.5 bg-gradient-to-r from-[#A32937] to-[#C83E4D] text-white hover:from-[#8F212E] hover:to-[#B53240]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Re Generate new link
+                </Button>
+              </div>
+            )}
+
+            {/* Modal Footer: Check Payment Status */}
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-light)]">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                isLoading={isCheckingStatus}
+                onClick={() =>
+                  void syncPolicyAndLinkStatus({
+                    notify: true,
+                    includeLinkEndpoint: true,
+                  })
+                }
+                className="gap-1.5 border-[#C83E4D]/35 text-[#A32937] hover:bg-[#FDF2F4]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Check Payment Status
+              </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setPayuChoiceOpen(false)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Fibe EMI Drawer */}
       <Drawer open={fibeOpen} onOpenChange={setFibeOpen}>
@@ -707,7 +1845,7 @@ export function Step8Payment({
             )}
           </DrawerBody>
 
-          <DrawerFooter className="justify-between">
+          <DrawerFooter className="flex-wrap justify-between gap-2">
             <Button
               type="button"
               variant="outline"

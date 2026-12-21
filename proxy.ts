@@ -39,6 +39,8 @@ export default function proxy(request: NextRequest) {
   const isPublicQuickQuoteRoute =
     pathname === "/quick-quotations" ||
     pathname.startsWith("/quick-quotations/") ||
+    pathname === "/payupayment" ||
+    pathname.startsWith("/payupayment/") ||
     pathname.startsWith("/admin/quick-quotations/quick-preview") ||
     pathname.startsWith("/admin/bajaj-quick-quotation/quick-preview") ||
     pathname.startsWith("/admin/generali-central-quick-quotation/quick-preview");

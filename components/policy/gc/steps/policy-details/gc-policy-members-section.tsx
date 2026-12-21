@@ -51,9 +51,9 @@ export function GcPolicyMembersSection({
 
   return (
     <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs overflow-hidden">
-      <CardHeader className="border-b border-[var(--border)] px-5 py-3.5 flex flex-row items-center justify-between gap-2">
+      <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap flex-row items-center justify-between gap-2">
         <CardTitle className="flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
-          <Users className="h-4 w-4 text-[#C83E4D]" />
+          <Users className="h-4 w-4 text-[#C83E4D] shrink-0" />
           Insured Members ({members.length})
         </CardTitle>
         <span className="text-xs font-bold text-[#A32937] dark:text-rose-300 tabular-nums">
@@ -66,7 +66,7 @@ export function GcPolicyMembersSection({
         </span>
       </CardHeader>
 
-      <CardContent className="p-5 space-y-4">
+      <CardContent className="p-3 sm:p-5 space-y-3 sm:space-y-4">
         {members.map((m, idx) => {
           const rawMember = Array.isArray(raw?.members)
             ? raw.members[idx] || {}
@@ -121,31 +121,31 @@ export function GcPolicyMembersSection({
                     [m.id]: !prev[m.id],
                   }))
                 }
-                className="w-full px-5 py-4 flex flex-wrap items-center justify-between gap-4 text-left transition-colors hover:bg-[#FDF2F4]/40 cursor-pointer dark:hover:bg-rose-950/15"
+                className="w-full px-3.5 py-3 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 text-left transition-colors hover:bg-[#FDF2F4]/40 cursor-pointer dark:hover:bg-rose-950/15"
               >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] text-sm font-extrabold text-[#C83E4D] border border-[#C83E4D]/20 dark:bg-rose-950/40 dark:text-rose-300">
+                <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                  <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] text-xs sm:text-sm font-extrabold text-[#C83E4D] border border-[#C83E4D]/20 dark:bg-rose-950/40 dark:text-rose-300">
                     {getMemberInitials(fullName)}
                   </span>
                   <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-extrabold text-[var(--text-primary)] uppercase">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] uppercase">
                         {fullName}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F4] border border-[#C83E4D]/25 px-2.5 py-0.5 text-[11px] font-bold text-[#A32937] dark:bg-rose-950/35 dark:text-rose-300">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F4] border border-[#C83E4D]/25 px-2 sm:px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-bold text-[#A32937] dark:bg-rose-950/35 dark:text-rose-300">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#C83E4D]" />
                         {rawMember?.is_head || idx === 0
                           ? "Primary"
                           : m.relation || "Member"}
                       </span>
                       {kycDocCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--background)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--background)] px-2 sm:px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[var(--text-secondary)]">
                           <CheckCircle2 className="h-3 w-3 text-[#C83E4D]" />
                           {kycDocCount} {kycDocCount === 1 ? "Doc" : "Docs"}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[var(--text-secondary)]">
+                    <p className="text-[11px] sm:text-xs text-[var(--text-secondary)]">
                       {genderLabel(m.gender)} • DOB: {readableDob} (
                       {age && age !== "—" ? `${age} Yrs` : "—"})
                       {memberPhone ? ` • Ph: ${memberPhone}` : ""} •{" "}
@@ -154,21 +154,21 @@ export function GcPolicyMembersSection({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-5 ml-auto">
-                  <div className="text-right">
+                <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-4 sm:gap-5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border-light)] sm:ml-auto shrink-0">
+                  <div className="text-left sm:text-right">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       Member Premium
                     </p>
-                    <p className="text-sm font-extrabold text-[var(--text-primary)] tabular-nums">
+                    <p className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] tabular-nums">
                       {memberPremium > 0 ? inr(memberPremium) : "—"}
                     </p>
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-left sm:text-right">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       Sum Insured
                     </p>
-                    <p className="text-sm font-extrabold text-[#A32937] dark:text-rose-300 tabular-nums">
+                    <p className="text-xs sm:text-sm font-extrabold text-[#A32937] dark:text-rose-300 tabular-nums">
                       {inr(m.sum_insured, "—")}
                     </p>
                   </div>
@@ -185,9 +185,9 @@ export function GcPolicyMembersSection({
 
               {/* Expandable Member Body */}
               {isExpanded && (
-                <div className="border-t border-[var(--border-light)] bg-[var(--background)]/50 px-5 py-4 space-y-4">
+                <div className="border-t border-[var(--border-light)] bg-[var(--background)]/50 px-3.5 py-3.5 sm:px-5 sm:py-4 space-y-4">
                   {/* Member Health & Occupation Strip */}
-                  <div className="rounded-xl border border-[var(--border-light)] bg-[var(--surface)] p-3.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <div className="rounded-xl border border-[var(--border-light)] bg-[var(--surface)] p-3 sm:p-3.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     <DetailField label="Relation" value={m.relation || "—"} />
                     <DetailField
                       label="Height / Weight"
@@ -240,7 +240,7 @@ export function GcPolicyMembersSection({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                       <GcDocumentPreviewCard
                         title="Aadhaar Card (Front)"
                         badge="FRONT"
@@ -305,7 +305,7 @@ export function GcPolicyMembersSection({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                         {pedDiseases.map((d) => (
                           <GcDocumentPreviewCard
                             key={d.id}

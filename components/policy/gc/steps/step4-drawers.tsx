@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import {
   Drawer,
   DrawerBody,
@@ -204,20 +205,20 @@ export function GcMedicalQuestionnaireDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden [&>button:last-child]:top-4 [&>button:last-child]:right-4 [&>button:last-child]:rounded-lg [&>button:last-child]:p-1.5 [&>button:last-child]:text-white/90 [&>button:last-child]:hover:bg-white/15 [&>button:last-child]:hover:text-white">
+        <DialogContent className="w-[calc(100vw-1rem)] sm:w-full max-w-2xl max-h-[90dvh] flex flex-col gap-0 p-0 overflow-hidden rounded-2xl [&>button:last-child]:top-3.5 [&>button:last-child]:right-3.5 [&>button:last-child]:rounded-lg [&>button:last-child]:p-1.5 [&>button:last-child]:text-white/90 [&>button:last-child]:hover:bg-white/15 [&>button:last-child]:hover:text-white">
           {/* Generali Central Crimson Header Banner */}
-          <DialogHeader className="bg-gradient-to-r from-[#A32937] to-[#C83E4D] px-6 py-4 pr-14 text-white">
+          <DialogHeader className="shrink-0 bg-gradient-to-r from-[#A32937] via-[#B83241] to-[#C83E4D] px-4 py-3.5 sm:px-6 sm:py-4 pr-12 sm:pr-14 text-white">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
-                <ClipboardList className="h-5 w-5" />
+              <span className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20 text-white backdrop-blur-xs">
+                <ClipboardList className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </span>
-              <div className="min-w-0 text-left">
-                <DialogTitle className="text-base font-bold text-white">
+              <div className="min-w-0 text-left space-y-0.5">
+                <DialogTitle className="text-[15px] sm:text-base font-bold text-white leading-tight">
                   Health Questionnaire
                 </DialogTitle>
-                <DialogDescription className="text-xs text-white/85">
-                  Member {memberIndex + 1} —{" "}
-                  <span className="font-semibold text-white">
+                <DialogDescription className="text-[11.5px] sm:text-xs text-white/90 truncate mt-0">
+                  Member {memberIndex + 1} •{" "}
+                  <span className="font-semibold text-white uppercase">
                     {memberName}
                   </span>
                 </DialogDescription>
@@ -226,35 +227,39 @@ export function GcMedicalQuestionnaireDialog({
           </DialogHeader>
 
           {/* Progress Strip */}
-          <div className="border-b border-[var(--border-light)] bg-[var(--surface)] px-6 py-2.5 space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">
+          <div className="shrink-0 border-b border-[var(--border-light)] bg-[var(--surface)] px-4 py-2.5 sm:px-6 sm:py-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[var(--text-secondary)] tabular-nums">
                 {answeredCount} of {HEALTH_QUESTIONS.length} answered
               </span>
               {isBlocked ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F4] px-2 py-0.5 text-[11px] font-bold text-[#9F2432] border border-[#C83E4D]/40 dark:bg-rose-950/40 dark:border-rose-800/60 dark:text-rose-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F4] px-2.5 py-0.5 text-[11px] font-bold text-[#9F2432] border border-[#C83E4D]/40 dark:bg-rose-950/40 dark:border-rose-800/60 dark:text-rose-300">
                   <ShieldAlert className="h-3 w-3" />
                   Policy Blocked
                 </span>
               ) : (
-                <span className="text-[11px] font-semibold text-[#C83E4D] dark:text-rose-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F4] px-2.5 py-0.5 text-[11px] font-bold text-[#C83E4D] border border-[#C83E4D]/20 dark:bg-rose-950/40 dark:border-rose-800/50 dark:text-rose-300 tabular-nums">
                   {progressPercent}% Complete
                 </span>
               )}
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#FDF2F4] dark:bg-rose-950/40">
-              <div
+              <motion.div
+                initial={false}
+                animate={{ width: `${progressPercent}%` }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
                 className={cn(
-                  "h-full rounded-full transition-all duration-300",
-                  isBlocked ? "bg-[#9F2432]" : "bg-[#C83E4D]"
+                  "h-full rounded-full",
+                  isBlocked
+                    ? "bg-[#9F2432]"
+                    : "bg-gradient-to-r from-[#A32937] to-[#C83E4D]"
                 )}
-                style={{ width: `${progressPercent}%` }}
               />
             </div>
           </div>
 
           {/* Questions List */}
-          <div className="max-h-[60vh] overflow-y-auto px-6 py-4 space-y-2.5">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[var(--background)]/40 px-3 py-3 sm:px-6 sm:py-4 space-y-2.5 sm:space-y-3">
             {HEALTH_QUESTIONS.map((q) => {
               const current = answers[q.key];
               const rowBlocked = isQuestionBlocked(q);
@@ -263,16 +268,16 @@ export function GcMedicalQuestionnaireDialog({
                 <div
                   key={q.key}
                   className={cn(
-                    "flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-colors",
+                    "flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border p-3.5 sm:px-4 sm:py-3.5 transition-all shadow-2xs",
                     rowBlocked
                       ? "border-[#C83E4D] bg-[#FDF2F4] dark:border-rose-700 dark:bg-rose-950/40"
-                      : "border-[#C83E4D]/20 bg-[#FDF2F4]/45 hover:border-[#C83E4D]/45 dark:border-rose-900/50 dark:bg-rose-950/15"
+                      : "border-[var(--border)] bg-[var(--surface)] hover:border-[#C83E4D]/45"
                   )}
                 >
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
                     <span
                       className={cn(
-                        "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                        "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums",
                         rowBlocked
                           ? "bg-[#9F2432] text-white"
                           : "bg-[#FDF2F4] text-[#C83E4D] border border-[#C83E4D]/25 dark:bg-rose-950/50 dark:text-rose-300"
@@ -280,35 +285,40 @@ export function GcMedicalQuestionnaireDialog({
                     >
                       {q.number}
                     </span>
-                    <p className="text-xs sm:text-[13px] font-medium leading-relaxed text-[var(--text-primary)]">
-                      {q.getText(productName)}{" "}
-                      {rowBlocked ? (
-                        <span className="ml-1.5 inline-flex items-center rounded-md border border-[#C83E4D]/50 bg-[#FDF2F4] px-1.5 py-0.5 text-[10px] font-bold text-[#9F2432] dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 align-middle">
-                          Policy Blocked
-                        </span>
-                      ) : (
-                        <span className="ml-1.5 inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300 align-middle">
-                          Critical
-                        </span>
-                      )}
-                    </p>
+                    <div className="min-w-0 space-y-1.5 sm:space-y-1">
+                      <p className="text-[12.5px] sm:text-[13px] font-medium leading-relaxed text-[var(--text-primary)]">
+                        {q.getText(productName)}
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        {rowBlocked ? (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-[#C83E4D]/50 bg-[#FDF2F4] px-2 py-0.5 text-[10px] font-bold text-[#9F2432] dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                            <ShieldAlert className="h-2.5 w-2.5" />
+                            Policy Blocked
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+                            Critical
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
                   {/* Yes / No Segmented Pills */}
-                  <div className="flex shrink-0 items-center gap-2 pl-9 sm:pl-0">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center pt-1 sm:pt-0 border-t sm:border-t-0 border-[var(--border-light)]">
                     <button
                       type="button"
                       onClick={() => handleSelectAnswer(q, true)}
                       className={cn(
-                        "inline-flex h-8 min-w-[74px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-all cursor-pointer",
+                        "inline-flex h-9 sm:h-8 sm:min-w-[76px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
                         current === true
                           ? q.blocksOn === true
-                            ? "border-[#9F2432] bg-[#9F2432] text-white shadow-2xs"
-                            : "border-[#C83E4D] bg-[#C83E4D] text-white shadow-2xs"
-                          : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[#C83E4D]/50"
+                            ? "border-[#9F2432] bg-[#9F2432] text-white shadow-xs"
+                            : "border-[#C83E4D] bg-[#C83E4D] text-white shadow-xs"
+                          : "border-[var(--border)] bg-[var(--background)] sm:bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[#C83E4D]/50"
                       )}
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                       Yes
                     </button>
 
@@ -316,15 +326,15 @@ export function GcMedicalQuestionnaireDialog({
                       type="button"
                       onClick={() => handleSelectAnswer(q, false)}
                       className={cn(
-                        "inline-flex h-8 min-w-[74px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-all cursor-pointer",
+                        "inline-flex h-9 sm:h-8 sm:min-w-[76px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
                         current === false
                           ? q.blocksOn === false
-                            ? "border-[#9F2432] bg-[#9F2432] text-white shadow-2xs"
-                            : "border-slate-800 bg-slate-800 text-white shadow-2xs dark:border-slate-200 dark:bg-slate-200 dark:text-slate-900"
-                          : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-slate-400"
+                            ? "border-[#9F2432] bg-[#9F2432] text-white shadow-xs"
+                            : "border-slate-800 bg-slate-800 text-white shadow-xs dark:border-slate-200 dark:bg-slate-200 dark:text-slate-900"
+                          : "border-[var(--border)] bg-[var(--background)] sm:bg-[var(--surface)] text-[var(--text-secondary)] hover:border-slate-400"
                       )}
                     >
-                      <XCircle className="h-3.5 w-3.5" />
+                      <XCircle className="h-3.5 w-3.5 shrink-0" />
                       No
                     </button>
                   </div>
@@ -333,11 +343,12 @@ export function GcMedicalQuestionnaireDialog({
             })}
           </div>
 
-          <DialogFooter className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-3.5 sm:space-x-2">
+          <DialogFooter className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-row sm:justify-end sm:space-x-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              className="h-10 sm:h-9 w-full sm:w-auto"
             >
               Cancel
             </Button>
@@ -345,7 +356,7 @@ export function GcMedicalQuestionnaireDialog({
               type="button"
               disabled={answeredCount < HEALTH_QUESTIONS.length}
               onClick={handleSubmit}
-              className="bg-[#C83E4D] text-white hover:bg-[#A32937]"
+              className="h-10 sm:h-9 w-full sm:w-auto bg-[#C83E4D] text-white hover:bg-[#A32937]"
             >
               Submit Answers
             </Button>
@@ -358,7 +369,7 @@ export function GcMedicalQuestionnaireDialog({
         open={Boolean(blockAlertQuestion)}
         onOpenChange={(next) => !next && setBlockAlertQuestion(null)}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="w-[calc(100vw-1.5rem)] sm:w-full max-w-md p-5 sm:p-6">
           <DialogHeader>
             <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-[#C83E4D] dark:bg-rose-950/50 dark:text-rose-300">
               <AlertTriangle className="h-6 w-6" />
@@ -379,7 +390,7 @@ export function GcMedicalQuestionnaireDialog({
             <Button
               type="button"
               onClick={() => setBlockAlertQuestion(null)}
-              className="min-w-[120px] bg-[#C83E4D] text-white hover:bg-[#A32937]"
+              className="w-full sm:w-auto sm:min-w-[140px] bg-[#C83E4D] text-white hover:bg-[#A32937]"
             >
               Understood
             </Button>

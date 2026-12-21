@@ -15,10 +15,21 @@ export function sanitizeAadhaar(value: string): string {
 }
 
 export function sanitizePan(value: string): string {
-  return String(value ?? "")
+  const clean = String(value ?? "")
     .replace(/[^a-zA-Z0-9]/g, "")
-    .toUpperCase()
-    .slice(0, 10);
+    .toUpperCase();
+  let result = "";
+  for (const ch of clean) {
+    const idx = result.length;
+    if (idx >= 10) break;
+    // Enforce Indian PAN structure: 5 letters (0-4), 4 digits (5-8), 1 letter (9)
+    if (idx < 5 || idx === 9) {
+      if (/[A-Z]/.test(ch)) result += ch;
+    } else if (/[0-9]/.test(ch)) {
+      result += ch;
+    }
+  }
+  return result;
 }
 
 export function isValidEmail(value: string): boolean {
@@ -155,7 +166,7 @@ export function validatePanField(
     return required ? `${label} is required.` : undefined;
   }
   if (!isValidPan(trimmed)) {
-    return `${label} must be in valid format (e.g., ABCDE1234F).`;
+    return `${label} must be 5 letters, 4 digits, 1 letter (e.g., ADSDF1234Q).`;
   }
   return undefined;
 }

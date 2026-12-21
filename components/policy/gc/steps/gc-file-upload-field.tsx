@@ -101,7 +101,7 @@ export function GcFileUploadField({
       ) : (
         <div
           className={cn(
-            "flex items-center gap-3 rounded-xl border bg-[var(--background)] p-2",
+            "flex items-center gap-2 sm:gap-3 rounded-xl border bg-[var(--background)] p-2",
             error ? "border-[var(--error)]" : "border-[var(--border)]"
           )}
         >
@@ -110,7 +110,7 @@ export function GcFileUploadField({
             <button
               type="button"
               onClick={() => onPreview(fileUrl, label)}
-              className="group relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 cursor-pointer"
+              className="group relative h-11 w-14 sm:h-14 sm:w-20 shrink-0 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 cursor-pointer"
               title={`Preview ${label}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -125,7 +125,7 @@ export function GcFileUploadField({
               </span>
             </button>
           ) : (
-            <div className="flex h-14 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[#C83E4D]">
+            <div className="flex h-11 w-14 sm:h-14 sm:w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[#C83E4D]">
               <FileText className="h-5 w-5" />
               <span className="text-[9px] font-bold uppercase">
                 {pdf ? "PDF" : "FILE"}
@@ -142,31 +142,31 @@ export function GcFileUploadField({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {fileUrl &&
                 (pdf || imgFailed ? (
                   <a
                     href={fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-6 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-[10px] font-semibold text-[var(--primary)] hover:bg-[var(--section-blue)]"
+                    className="inline-flex h-6 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 sm:px-2 text-[9.5px] sm:text-[10px] font-semibold text-[var(--primary)] hover:bg-[var(--section-blue)]"
                   >
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
                     View
                   </a>
                 ) : (
                   <button
                     type="button"
                     onClick={() => onPreview(fileUrl, label)}
-                    className="inline-flex h-6 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-[10px] font-semibold text-[var(--primary)] hover:bg-[var(--section-blue)] cursor-pointer"
+                    className="inline-flex h-6 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 sm:px-2 text-[9.5px] sm:text-[10px] font-semibold text-[var(--primary)] hover:bg-[var(--section-blue)] cursor-pointer"
                   >
-                    <Eye className="h-3 w-3" />
+                    <Eye className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
                     View
                   </button>
                 ))}
 
-              <label className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-[10px] font-semibold text-[var(--text-secondary)] hover:border-[var(--teal)] hover:text-[var(--teal-dark)]">
-                <FileUp className="h-3 w-3" />
+              <label className="inline-flex h-6 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 sm:px-2 text-[9.5px] sm:text-[10px] font-semibold text-[var(--text-secondary)] hover:border-[var(--teal)] hover:text-[var(--teal-dark)]">
+                <FileUp className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
                 Replace
                 <input
                   type="file"
@@ -185,9 +185,9 @@ export function GcFileUploadField({
                 onClick={onRemoveFile}
                 title={`Remove ${label}`}
                 aria-label={`Remove ${label}`}
-                className="inline-flex h-6 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-[10px] font-semibold text-[var(--error)] hover:bg-[var(--error)]/10 cursor-pointer"
+                className="inline-flex h-6 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 sm:px-2 text-[9.5px] sm:text-[10px] font-semibold text-[var(--error)] hover:bg-[var(--error)]/10 cursor-pointer"
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
                 Remove
               </button>
             </div>
@@ -214,7 +214,7 @@ export function GcFilePreviewDialog({
       open={Boolean(preview)}
       onOpenChange={(open) => !open && onClose()}
     >
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="w-[calc(100vw-1rem)] sm:w-full max-w-2xl p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{preview?.title || "Document Preview"}</DialogTitle>
         </DialogHeader>

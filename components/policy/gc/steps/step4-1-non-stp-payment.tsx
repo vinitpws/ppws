@@ -312,58 +312,97 @@ export function Step41NonStpPayment({
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 sm:space-y-5">
       {/* A. Premium Breakdown Table */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs overflow-hidden">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <IndianRupee className="h-4 w-4" />
             </span>
             Step 4.1 — Non-STP Premium Breakdown
           </CardTitle>
           {grandTotal > 0 && (
-            <span className="text-sm font-extrabold text-[#C83E4D] tabular-nums">
+            <span className="text-xs sm:text-sm font-extrabold text-[#C83E4D] tabular-nums">
               Total Payable: {formatCurrency(grandTotal, "INR", "en-IN")}
             </span>
           )}
         </CardHeader>
 
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Member Name</TableHead>
-                <TableHead className="text-right">Premium</TableHead>
-                <TableHead className="text-right">Loading %</TableHead>
-                <TableHead className="text-right">Premium + Loading</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {memberRows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="font-semibold text-xs text-[var(--text-primary)]">
-                    {row.name}{" "}
-                    <span className="text-[10px] font-medium text-[var(--text-muted)]">
-                      ({row.relation})
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatCurrency(row.basePremium, "INR", "en-IN")}
-                  </TableCell>
-                  <TableCell className="text-right text-xs font-semibold text-[#C83E4D] tabular-nums">
-                    {row.loadingPct}%
-                  </TableCell>
-                  <TableCell className="text-right text-xs font-bold text-[var(--text-primary)] tabular-nums">
-                    {formatCurrency(row.totalWithLoading, "INR", "en-IN")}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          {/* Mobile Card List */}
+          <div className="sm:hidden divide-y divide-[var(--border-light)]">
+            {memberRows.map((row) => (
+              <div key={row.id} className="p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                    {row.name}
+                  </span>
+                  <span className="shrink-0 text-[10px] font-semibold uppercase text-[var(--text-muted)]">
+                    {row.relation}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="rounded-lg bg-[var(--background)] px-2.5 py-1.5">
+                    <p className="text-[10px] text-[var(--text-muted)]">Premium</p>
+                    <p className="font-semibold tabular-nums text-[var(--text-primary)]">
+                      {formatCurrency(row.basePremium, "INR", "en-IN")}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-[var(--background)] px-2.5 py-1.5">
+                    <p className="text-[10px] text-[var(--text-muted)]">Loading</p>
+                    <p className="font-semibold tabular-nums text-[#C83E4D]">
+                      {row.loadingPct}%
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-[var(--background)] px-2.5 py-1.5">
+                    <p className="text-[10px] text-[var(--text-muted)]">Total</p>
+                    <p className="font-bold tabular-nums text-[var(--text-primary)]">
+                      {formatCurrency(row.totalWithLoading, "INR", "en-IN")}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
 
-          <div className="border-t border-[var(--border)] bg-[var(--background)] px-6 py-4">
-            <div className="max-w-xs">
+          {/* Desktop / Tablet Table */}
+          <div className="hidden sm:block overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Member Name</TableHead>
+                  <TableHead className="text-right">Premium</TableHead>
+                  <TableHead className="text-right">Loading %</TableHead>
+                  <TableHead className="text-right">Premium + Loading</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {memberRows.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell className="font-semibold text-xs text-[var(--text-primary)]">
+                      {row.name}{" "}
+                      <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                        ({row.relation})
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right text-xs tabular-nums">
+                      {formatCurrency(row.basePremium, "INR", "en-IN")}
+                    </TableCell>
+                    <TableCell className="text-right text-xs font-semibold text-[#C83E4D] tabular-nums">
+                      {row.loadingPct}%
+                    </TableCell>
+                    <TableCell className="text-right text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                      {formatCurrency(row.totalWithLoading, "INR", "en-IN")}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="border-t border-[var(--border)] bg-[var(--background)] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6">
+            <div className="sm:max-w-xs">
               <FormFieldLabel required>
                 Total Payable Premium (₹)
               </FormFieldLabel>
@@ -387,17 +426,17 @@ export function Step41NonStpPayment({
 
       {/* B. Payment Details Section */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-4">
-          <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <CreditCard className="h-4 w-4" />
             </span>
             Payment Details
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="p-6 space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+        <CardContent className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 items-start">
             <div>
               <FormFieldLabel required>Payment Method</FormFieldLabel>
               <div
@@ -559,16 +598,16 @@ export function Step41NonStpPayment({
 
       {/* C. Policy Number & Dates Section */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-4">
-          <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <ShieldCheck className="h-4 w-4" />
             </span>
             Policy Number &amp; Coverage Dates
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="p-6 space-y-5">
+        <CardContent className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
           <div className="max-w-md">
             <FormFieldLabel required>Policy Number</FormFieldLabel>
             <Input
@@ -590,7 +629,7 @@ export function Step41NonStpPayment({
             <FormFieldError message={errors.policy_number} />
           </div>
 
-          <div className="flex flex-wrap items-start gap-x-8 gap-y-4 pt-2 border-t border-[var(--border-light)]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[var(--border-light)]">
             <SegmentedDateField
               label="Start Date"
               value={values.start_date}
@@ -643,12 +682,12 @@ export function Step41NonStpPayment({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--border)]">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-4 border-t border-[var(--border)]">
             <Button
               type="button"
               variant="outline"
               onClick={onBack}
-              className="gap-1.5"
+              className="w-full sm:w-auto gap-1.5"
             >
               <ArrowLeft className="h-4 w-4" />
               BACK TO POLICY TYPE
@@ -657,7 +696,7 @@ export function Step41NonStpPayment({
             <Button
               type="submit"
               disabled={isSaving || isUploadingScreenshot}
-              className="gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+              className="w-full sm:w-auto gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
             >
               <Calendar className="h-4 w-4" />
               NEXT

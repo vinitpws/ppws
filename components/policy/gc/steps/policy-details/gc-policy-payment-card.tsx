@@ -51,18 +51,18 @@ export function GcPolicyPaymentAndAddressSection({
   onOpenPaymentProof,
 }: GcPolicyPaymentAndAddressSectionProps) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
       {/* Address Card */}
       <Card className="lg:col-span-5 border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-5 py-3.5">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5">
           <CardTitle className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <MapPin className="h-4 w-4" />
             </span>
             Residential &amp; Work Address
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-5 space-y-4">
+        <CardContent className="p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
           <div className="rounded-xl border border-[#C83E4D]/20 bg-[#FDF2F4]/40 p-3.5 space-y-1 dark:border-rose-800/40 dark:bg-rose-950/15">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#C83E4D]">
               Residential Address
@@ -113,9 +113,9 @@ export function GcPolicyPaymentAndAddressSection({
 
       {/* Payment & Payment Proof Card */}
       <Card className="lg:col-span-7 border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-5 py-3.5 flex flex-wrap flex-row items-center justify-between gap-2">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <CreditCard className="h-4 w-4" />
             </span>
             Payment Details
@@ -141,7 +141,7 @@ export function GcPolicyPaymentAndAddressSection({
           </div>
         </CardHeader>
 
-        <CardContent className="p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+        <CardContent className="p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
           {/* Payment Details Grid */}
           <div className="md:col-span-7 rounded-xl border border-[var(--border-light)] bg-[var(--background)] p-4 flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-light)]">

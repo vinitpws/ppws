@@ -132,12 +132,24 @@ export function GcProposalWizardClient({
     }
   }, [proposalQuery.data, initialStep, syncStepQueryParam]);
 
+  const scrollToTop = React.useCallback(() => {
+    if (typeof window === "undefined") return;
+    requestAnimationFrame(() => {
+      const mainEl = document.getElementById("main-content");
+      if (mainEl) {
+        mainEl.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }, []);
+
   const goToStep = (next: GcProposalViewStep) => {
     setCurrentStep(next);
     setMaxReachedStep((prev) =>
       getViewStepRank(next) > getViewStepRank(prev) ? next : prev
     );
     syncStepQueryParam(next);
+    scrollToTop();
   };
 
   const requestBackToStep = (target: GcProposalViewStep) => {
@@ -146,9 +158,9 @@ export function GcProposalWizardClient({
 
   if (proposalQuery.isLoading && !proposal) {
     return (
-      <div className="p-6 space-y-5">
+      <div className="p-3 sm:p-4 lg:p-5 2xl:p-6 space-y-4">
         <Skeleton className="h-16 w-full rounded-xl" />
-        <Skeleton className="h-14 w-full rounded-xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
         <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     );
@@ -156,23 +168,23 @@ export function GcProposalWizardClient({
 
   if (proposalQuery.isError || !proposal) {
     return (
-      <div className="p-6 max-w-2xl mx-auto">
+      <div className="p-3.5 sm:p-5 2xl:p-6 max-w-2xl mx-auto">
         <Card className="border-[var(--border)] bg-[var(--surface)]">
-          <CardContent className="p-10 text-center space-y-4">
+          <CardContent className="p-6 sm:p-10 text-center space-y-4">
             <AlertCircle className="mx-auto h-10 w-10 text-[#C83E4D]" />
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
               Unable to Load Generali Central Proposal
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
               {(proposalQuery.error as Error)?.message ||
                 "Proposal record not found or unavailable."}
             </p>
-            <div className="flex justify-center gap-2">
+            <div className="flex flex-col-reverse sm:flex-row justify-center gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => router.push("/admin/policy")}
-                className="gap-1.5"
+                className="w-full sm:w-auto gap-1.5"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Policy Dashboard
@@ -180,7 +192,7 @@ export function GcProposalWizardClient({
               <Button
                 type="button"
                 onClick={() => void proposalQuery.refetch()}
-                className="bg-[#C83E4D] text-white hover:bg-[#A32937]"
+                className="w-full sm:w-auto bg-[#C83E4D] text-white hover:bg-[#A32937]"
               >
                 Retry
               </Button>
@@ -258,7 +270,33 @@ export function GcProposalWizardClient({
         payload.dob = formatDatePartsToIso(values.dob);
       }
 
-      await saveStepMutation.mutateAsync(payload);
+      const saveRes = await saveStepMutation.mutateAsync(payload);
+      const saveRoot = saveRes?.data ?? saveRes ?? {};
+      const saveRecord = Array.isArray(saveRoot) ? saveRoot[0] || {} : saveRoot;
+      const savedGroupUuid = String(
+        saveRecord?.group_uuid || saveRecord?.proposer?.group_uuid || ""
+      ).trim();
+      const savedGroupName = String(
+        saveRecord?.group_name || saveRecord?.proposer?.group_name || ""
+      )
+        .trim()
+        .toUpperCase();
+      const savedGroupCode = String(
+        saveRecord?.group_code || saveRecord?.proposer?.group_code || ""
+      )
+        .trim()
+        .toUpperCase();
+
+      const nextStep1: GcStep1ProposerValues = savedGroupUuid
+        ? {
+            ...values,
+            group_type: "existing",
+            group_uuid: savedGroupUuid,
+            group_name: savedGroupName || values.group_name,
+            group_code: savedGroupCode || values.group_code,
+            disable_group: true,
+          }
+        : values;
 
       // Update any member with relation === "SELF"
       const syncedMembers = proposal.members.map((m) =>
@@ -275,8 +313,17 @@ export function GcProposalWizardClient({
       );
 
       setProposal((prev) =>
-        prev ? { ...prev, step1: values, members: syncedMembers } : prev
+        prev ? { ...prev, step1: nextStep1, members: syncedMembers } : prev
       );
+
+      if (
+        values.group_type === "new" &&
+        !values.group_uuid &&
+        !savedGroupUuid
+      ) {
+        void proposalQuery.refetch();
+      }
+
       toast.success("Proposer details saved.");
       goToStep(2);
     } catch (err) {
@@ -357,7 +404,6 @@ export function GcProposalWizardClient({
           ? { ...prev, step3: { ...values, company_uuid: companyUuid } }
           : prev
       );
-      void proposalQuery.refetch();
       toast.success("Plan details saved.");
       goToStep(4);
     } catch (err) {
@@ -520,23 +566,29 @@ export function GcProposalWizardClient({
         : prev
     );
 
-    // Refresh proposal so member base premiums returned by backend populate Step 4.1
-    try {
-      const refreshed = await proposalQuery.refetch();
-      if (refreshed.data?.members?.length) {
-        setProposal((prev) => {
-          if (!prev) return prev;
-          const refreshedByIndex = refreshed.data.members;
-          const merged = prev.members.map((m, i) => ({
-            ...m,
-            uuid: refreshedByIndex[i]?.uuid || m.uuid,
-            premium: refreshedByIndex[i]?.premium || m.premium,
-          }));
-          return { ...prev, members: merged };
-        });
+    // Only refetch for Non-STP Step 4.1 when saveRes omitted member UUIDs or premiums
+    const needsStep41Refresh =
+      hasMemberLoading &&
+      membersWithDirectPremium.some((m) => !m.uuid || !m.premium);
+
+    if (needsStep41Refresh) {
+      try {
+        const refreshed = await proposalQuery.refetch();
+        if (refreshed.data?.members?.length) {
+          setProposal((prev) => {
+            if (!prev) return prev;
+            const refreshedByIndex = refreshed.data.members;
+            const merged = prev.members.map((m, i) => ({
+              ...m,
+              uuid: refreshedByIndex[i]?.uuid || m.uuid,
+              premium: refreshedByIndex[i]?.premium || m.premium,
+            }));
+            return { ...prev, members: merged };
+          });
+        }
+      } catch {
+        // Proceed cleanly even if background refresh fails
       }
-    } catch {
-      // Proceed cleanly even if background refresh fails
     }
 
     if (hasMemberLoading) {
@@ -789,7 +841,7 @@ export function GcProposalWizardClient({
           { label: mode === "manual" ? "GC Manual" : "GC Proposal" },
         ]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {proposal.proposal_number && (
               <TagBadge tone="error" mono>
                 {proposal.proposal_number}
@@ -800,16 +852,17 @@ export function GcProposalWizardClient({
               variant="outline"
               size="sm"
               onClick={() => router.push("/admin/policy")}
-              className="gap-1.5"
+              className="gap-1.5 whitespace-nowrap"
             >
-              <ArrowLeft className="h-4 w-4" />
-              Policy Dashboard
+              <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden min-[400px]:inline">Policy Dashboard</span>
+              <span className="min-[400px]:hidden">Policies</span>
             </Button>
           </div>
         }
       />
 
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-3 sm:p-4 lg:p-5 2xl:p-6 space-y-3.5 sm:space-y-4 2xl:space-y-5">
         <GcProposalStepper
           currentStep={currentStep}
           maxReachedStep={maxReachedStep}
@@ -907,6 +960,10 @@ export function GcProposalWizardClient({
         {currentStep === 6 && (
           <Step6CkycDetail
             policyUuid={proposal.policy_uuid}
+            proposalNumber={proposal.proposal_number}
+            isPolicyCompleted={Boolean(
+              proposal.is_issued || proposal.is_existing_policy
+            )}
             ckycState={proposal.ckyc}
             onUpdateCkyc={handleUpdateCkyc}
             onBack={() => requestBackToStep(5)}
@@ -920,6 +977,7 @@ export function GcProposalWizardClient({
             onJumpToStep={(step) => {
               setCurrentStep(step);
               syncStepQueryParam(step);
+              scrollToTop();
             }}
             onBack={() =>
               requestBackToStep(

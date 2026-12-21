@@ -726,7 +726,9 @@ export function mapProposalApiToRecord(
     rawCopay === null ||
     rawCopay === "" ||
     rawCopay === false ||
-    String(rawCopay).toLowerCase() === "false"
+    String(rawCopay).toLowerCase() === "false" ||
+    String(rawCopay).trim().toUpperCase() === "N" ||
+    String(rawCopay).trim().toUpperCase() === "NO"
       ? "0"
       : String(rawCopay);
 
@@ -1071,6 +1073,59 @@ export function mapProposalApiToRecord(
     login_date: parseAnyDateToParts(d?.login_date),
   };
 
+  const basicPremNum =
+    Number(
+      String(d?.basic_premium ?? d?.net_premium ?? "").replace(/[₹,\s]/g, "")
+    ) || 0;
+  const discountNum =
+    Number(String(d?.discount ?? "").replace(/[₹,\s]/g, "")) || 0;
+  const gstNum = Number(String(d?.gst ?? "").replace(/[₹,\s]/g, "")) || 0;
+  const totalPayableNum =
+    Number(
+      String(
+        d?.total_payable_premium ?? d?.total_premium ?? d?.final_premium ?? ""
+      ).replace(/[₹,\s]/g, "")
+    ) || 0;
+  const finalPremNum =
+    totalPayableNum || (basicPremNum > 0 ? basicPremNum + gstNum : 0);
+
+  const hydratedPremiumBreakdown =
+    finalPremNum > 0 || basicPremNum > 0
+      ? {
+          base_premium: basicPremNum || finalPremNum,
+          long_term_discount: discountNum,
+          copay_adjustment: 0,
+          medical_loading: 0,
+          smoking_loading: 0,
+          tobacco_loading: 0,
+          family_discount: 0,
+          premium_after_loading: basicPremNum || finalPremNum,
+          gst_rate:
+            gstNum > 0 && basicPremNum > 0
+              ? Math.round((gstNum / basicPremNum) * 100)
+              : 0,
+          gst_amount: gstNum,
+          final_premium: finalPremNum,
+          members: members
+            .filter(
+              (m) =>
+                !m.is_proposer_only &&
+                String(m.relation || "").toUpperCase() !== "PROPOSER"
+            )
+            .map((m) => ({
+              id: m.id,
+              name:
+                [m.first_name, m.middle_name, m.last_name]
+                  .filter(Boolean)
+                  .join(" ") || "Member",
+              relation: m.relation || "SELF",
+              age: computeAgeFromDateParts(m.dob),
+              sum_insured: Number(m.sum_insured || 0) || 0,
+              premium: Number(m.premium || 0) || 0,
+            })),
+        }
+      : null;
+
   return {
     policy_uuid: String(d?.uuid || d?.policy_uuid || fallbackUuid),
     quotation_uuid: d?.quotation_uuid ? String(d.quotation_uuid) : undefined,
@@ -1092,7 +1147,7 @@ export function mapProposalApiToRecord(
     step3,
     members,
     step41,
-    premium_breakdown: null,
+    premium_breakdown: hydratedPremiumBreakdown,
     ckyc: {
       verified: ckycVerified,
       status: ckycVerified ? "VERIFIED" : "NOT_STARTED",
@@ -1100,7 +1155,16 @@ export function mapProposalApiToRecord(
         d?.ckyc_number || d?.ckyc_no
           ? String(d?.ckyc_number || d?.ckyc_no)
           : undefined,
-      kyc_url: d?.ckyc_url ? String(d.ckyc_url) : undefined,
+      kyc_url:
+        d?.kyc_data?.url || d?.ckyc_url || d?.kyc_url
+          ? String(d?.kyc_data?.url || d?.ckyc_url || d?.kyc_url)
+          : undefined,
+      proposal_id:
+        d?.kyc_data?.proposal_id || d?.proposal_id || d?.proposal_number
+          ? String(
+              d?.kyc_data?.proposal_id || d?.proposal_id || d?.proposal_number
+            ).trim()
+          : undefined,
     },
     payment_receipt:
       payment_status === "SUCCESS"

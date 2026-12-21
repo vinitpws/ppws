@@ -70,7 +70,7 @@ function CopyButton({
     <button
       type="button"
       onClick={(e) => void handleCopy(e)}
-      className="inline-flex h-5 w-5 items-center justify-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)] cursor-pointer"
+      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)] cursor-pointer"
       title={`Copy ${label}`}
       aria-label={`Copy ${label}`}
     >
@@ -112,7 +112,7 @@ export function getPolicyColumns({
       id: "sr_no",
       header: "Sr.",
       cell: ({ row }) => (
-        <span className="inline-block min-w-[48px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
           {pageIndex * pageSize + row.index + 1}
         </span>
       ),
@@ -128,12 +128,16 @@ export function getPolicyColumns({
       ),
       cell: ({ row }) => {
         const item = row.original;
-        const primaryCode = item.policy_number || (item.unique_code !== "—" ? item.unique_code : "");
+        const primaryCode =
+          item.policy_number || (item.unique_code !== "—" ? item.unique_code : "");
         return (
-          <div className="min-w-[165px] inline-flex items-center justify-center gap-1 whitespace-nowrap">
+          <div className="min-w-[125px] max-w-[165px] inline-flex items-center justify-center gap-1 whitespace-nowrap">
             {primaryCode ? (
               <>
-                <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                <span
+                  title={primaryCode}
+                  className="font-mono text-xs font-semibold text-[var(--text-primary)] truncate"
+                >
                   {primaryCode}
                 </span>
                 <CopyButton value={primaryCode} label="Policy number" />
@@ -155,7 +159,10 @@ export function getPolicyColumns({
         />
       ),
       cell: ({ row }) => (
-        <span className="inline-block min-w-[180px] text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">
+        <span
+          title={row.original.full_name}
+          className="inline-block min-w-[125px] max-w-[175px] truncate text-xs font-medium text-[var(--text-primary)] align-middle"
+        >
           {row.original.full_name}
         </span>
       ),
@@ -166,11 +173,16 @@ export function getPolicyColumns({
       header: "Product Name",
       cell: ({ row }) =>
         row.original.product_name ? (
-          <span className="inline-block min-w-[210px] text-xs text-[var(--text-primary)]">
+          <span
+            title={row.original.product_name}
+            className="inline-block min-w-[135px] max-w-[190px] truncate text-xs text-[var(--text-primary)] align-middle"
+          >
             {row.original.product_name}
           </span>
         ) : (
-          <span className="inline-block min-w-[210px] text-xs text-[var(--text-muted)]">—</span>
+          <span className="inline-block min-w-[100px] text-xs text-[var(--text-muted)]">
+            —
+          </span>
         ),
     },
     {
@@ -178,7 +190,10 @@ export function getPolicyColumns({
       accessorKey: "product_category_name",
       header: "Category",
       cell: ({ row }) => (
-        <span className="inline-block min-w-[110px] text-xs font-medium uppercase text-[var(--text-secondary)] whitespace-nowrap">
+        <span
+          title={row.original.product_category_name || undefined}
+          className="inline-block min-w-[82px] max-w-[120px] truncate text-xs font-medium uppercase text-[var(--text-secondary)] align-middle"
+        >
           {row.original.product_category_name || "—"}
         </span>
       ),
@@ -193,7 +208,7 @@ export function getPolicyColumns({
           ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()
           : "—";
         return (
-          <span className="inline-block min-w-[125px] text-xs text-[var(--text-primary)] whitespace-nowrap">
+          <span className="inline-block min-w-[85px] text-xs text-[var(--text-primary)] whitespace-nowrap">
             {formatted}
           </span>
         );
@@ -206,11 +221,14 @@ export function getPolicyColumns({
       cell: ({ row }) => {
         const val = (row.original.rm_name || "").trim();
         return val ? (
-          <span className="inline-block min-w-[185px] text-xs font-medium text-[var(--text-primary)]">
+          <span
+            title={val}
+            className="inline-block min-w-[115px] max-w-[165px] truncate text-xs font-medium text-[var(--text-primary)] align-middle"
+          >
             {val}
           </span>
         ) : (
-          <span className="inline-block min-w-[185px] text-xs italic text-[var(--text-muted)]">
+          <span className="inline-block min-w-[100px] text-xs italic text-[var(--text-muted)] whitespace-nowrap">
             Not Assigned
           </span>
         );
@@ -228,7 +246,7 @@ export function getPolicyColumns({
       cell: ({ row }) => {
         const rawDate = row.original.login_date;
         return (
-          <span className="inline-block min-w-[125px] text-xs text-[var(--text-secondary)] whitespace-nowrap">
+          <span className="inline-block min-w-[92px] text-xs text-[var(--text-secondary)] whitespace-nowrap">
             {rawDate ? formatPolicyDateEnIn(rawDate) : "—"}
           </span>
         );
@@ -239,7 +257,7 @@ export function getPolicyColumns({
       accessorKey: "source",
       header: "Source",
       cell: ({ row }) => (
-        <div className="min-w-[115px] flex justify-center">
+        <div className="min-w-[82px] flex justify-center">
           {row.original.source ? (
             <TagBadge tone="neutral">{row.original.source}</TagBadge>
           ) : (
@@ -255,7 +273,7 @@ export function getPolicyColumns({
       cell: ({ row }) => {
         const { step, total_steps } = row.original;
         return (
-          <div className="min-w-[85px] flex justify-center">
+          <div className="min-w-[64px] flex justify-center">
             {step ? (
               <TagBadge tone="warning">
                 {total_steps ? `${step}/${total_steps}` : step}
@@ -272,7 +290,7 @@ export function getPolicyColumns({
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => (
-        <div className="min-w-[130px] flex justify-center">
+        <div className="min-w-[108px] flex justify-center">
           <StatusToggleCell
             status={row.original.status}
             isBusy={pendingStatusId === row.original.uuid}
@@ -294,8 +312,8 @@ export function getPolicyColumns({
           <span
             className={
               formatted
-                ? "inline-block min-w-[120px] text-xs font-semibold text-[var(--success)] tabular-nums whitespace-nowrap"
-                : "inline-block min-w-[120px] text-xs text-[var(--text-muted)]"
+                ? "inline-block min-w-[90px] text-xs font-semibold text-[var(--success)] tabular-nums whitespace-nowrap"
+                : "inline-block min-w-[75px] text-xs text-[var(--text-muted)]"
             }
           >
             {formatted || "—"}
@@ -307,18 +325,25 @@ export function getPolicyColumns({
       id: "company_name",
       accessorKey: "company_name",
       header: "Company",
-      cell: ({ row }) => (
-        <span className="inline-block min-w-[220px] text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">
-          {row.original.company_name || row.original.company_short_name || "—"}
-        </span>
-      ),
+      cell: ({ row }) => {
+        const label =
+          row.original.company_name || row.original.company_short_name || "—";
+        return (
+          <span
+            title={label}
+            className="inline-block min-w-[120px] max-w-[175px] truncate text-xs font-medium text-[var(--text-primary)] align-middle"
+          >
+            {label}
+          </span>
+        );
+      },
     },
     {
       id: "payment_mode",
       accessorKey: "payment_mode",
       header: "Payment",
       cell: ({ row }) => (
-        <div className="min-w-[105px] flex justify-center">
+        <div className="min-w-[84px] flex justify-center">
           {row.original.payment_mode ? (
             <TagBadge tone="blue">{row.original.payment_mode}</TagBadge>
           ) : (
@@ -335,7 +360,7 @@ export function getPolicyColumns({
         const isCloning = pendingCloneId === item.uuid;
         return (
           <div
-            className="min-w-[80px] flex items-center justify-center"
+            className="min-w-[52px] flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             <Button
@@ -366,7 +391,7 @@ export function getPolicyColumns({
         const isOpening = openingPolicyId === item.uuid;
         return (
           <div
-            className="min-w-[100px] flex items-center justify-center gap-1"
+            className="min-w-[74px] flex items-center justify-center gap-1"
             onClick={(e) => e.stopPropagation()}
           >
             <Button

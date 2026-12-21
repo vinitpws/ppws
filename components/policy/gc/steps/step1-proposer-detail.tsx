@@ -154,7 +154,7 @@ function GroupExistingCombobox({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={6}
-          className="z-[99999] w-[var(--radix-popover-trigger-width)] min-w-[260px] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-xl outline-none"
+          className="z-[99999] w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-xl outline-none"
         >
           <div className="relative flex items-center pb-2 border-b border-[var(--border-light)] mb-1.5">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -350,20 +350,20 @@ export function Step1ProposerDetail({
       : values.group_name || values.group_code || values.group_uuid;
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 sm:space-y-5">
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-4">
-          <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <UserCheck className="h-4 w-4" />
             </span>
             Step 1 — Proposer Detail
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="p-6 space-y-5">
+        <CardContent className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
           {/* Row 1: Client Status, Business Type, Plan Type */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>Client Status</FormFieldLabel>
               <AppSelect
@@ -405,7 +405,7 @@ export function Step1ProposerDetail({
           </div>
 
           {/* Row 2: First / Middle / Last Name */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>First Name</FormFieldLabel>
               <Input
@@ -439,7 +439,7 @@ export function Step1ProposerDetail({
           </div>
 
           {/* Row 3: Mobile, Email, Risk Manager */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>Mobile Number</FormFieldLabel>
               <Input
@@ -479,7 +479,7 @@ export function Step1ProposerDetail({
             </div>
 
             <div>
-              <FormFieldLabel required={false}>Risk Manager</FormFieldLabel>
+              <FormFieldLabel required>Risk Manager</FormFieldLabel>
               <AppSelect
                 options={rmOptions}
                 value={values.rm_uuid}
@@ -490,16 +490,25 @@ export function Step1ProposerDetail({
                     rm_uuid: val,
                     rm_name: found?.name || values.rm_name,
                   });
+                  if (errors.rm_uuid) {
+                    setErrors((prev) => {
+                      const copy = { ...prev };
+                      delete copy.rm_uuid;
+                      return copy;
+                    });
+                  }
                 }}
                 placeholder="Select Risk Manager"
                 searchPlaceholder="Search Risk Manager..."
                 isLoading={rmQuery.isLoading}
+                error={Boolean(errors.rm_uuid)}
               />
+              <FormFieldError message={errors.rm_uuid} />
             </div>
           </div>
 
           {/* Row 4: Pincode, Gender, Marital Status */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>Pincode</FormFieldLabel>
               <Input
@@ -549,8 +558,8 @@ export function Step1ProposerDetail({
           </div>
 
           {/* Row 5: DOB & Anniversary Date */}
-          <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-            <div className="w-full sm:w-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
+            <div className="min-w-0">
               <FormFieldLabel required={false}>Date of Birth</FormFieldLabel>
               <GcDatePartsInput
                 idPrefix="proposer-dob"
@@ -561,7 +570,7 @@ export function Step1ProposerDetail({
               <FormFieldError message={errors.dob} />
             </div>
 
-            <div className="w-full sm:w-auto">
+            <div className="min-w-0">
               <FormFieldLabel required={false}>
                 Anniversary Date (Optional)
               </FormFieldLabel>
@@ -576,8 +585,8 @@ export function Step1ProposerDetail({
           </div>
 
           {/* Row 6: Group Type Radio Toggle & Auto-Generation / Existing Selection */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-3 border-t border-[var(--border-light)] items-start">
-            <div className="md:col-span-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 pt-3 border-t border-[var(--border-light)] items-start">
+            <div className="lg:col-span-5">
               <FormFieldLabel required={false}>Group Type</FormFieldLabel>
               <div
                 role="radiogroup"
@@ -616,7 +625,7 @@ export function Step1ProposerDetail({
               </div>
             </div>
 
-            <div className="md:col-span-7">
+            <div className="lg:col-span-7">
               {values.disable_group ? (
                 <div>
                   <FormFieldLabel required={false}>
@@ -696,11 +705,11 @@ export function Step1ProposerDetail({
             </div>
           </div>
 
-          <div className="flex justify-end pt-3 border-t border-[var(--border)]">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end pt-3 border-t border-[var(--border)]">
             <Button
               type="submit"
               disabled={isSaving}
-              className="gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+              className="w-full sm:w-auto gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
             >
               Save &amp; Continue to Address
               <ArrowRight className="h-4 w-4" />

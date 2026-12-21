@@ -33,7 +33,7 @@ export function GcDatePartsInput({
   return (
     <div
       className={cn(
-        "grid w-full max-w-[348px] grid-cols-[74px_minmax(144px,1fr)_90px] gap-1.5",
+        "grid w-full sm:max-w-[348px] grid-cols-[minmax(58px,0.9fr)_minmax(108px,1.5fr)_minmax(74px,1.1fr)] gap-1.5",
         className
       )}
     >
@@ -47,7 +47,7 @@ export function GcDatePartsInput({
         searchable={false}
         error={error}
         disabled={disabled}
-        className="px-2.5"
+        className="px-2 sm:px-2.5"
       />
       <AppSelect
         id={`${idPrefix}-month`}
@@ -59,7 +59,7 @@ export function GcDatePartsInput({
         searchable={false}
         error={error}
         disabled={disabled}
-        className="px-2.5"
+        className="px-2 sm:px-2.5"
       />
       <AppSelect
         id={`${idPrefix}-year`}
@@ -71,7 +71,7 @@ export function GcDatePartsInput({
         searchPlaceholder="Year..."
         error={error}
         disabled={disabled}
-        className="px-2.5"
+        className="px-2 sm:px-2.5"
       />
     </div>
   );

@@ -172,14 +172,14 @@ export function PolicyFilterDrawer({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent side="right" size="lg">
-        <DrawerHeader>
+        <DrawerHeader className="px-4 py-4 sm:px-6 sm:py-5">
           <DrawerTitle>Filter Policies</DrawerTitle>
           <DrawerDescription>
             Refine policy records by company, risk manager, business type, payment mode, tenure, or date range.
           </DrawerDescription>
         </DrawerHeader>
 
-        <DrawerBody>
+        <DrawerBody className="px-4 py-4 sm:px-6 sm:py-5 space-y-4">
           {/* Insurance Company Selector */}
           <DrawerField>
             <div className="flex items-center justify-between">
@@ -398,14 +398,19 @@ export function PolicyFilterDrawer({
           )}
         </DrawerBody>
 
-        <DrawerFooter>
-          <Button type="button" variant="outline" onClick={handleReset}>
+        <DrawerFooter className="px-4 py-3 sm:px-6 sm:py-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleReset}
+            className="flex-1 sm:flex-initial"
+          >
             Reset
           </Button>
           <Button
             type="button"
             onClick={handleApply}
-            className="bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]"
+            className="flex-1 sm:flex-initial bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]"
           >
             Apply Filters
           </Button>

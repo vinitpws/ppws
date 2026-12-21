@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,7 @@ import {
   isValidPan,
   sanitizeAadhaar,
   sanitizePan,
+  validatePanField,
 } from "@/lib/regex";
 import {
   validateAllGcMembers,
@@ -49,6 +50,7 @@ import {
   useGcUploadKycMutation,
 } from "@/queries/policy/gc-proposal.queries";
 import type {
+  GcDateParts,
   GcExistingPolicyValues,
   GcMedicalQuestionnaire,
   GcPedDetails,
@@ -74,6 +76,51 @@ const YES_NO_OPTIONS = [
   { label: "NO", value: "NO" },
   { label: "YES", value: "YES" },
 ];
+
+type NomineeAutoFillSnapshot = {
+  name: string;
+  dob: GcDateParts;
+  relation: string;
+};
+
+type NomineeManualOverride = {
+  name?: boolean;
+  dob?: boolean;
+  relation?: boolean;
+};
+
+function normalizeMemberRelation(relation?: string): string {
+  return String(relation || "").trim().toUpperCase();
+}
+
+function isSelfMemberRelation(relation?: string): boolean {
+  return normalizeMemberRelation(relation) === "SELF";
+}
+
+function isSpouseMemberRelation(relation?: string): boolean {
+  const rel = normalizeMemberRelation(relation);
+  return rel === "SPOU" || rel === "SPOUSE";
+}
+
+function getMemberFullNameUpper(member: GcStep4MemberValues): string {
+  return [member.first_name, member.middle_name, member.last_name]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(" ")
+    .toUpperCase();
+}
+
+function isEmptyDateParts(parts?: GcDateParts): boolean {
+  return !parts || (!parts.day && !parts.month && !parts.year);
+}
+
+function areDatePartsEqual(a?: GcDateParts, b?: GcDateParts): boolean {
+  return (
+    (a?.day || "") === (b?.day || "") &&
+    (a?.month || "") === (b?.month || "") &&
+    (a?.year || "") === (b?.year || "")
+  );
+}
 
 interface Step4FamilyDetailProps {
   members: GcStep4MemberValues[];
@@ -118,6 +165,11 @@ export function Step4FamilyDetail({
     url: string;
     title: string;
   } | null>(null);
+
+  const lastAutoNomineeRef = useRef<Record<string, NomineeAutoFillSnapshot>>({});
+  const manualNomineeOverrideRef = useRef<Record<string, NomineeManualOverride>>({});
+  const onChangeMembersRef = useRef(onChangeMembers);
+  onChangeMembersRef.current = onChangeMembers;
 
   const occupationsQuery = useBajajOccupations();
   const sumInsuredQuery = useQuotationSumInsuredQuery(subProductUuid);
@@ -188,6 +240,20 @@ export function Step4FamilyDetail({
     const val =
       typeof rawVal === "string" ? rawVal.toUpperCase() : rawVal;
 
+    const targetMember = members[mIdx];
+    if (nIdx === 0 && targetMember) {
+      const overrideKey: keyof NomineeManualOverride =
+        field === "nominee_name"
+          ? "name"
+          : field === "nominee_dob"
+            ? "dob"
+            : "relation";
+      manualNomineeOverrideRef.current[targetMember.id] = {
+        ...manualNomineeOverrideRef.current[targetMember.id],
+        [overrideKey]: true,
+      };
+    }
+
     onChangeMembers(
       members.map((m, i) =>
         i === mIdx
@@ -202,6 +268,129 @@ export function Step4FamilyDetail({
     );
     clearMemberError(mIdx, `nominees.${nIdx}.${field}`);
   };
+
+  // Auto-fill primary nominee between SELF and SPOUSE members (and vice versa)
+  useEffect(() => {
+    const selfIdx = members.findIndex((m) => isSelfMemberRelation(m.relation));
+    const spouseIdx = members.findIndex(
+      (m, i) => i !== selfIdx && isSpouseMemberRelation(m.relation)
+    );
+    if (selfIdx === -1 || spouseIdx === -1) return;
+
+    const pairs: Array<{ targetIdx: number; source: GcStep4MemberValues }> = [
+      { targetIdx: selfIdx, source: members[spouseIdx] },
+      { targetIdx: spouseIdx, source: members[selfIdx] },
+    ];
+
+    let changed = false;
+    const clearedErrors: Array<{ mIdx: number; keys: string[] }> = [];
+    const nextMembers = [...members];
+
+    for (const { targetIdx, source } of pairs) {
+      const target = nextMembers[targetIdx];
+      const existingNom = target.nominees[0] ?? createEmptyNominee(0);
+      const hadNoNominees = target.nominees.length === 0;
+      const overrides = manualNomineeOverrideRef.current[target.id] ?? {};
+      const lastAuto = lastAutoNomineeRef.current[target.id];
+
+      const sourceName = getMemberFullNameUpper(source);
+      const sourceDob: GcDateParts = {
+        day: source.dob?.day || "",
+        month: source.dob?.month || "",
+        year: source.dob?.year || "",
+      };
+      const targetRelation = "SPOU";
+
+      const currentName = existingNom.nominee_name.trim().toUpperCase();
+      const canSyncName =
+        !overrides.name &&
+        (currentName === "" ||
+          (lastAuto !== undefined && currentName === lastAuto.name) ||
+          (sourceName !== "" && currentName === sourceName));
+
+      const canSyncDob =
+        !overrides.dob &&
+        (isEmptyDateParts(existingNom.nominee_dob) ||
+          (lastAuto !== undefined &&
+            areDatePartsEqual(existingNom.nominee_dob, lastAuto.dob)) ||
+          (!isEmptyDateParts(sourceDob) &&
+            areDatePartsEqual(existingNom.nominee_dob, sourceDob)));
+
+      const currentRel = existingNom.nominee_relation.trim().toUpperCase();
+      const canSyncRel =
+        !overrides.relation &&
+        (currentRel === "" ||
+          (lastAuto !== undefined && currentRel === lastAuto.relation) ||
+          currentRel === targetRelation);
+
+      const nextName = canSyncName ? sourceName : existingNom.nominee_name;
+      const nextDob = canSyncDob ? sourceDob : existingNom.nominee_dob;
+      const nextRel = canSyncRel ? targetRelation : existingNom.nominee_relation;
+
+      lastAutoNomineeRef.current[target.id] = {
+        name: canSyncName ? nextName : lastAuto?.name ?? "",
+        dob: canSyncDob ? nextDob : lastAuto?.dob ?? { day: "", month: "", year: "" },
+        relation: canSyncRel ? nextRel : lastAuto?.relation ?? "",
+      };
+
+      const nameChanged = nextName !== existingNom.nominee_name;
+      const dobChanged = !areDatePartsEqual(nextDob, existingNom.nominee_dob);
+      const relChanged = nextRel !== existingNom.nominee_relation;
+
+      if (hadNoNominees || nameChanged || dobChanged || relChanged) {
+        changed = true;
+        const updatedNom = {
+          ...existingNom,
+          nominee_name: nextName,
+          nominee_dob: nextDob,
+          nominee_relation: nextRel,
+        };
+        nextMembers[targetIdx] = {
+          ...target,
+          nominees: hadNoNominees
+            ? [updatedNom]
+            : [updatedNom, ...target.nominees.slice(1)],
+        };
+
+        const keysToClear: string[] = [];
+        if (nameChanged && nextName.trim()) keysToClear.push("nominees.0.nominee_name");
+        if (dobChanged && nextDob.day && nextDob.month && nextDob.year) {
+          keysToClear.push("nominees.0.nominee_dob");
+        }
+        if (relChanged && nextRel.trim()) {
+          keysToClear.push("nominees.0.nominee_relation");
+        }
+        if (keysToClear.length > 0) {
+          clearedErrors.push({ mIdx: targetIdx, keys: keysToClear });
+        }
+      }
+    }
+
+    if (changed) {
+      onChangeMembersRef.current(nextMembers);
+      if (clearedErrors.length > 0) {
+        setErrorsByIndex((prev) => {
+          let nextErrs: Record<number, FieldErrors> | null = null;
+          for (const { mIdx, keys } of clearedErrors) {
+            const mErrs = (nextErrs ?? prev)[mIdx];
+            if (!mErrs) continue;
+            let updatedMemberErrs: FieldErrors | null = null;
+            for (const k of keys) {
+              if (mErrs[k]) {
+                if (!updatedMemberErrs) updatedMemberErrs = { ...mErrs };
+                delete updatedMemberErrs[k];
+              }
+            }
+            if (updatedMemberErrs) {
+              if (!nextErrs) nextErrs = { ...prev };
+              nextErrs[mIdx] = updatedMemberErrs;
+            }
+          }
+          return nextErrs ?? prev;
+        });
+      }
+    }
+  }, [members]);
 
   const handleAddMember = () => {
     const nextIdx = members.length;
@@ -535,17 +724,17 @@ export function Step4FamilyDetail({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <Users className="h-4 w-4" />
             </span>
             Step 4 — Family Detail, KYC &amp; Nominees ({members.length})
           </CardTitle>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 sm:gap-3">
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none">
               <Checkbox
                 checked={isExistingPolicy}
@@ -567,11 +756,21 @@ export function Step4FamilyDetail({
           </div>
         </CardHeader>
 
-        <CardContent className="p-6 space-y-4">
+        <CardContent className="p-3 sm:p-4 lg:p-5 2xl:p-6 space-y-3.5 sm:space-y-4">
           {members.map((member, idx) => {
             const isOpen = openIndex === idx;
             const mErrors = errorsByIndex[idx] ?? {};
-            const hasErrors = Object.keys(mErrors).length > 0;
+            const panInlineError =
+              mErrors.pan_number ||
+              (member.pan_number.trim().length > 0 &&
+              !isValidPan(member.pan_number) &&
+              member.pan_number.trim().length === 10
+                ? validatePanField(member.pan_number, {
+                    required: idx === 0,
+                    label: "PAN Number",
+                  })
+                : undefined);
+            const hasErrors = Object.keys(mErrors).length > 0 || Boolean(panInlineError);
             const fullName =
               [member.first_name, member.middle_name, member.last_name]
                 .filter(Boolean)
@@ -594,13 +793,13 @@ export function Step4FamilyDetail({
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-                  className="flex w-full items-center justify-between gap-3 bg-[var(--background)] px-4 py-3 text-left transition-colors hover:bg-[var(--surface-secondary)] cursor-pointer"
+                  className="flex w-full items-center justify-between gap-2.5 sm:gap-3 bg-[var(--background)] px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-colors hover:bg-[var(--surface-secondary)] cursor-pointer"
                 >
-                  <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#C83E4D] text-xs font-bold text-white">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                    <span className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-[#C83E4D] text-[11px] sm:text-xs font-bold text-white">
                       {idx + 1}
                     </span>
-                    <span className="text-sm font-bold text-[var(--text-primary)] truncate">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                       {fullName}
                     </span>
                     {member.relation && (
@@ -659,9 +858,9 @@ export function Step4FamilyDetail({
 
                 {/* Accordion Body */}
                 {isOpen && (
-                  <div className="p-5 space-y-5 bg-[var(--surface)] border-t border-[var(--border)]">
+                  <div className="p-3 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 bg-[var(--surface)] border-t border-[var(--border)]">
                     {/* Personal Info */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                       <div>
                         <FormFieldLabel required>First Name</FormFieldLabel>
                         <Input
@@ -700,7 +899,7 @@ export function Step4FamilyDetail({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                       <div>
                         <FormFieldLabel required>Relation</FormFieldLabel>
                         <AppSelect
@@ -748,8 +947,8 @@ export function Step4FamilyDetail({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                      <div className="lg:col-span-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4">
+                      <div className="sm:col-span-2 lg:col-span-6">
                         <FormFieldLabel required>Date of Birth</FormFieldLabel>
                         <GcDatePartsInput
                           idPrefix={`member-${idx}-dob`}
@@ -798,7 +997,7 @@ export function Step4FamilyDetail({
                     </div>
 
                     {/* Lifestyle & Cover */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
                       <div>
                         <FormFieldLabel required>Smoking</FormFieldLabel>
                         <AppSelect
@@ -892,7 +1091,7 @@ export function Step4FamilyDetail({
                         {idx === 0 ? "(Required for Primary Member)" : "(Optional)"}
                       </h4>
 
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                         <div>
                           <FormFieldLabel required={idx === 0}>
                             Aadhaar Number
@@ -958,7 +1157,7 @@ export function Step4FamilyDetail({
                         />
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                         <div>
                           <FormFieldLabel required={idx === 0}>
                             PAN Number
@@ -966,22 +1165,52 @@ export function Step4FamilyDetail({
                           <Input
                             maxLength={10}
                             value={member.pan_number}
-                            onChange={(e) =>
-                              updateMemberField(
-                                idx,
-                                "pan_number",
-                                sanitizePan(e.target.value)
-                              )
-                            }
-                            placeholder="ABCDE1234F"
-                            error={mErrors.pan_number}
+                            onChange={(e) => {
+                              const nextPan = sanitizePan(e.target.value);
+                              updateMemberField(idx, "pan_number", nextPan);
+                              if (nextPan.length === 10 && !isValidPan(nextPan)) {
+                                setErrorsByIndex((prev) => ({
+                                  ...prev,
+                                  [idx]: {
+                                    ...(prev[idx] ?? {}),
+                                    pan_number:
+                                      validatePanField(nextPan, {
+                                        required: idx === 0,
+                                        label: "PAN Number",
+                                      }) || "",
+                                  },
+                                }));
+                              }
+                            }}
+                            onBlur={() => {
+                              const panErr = validatePanField(
+                                member.pan_number,
+                                {
+                                  required: idx === 0,
+                                  label: "PAN Number",
+                                }
+                              );
+                              if (panErr) {
+                                setErrorsByIndex((prev) => ({
+                                  ...prev,
+                                  [idx]: {
+                                    ...(prev[idx] ?? {}),
+                                    pan_number: panErr,
+                                  },
+                                }));
+                              } else {
+                                clearMemberError(idx, "pan_number");
+                              }
+                            }}
+                            placeholder="ADSDF1234Q"
+                            error={panInlineError}
                             rightIcon={
                               isValidPan(member.pan_number) ? (
                                 <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
                               ) : null
                             }
                           />
-                          <FormFieldError message={mErrors.pan_number} />
+                          <FormFieldError message={panInlineError} />
                         </div>
 
                         <GcFileUploadField
@@ -1025,7 +1254,7 @@ export function Step4FamilyDetail({
                       {member.nominees.map((nom, nIdx) => (
                         <div
                           key={nom.id}
-                          className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-3"
+                          className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 sm:p-3.5 space-y-3"
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-[var(--text-primary)]">
@@ -1042,8 +1271,8 @@ export function Step4FamilyDetail({
                             )}
                           </div>
 
-                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                            <div className="lg:col-span-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                            <div className="sm:col-span-2 lg:col-span-4">
                               <FormFieldLabel required>Nominee Name</FormFieldLabel>
                               <Input
                                 value={nom.nominee_name}
@@ -1063,7 +1292,7 @@ export function Step4FamilyDetail({
                               />
                             </div>
 
-                            <div className="lg:col-span-5">
+                            <div className="sm:col-span-2 lg:col-span-5">
                               <FormFieldLabel required>
                                 Nominee Date of Birth
                               </FormFieldLabel>
@@ -1087,7 +1316,7 @@ export function Step4FamilyDetail({
                               />
                             </div>
 
-                            <div className="lg:col-span-3">
+                            <div className="sm:col-span-2 lg:col-span-3">
                               <FormFieldLabel required>Relation</FormFieldLabel>
                               <AppSelect
                                 options={NOMINEE_RELATION_OPTIONS}
@@ -1167,7 +1396,7 @@ export function Step4FamilyDetail({
                         type="button"
                         disabled={isSaving}
                         onClick={() => void handleMemberNext(idx)}
-                        className="gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937] shrink-0"
+                        className="w-full sm:w-auto gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937] shrink-0"
                       >
                         {idx < members.length - 1 ? (
                           `Next: Member ${idx + 2}`
@@ -1192,12 +1421,12 @@ export function Step4FamilyDetail({
             );
           })}
 
-          <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-3 border-t border-[var(--border)]">
             <Button
               type="button"
               variant="outline"
               onClick={onBack}
-              className="gap-1.5"
+              className="w-full sm:w-auto gap-1.5"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
@@ -1207,7 +1436,7 @@ export function Step4FamilyDetail({
               type="button"
               disabled={isSaving}
               onClick={() => void finalizeAllMembersAndAdvance(members)}
-              className="gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+              className="w-full sm:w-auto gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
             >
               {isExistingPolicy ? (
                 "Enter Existing Policy Details"

@@ -267,20 +267,20 @@ export function Step2AddressDetail({
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 sm:space-y-5">
       {/* Home Address Card */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-4">
-          <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <Home className="h-4 w-4" />
             </span>
             Home Address
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="p-6 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <CardContent className="p-3.5 sm:p-5 2xl:p-6 space-y-3.5 sm:space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>Flat / House No. (Max 30)</FormFieldLabel>
               <Input
@@ -324,7 +324,7 @@ export function Step2AddressDetail({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>Pincode</FormFieldLabel>
               <Input
@@ -376,9 +376,9 @@ export function Step2AddressDetail({
 
       {/* Work Address Card */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--section-blue)] text-[var(--primary)]">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--section-blue)] text-[var(--primary)]">
               <Briefcase className="h-4 w-4" />
             </span>
             Work Address
@@ -395,8 +395,8 @@ export function Step2AddressDetail({
           </label>
         </CardHeader>
 
-        <CardContent className="p-6 space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <CardContent className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required={false}>
                 Flat / House No. (Max 30)
@@ -447,7 +447,7 @@ export function Step2AddressDetail({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>Work Pincode</FormFieldLabel>
               <Input
@@ -499,7 +499,7 @@ export function Step2AddressDetail({
           </div>
 
           {/* Reference Details */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[var(--border-light)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 pt-3.5 sm:pt-4 border-t border-[var(--border-light)]">
             <div>
               <FormFieldLabel required={false}>
                 Reference Name (Optional)
@@ -539,12 +539,12 @@ export function Step2AddressDetail({
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-3 border-t border-[var(--border)]">
             <Button
               type="button"
               variant="outline"
               onClick={onBack}
-              className="gap-1.5"
+              className="w-full sm:w-auto gap-1.5"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
@@ -552,7 +552,7 @@ export function Step2AddressDetail({
             <Button
               type="submit"
               disabled={isSaving}
-              className="gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+              className="w-full sm:w-auto gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
             >
               Save &amp; Continue to Plan
               <ArrowRight className="h-4 w-4" />

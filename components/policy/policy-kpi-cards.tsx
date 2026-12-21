@@ -65,6 +65,7 @@ export interface StatCardProps {
   bajajCount?: number;
   bajajPremium?: number;
   showPremium?: boolean;
+  spanTwoOnMobile?: boolean;
   accent: {
     iconBoxClass: string;
     activeBorderClass: string;
@@ -89,6 +90,7 @@ export function StatCard({
   bajajCount = 0,
   bajajPremium = 0,
   showPremium = true,
+  spanTwoOnMobile = false,
   accent,
 }: StatCardProps) {
   const isParallel = companyFilter === "PARALLEL" || companyFilter === "ALL";
@@ -109,9 +111,10 @@ export function StatCard({
         }
       }}
       className={cn(
-        "group relative flex items-stretch justify-between gap-2 rounded-xl border p-3 xl:p-3.5 text-left transition-all duration-150 cursor-pointer shadow-2xs select-none",
-        "min-w-[258px] shrink-0 snap-start sm:min-w-0",
+        "group relative flex flex-col justify-between gap-2 rounded-xl border p-2.5 sm:p-3 2xl:p-3.5 text-left transition-all duration-150 cursor-pointer shadow-2xs select-none min-w-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--teal)]/40",
+        spanTwoOnMobile &&
+          "col-span-2 lg:col-span-1 flex-row items-center lg:flex-col lg:items-stretch",
         isActive
           ? accent.activeBorderClass
           : "border-[var(--border)] bg-[var(--surface)] hover:-translate-y-0.5 hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)]/45 hover:shadow-xs dark:hover:bg-[var(--surface-secondary)]/60"
@@ -137,40 +140,40 @@ export function StatCard({
         </span>
       )}
 
-      {/* Left Section: Icon + Title + Animated Count + Company Label + REV */}
+      {/* Top/Main Section: Icon + Title + Animated Count + Company Label + REV */}
       <div className="flex flex-col justify-between min-w-0 flex-1 space-y-1.5">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 pr-3">
           <div
             className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+              "flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg",
               accent.iconBoxClass
             )}
           >
             <Icon className="h-3.5 w-3.5" />
           </div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] truncate">
+          <span className="text-[10px] sm:text-[10.5px] 2xl:text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] truncate">
             {title}
           </span>
         </div>
 
         {isLoading ? (
           <div className="space-y-1.5 pt-0.5">
-            <Skeleton className="h-7 w-16 rounded-md" />
-            <Skeleton className="h-3.5 w-24 rounded" />
+            <Skeleton className="h-6 sm:h-7 w-14 sm:w-16 rounded-md" />
+            {showPremium && <Skeleton className="h-3 w-20 rounded" />}
           </div>
         ) : (
-          <div className="space-y-0.5">
-            <div className="flex items-baseline gap-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <div className="flex items-baseline gap-1.5 min-w-0">
               <span
                 title={`Exact count: ${count.toLocaleString("en-IN")}`}
                 className={cn(
-                  "text-2xl font-bold tracking-tight tabular-nums leading-none",
+                  "text-xl sm:text-[22px] 2xl:text-2xl font-bold tracking-tight tabular-nums leading-none",
                   isActive ? accent.accentTextClass : "text-[var(--text-primary)]"
                 )}
               >
                 <CountUp value={count} />
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] truncate">
+              <span className="text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] truncate">
                 {companyLabel}
               </span>
             </div>
@@ -178,7 +181,7 @@ export function StatCard({
             {showPremium && premium !== undefined && (
               <p
                 title={`Exact revenue: ${formatExactCurrency(premium)}`}
-                className="text-[11px] font-semibold text-[var(--teal-dark)] dark:text-teal-300 tabular-nums truncate"
+                className="text-[10.5px] sm:text-[11px] font-semibold text-[var(--teal-dark)] dark:text-teal-300 tabular-nums truncate"
               >
                 REV: {formatCompactCurrency(premium)}
               </p>
@@ -187,9 +190,16 @@ export function StatCard({
         )}
       </div>
 
-      {/* Right Section: Company Breakdown Boxes (Generali / Bajaj) */}
+      {/* Bottom Breakdown Strip: Company Pills (Generali / Bajaj) */}
       {showBreakdown && (
-        <div className="flex flex-col justify-center gap-1.5 shrink-0 w-[82px]">
+        <div
+          className={cn(
+            "grid gap-1.5 pt-1.5 border-t border-[var(--border-light)]/80",
+            isParallel ? "grid-cols-2" : "grid-cols-1",
+            spanTwoOnMobile &&
+              "border-t-0 pt-0 w-[156px] sm:w-[210px] shrink-0 lg:w-full lg:border-t lg:pt-1.5"
+          )}
+        >
           {(isParallel || isGc) && (
             <button
               type="button"
@@ -203,7 +213,7 @@ export function StatCard({
                   : `Filter Generali Central (${gcCount.toLocaleString("en-IN")}${showPremium ? ` • ${formatExactCurrency(gcPremium)}` : ""})`
               }
               className={cn(
-                "flex flex-col rounded-lg border px-2 py-1 text-left transition-colors cursor-pointer",
+                "flex flex-col rounded-lg border px-1.5 py-1 text-left transition-colors cursor-pointer min-w-0",
                 isGc
                   ? "border-rose-400 bg-rose-50 text-[#C83E4D] dark:border-rose-500/60 dark:bg-rose-950/40 dark:text-rose-300"
                   : "border-[var(--border)] bg-[var(--background)]/75 text-[var(--text-primary)] hover:border-rose-300 hover:bg-rose-50/60 dark:hover:bg-rose-950/25"
@@ -213,7 +223,7 @@ export function StatCard({
                 <span className="text-[9px] font-bold uppercase tracking-wider text-[#C83E4D] dark:text-rose-300">
                   GC
                 </span>
-                <span className="text-[11px] font-bold tabular-nums">
+                <span className="text-[10.5px] sm:text-[11px] font-bold tabular-nums">
                   {isLoading ? "—" : formatCompactNumber(gcCount)}
                 </span>
               </div>
@@ -238,7 +248,7 @@ export function StatCard({
                   : `Filter Bajaj General (${bajajCount.toLocaleString("en-IN")}${showPremium ? ` • ${formatExactCurrency(bajajPremium)}` : ""})`
               }
               className={cn(
-                "flex flex-col rounded-lg border px-2 py-1 text-left transition-colors cursor-pointer",
+                "flex flex-col rounded-lg border px-1.5 py-1 text-left transition-colors cursor-pointer min-w-0",
                 isBajaj
                   ? "border-sky-400 bg-sky-50 text-[#205F99] dark:border-sky-500/60 dark:bg-sky-950/40 dark:text-sky-300"
                   : "border-[var(--border)] bg-[var(--background)]/75 text-[var(--text-primary)] hover:border-sky-300 hover:bg-sky-50/60 dark:hover:bg-sky-950/25"
@@ -248,7 +258,7 @@ export function StatCard({
                 <span className="text-[9px] font-bold uppercase tracking-wider text-[#205F99] dark:text-sky-300">
                   BAJAJ
                 </span>
-                <span className="text-[11px] font-bold tabular-nums">
+                <span className="text-[10.5px] sm:text-[11px] font-bold tabular-nums">
                   {isLoading ? "—" : formatCompactNumber(bajajCount)}
                 </span>
               </div>
@@ -412,7 +422,7 @@ export function PolicyKpiCards({
   ];
 
   return (
-    <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-5 sm:gap-3.5 sm:overflow-visible sm:pb-0">
+    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-2.5 2xl:gap-3.5">
       {cards.map((card) => (
         <StatCard
           key={card.key}
@@ -420,6 +430,7 @@ export function PolicyKpiCards({
           count={card.count}
           premium={card.premium}
           showPremium={card.showPremium}
+          spanTwoOnMobile={card.key === "ALL"}
           companyLabel={companyLabel}
           icon={card.icon}
           isActive={activeStatus === card.key}

@@ -53,11 +53,13 @@ function DetailRow({
   label,
   value,
   mono = false,
+  breakAll = false,
   onCopy,
 }: {
   label: string;
   value?: string | null;
   mono?: boolean;
+  breakAll?: boolean;
   onCopy?: () => void;
 }) {
   return (
@@ -68,8 +70,8 @@ function DetailRow({
       <div className="flex items-center gap-1.5 text-right min-w-0">
         <span
           className={
-            mono
-              ? "font-mono text-xs font-semibold text-[var(--text-primary)] break-all"
+            mono || breakAll
+              ? `${mono ? "font-mono font-semibold" : "font-medium"} text-xs text-[var(--text-primary)] break-all`
               : "text-xs font-medium text-[var(--text-primary)] break-words"
           }
         >
@@ -112,9 +114,9 @@ export function PolicyDetailDrawer({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent side="right" size="lg">
-        <DrawerHeader>
+        <DrawerHeader className="px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-wrap items-center gap-2 pr-8">
-            <DrawerTitle className="font-mono text-base">
+            <DrawerTitle className="font-mono text-sm sm:text-base break-all">
               {headerTitle}
             </DrawerTitle>
             <TagBadge tone={stage.tone} dot>
@@ -127,14 +129,14 @@ export function PolicyDetailDrawer({
               {policy.status}
             </TagBadge>
           </div>
-          <DrawerDescription>
+          <DrawerDescription className="truncate">
             {policy.full_name} • {policy.company_name}
           </DrawerDescription>
         </DrawerHeader>
 
-        <DrawerBody>
+        <DrawerBody className="px-4 py-4 sm:px-6 sm:py-5 space-y-3.5 sm:space-y-4">
           {/* Customer & Contact */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 sm:p-4 space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--teal)]" />
               Policyholder &amp; Contact
@@ -150,6 +152,7 @@ export function PolicyDetailDrawer({
               <DetailRow
                 label="Email Address"
                 value={policy.email || "—"}
+                breakAll
                 onCopy={
                   policy.email
                     ? () => void copyPolicyText(policy.email, "Email")
@@ -180,7 +183,7 @@ export function PolicyDetailDrawer({
           </div>
 
           {/* Product & Insurer */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4 space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
               <Building2 className="h-3.5 w-3.5 text-[var(--primary)]" />
               Coverage &amp; Premium Breakdown
@@ -217,7 +220,7 @@ export function PolicyDetailDrawer({
           </div>
 
           {/* Dates & Ownership */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4 space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 text-[var(--teal)]" />
               Dates &amp; Assignment
@@ -275,7 +278,7 @@ export function PolicyDetailDrawer({
           </div>
         </DrawerBody>
 
-        <DrawerFooter className="flex-wrap justify-between gap-2">
+        <DrawerFooter className="px-4 py-3 sm:px-6 sm:py-4 flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Button
             type="button"
             variant="outline"
@@ -286,11 +289,12 @@ export function PolicyDetailDrawer({
                 policy.status === "ACTIVE" ? "DEACTIVE" : "ACTIVE"
               )
             }
+            className="w-full sm:w-auto justify-center"
           >
             {policy.status === "ACTIVE" ? "Deactivate Policy" : "Activate Policy"}
           </Button>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
             {policy.company_type === "GENERALI_CENTRAL" &&
               (Boolean(policy.policy_number) ||
                 policy.current_status === "COMPLETED" ||
@@ -300,7 +304,7 @@ export function PolicyDetailDrawer({
                   variant="outline"
                   size="sm"
                   onClick={() => setProofOpen(true)}
-                  className="gap-1.5 border-[#C83E4D]/35 bg-[#FDF2F4] text-[#C83E4D] hover:bg-[#FDE8EB] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
+                  className="flex-1 sm:flex-initial gap-1.5 border-[#C83E4D]/35 bg-[#FDF2F4] text-[#C83E4D] hover:bg-[#FDE8EB] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
                 >
                   <ReceiptText className="h-3.5 w-3.5" />
                   Payment Proof
@@ -315,13 +319,14 @@ export function PolicyDetailDrawer({
                   const step = parseGcProposalViewStep(policy.step);
                   return step ? `${basePath}?step=${step}` : basePath;
                 })()}
+                className="flex-1 sm:flex-initial"
               >
                 <Button
                   type="button"
                   size="sm"
-                  className="gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+                  className="w-full sm:w-auto gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
                 >
-                  {policy.is_manual ? "Resume Manual Policy" : "Resume Proposal"}
+                  {policy.is_manual ? "Resume Manual" : "Resume Proposal"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>
@@ -332,7 +337,7 @@ export function PolicyDetailDrawer({
                 variant="secondary"
                 size="sm"
                 onClick={() => onDownloadPdf(policy)}
-                className="gap-1.5"
+                className="flex-1 sm:flex-initial gap-1.5"
               >
                 <Download className="h-3.5 w-3.5" />
                 PDF
@@ -343,7 +348,7 @@ export function PolicyDetailDrawer({
               size="sm"
               isLoading={isCloning}
               onClick={() => onRequestClone(policy)}
-              className="gap-1.5 bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]"
+              className="flex-1 sm:flex-initial gap-1.5 bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]"
             >
               <CopyPlus className="h-3.5 w-3.5" />
               Clone Policy

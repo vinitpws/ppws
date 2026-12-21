@@ -79,10 +79,17 @@ export function Step7Preview({
     }
   };
 
-  const { step1, step2, step3, members, premium_breakdown } = proposal;
+  const { step1, step2, step3, members, premium_breakdown, raw } = proposal;
+  const totalPayable =
+    Number(
+      premium_breakdown?.final_premium ||
+        raw?.total_payable_premium ||
+        raw?.basic_premium ||
+        0
+    ) || 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <BrandLoaderOverlay
         open={preCrtMutation.isPending}
         text="Running PRE-CRT Validation..."
@@ -90,7 +97,7 @@ export function Step7Preview({
       />
 
       {preCrtError && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300">
+        <div className="flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 p-3.5 sm:p-4 text-xs text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
             <p className="font-bold">Pre-Issuance Validation (PRE-CRT) Error</p>
@@ -101,9 +108,9 @@ export function Step7Preview({
 
       {/* Proposer Summary */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-3.5 flex flex-row items-center justify-between">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-sm font-bold">
-            <UserCheck className="h-4 w-4 text-[#C83E4D]" />
+            <UserCheck className="h-4 w-4 text-[#C83E4D] shrink-0" />
             Proposer Details
           </CardTitle>
           <Button
@@ -111,13 +118,13 @@ export function Step7Preview({
             variant="ghost"
             size="sm"
             onClick={() => onJumpToStep(1)}
-            className="gap-1 text-xs text-[var(--primary)]"
+            className="gap-1 text-xs text-[var(--primary)] shrink-0"
           >
             <Edit3 className="h-3.5 w-3.5" />
             Edit
           </Button>
         </CardHeader>
-        <CardContent className="p-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <CardContent className="p-3.5 sm:p-5 grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <SummaryField
             label="Full Name"
             value={`${step1.first_name} ${step1.middle_name} ${step1.last_name}`.trim()}
@@ -129,14 +136,30 @@ export function Step7Preview({
           <SummaryField label="Gender / Marital" value={`${step1.gender} / ${step1.marital_status}`} />
           <SummaryField label="DOB" value={formatDatePartsToDdMmYyyy(step1.dob)} />
           <SummaryField label="Pincode / RM" value={`${step1.pincode} • ${step1.rm_name || "—"}`} />
+          {(proposal.proposal_number || proposal.ckyc.proposal_id) && (
+            <SummaryField
+              label="Proposal ID"
+              value={proposal.proposal_number || proposal.ckyc.proposal_id}
+            />
+          )}
+          {step1.group_name && (
+            <SummaryField
+              label="Group"
+              value={
+                step1.group_code
+                  ? `${step1.group_name} (${step1.group_code})`
+                  : step1.group_name
+              }
+            />
+          )}
         </CardContent>
       </Card>
 
       {/* Address Summary */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-3.5 flex flex-row items-center justify-between">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-sm font-bold">
-            <MapPin className="h-4 w-4 text-[var(--primary)]" />
+            <MapPin className="h-4 w-4 text-[var(--primary)] shrink-0" />
             Home &amp; Work Addresses
           </CardTitle>
           <Button
@@ -144,14 +167,14 @@ export function Step7Preview({
             variant="ghost"
             size="sm"
             onClick={() => onJumpToStep(2)}
-            className="gap-1 text-xs text-[var(--primary)]"
+            className="gap-1 text-xs text-[var(--primary)] shrink-0"
           >
             <Edit3 className="h-3.5 w-3.5" />
             Edit
           </Button>
         </CardHeader>
-        <CardContent className="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="rounded-xl border border-[var(--border-light)] bg-[var(--background)] p-4 space-y-1">
+        <CardContent className="p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
+          <div className="rounded-xl border border-[var(--border-light)] bg-[var(--background)] p-3.5 sm:p-4 space-y-1">
             <p className="text-xs font-bold text-[var(--text-primary)]">Home Address</p>
             <p className="text-xs text-[var(--text-secondary)]">
               {[step2.home.flat_house_no, step2.home.area, step2.home.landmark]
@@ -162,7 +185,7 @@ export function Step7Preview({
               {step2.home.city}, {step2.home.state} — {step2.home.pincode}
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--border-light)] bg-[var(--background)] p-4 space-y-1">
+          <div className="rounded-xl border border-[var(--border-light)] bg-[var(--background)] p-3.5 sm:p-4 space-y-1">
             <p className="text-xs font-bold text-[var(--text-primary)]">Work Address</p>
             <p className="text-xs text-[var(--text-secondary)]">
               {[step2.work.flat_house_no, step2.work.area, step2.work.landmark]
@@ -178,9 +201,9 @@ export function Step7Preview({
 
       {/* Plan & Riders Summary */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-3.5 flex flex-row items-center justify-between">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-sm font-bold">
-            <Shield className="h-4 w-4 text-[var(--teal)]" />
+            <Shield className="h-4 w-4 text-[var(--teal)] shrink-0" />
             Plan &amp; Riders
           </CardTitle>
           <Button
@@ -188,20 +211,27 @@ export function Step7Preview({
             variant="ghost"
             size="sm"
             onClick={() => onJumpToStep(3)}
-            className="gap-1 text-xs text-[var(--primary)]"
+            className="gap-1 text-xs text-[var(--primary)] shrink-0"
           >
             <Edit3 className="h-3.5 w-3.5" />
             Edit
           </Button>
         </CardHeader>
-        <CardContent className="p-5 space-y-3">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <CardContent className="p-3.5 sm:p-5 space-y-3">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <SummaryField label="Insurer" value={step3.company_name} />
             <SummaryField label="Product" value={step3.product_name} />
             <SummaryField label="Sub-Product" value={step3.sub_product_name || step3.sub_product_uuid} />
             <SummaryField label="Agency" value={step3.agency_name || step3.agency_uuid} />
             <SummaryField label="Policy Term" value={`${step3.policy_term} Year(s)`} />
-            <SummaryField label="Co-pay" value={`${step3.copay || "0"}%`} />
+            <SummaryField
+              label="Co-pay"
+              value={
+                !step3.copay || step3.copay === "0" || step3.copay === "N"
+                  ? "0% (No Co-pay)"
+                  : `${step3.copay}%`
+              }
+            />
           </div>
           {step3.riders.length > 0 && (
             <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-light)]">
@@ -217,9 +247,9 @@ export function Step7Preview({
 
       {/* Insured Members Summary */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-3.5 flex flex-row items-center justify-between">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-sm font-bold">
-            <Users className="h-4 w-4 text-[#C83E4D]" />
+            <Users className="h-4 w-4 text-[#C83E4D] shrink-0" />
             Insured Members ({members.length})
           </CardTitle>
           <Button
@@ -227,20 +257,20 @@ export function Step7Preview({
             variant="ghost"
             size="sm"
             onClick={() => onJumpToStep(4)}
-            className="gap-1 text-xs text-[var(--primary)]"
+            className="gap-1 text-xs text-[var(--primary)] shrink-0"
           >
             <Edit3 className="h-3.5 w-3.5" />
             Edit
           </Button>
         </CardHeader>
-        <CardContent className="p-5 space-y-3">
+        <CardContent className="p-3.5 sm:p-5 space-y-3">
           {members.map((m, idx) => (
             <div
               key={m.id}
-              className="rounded-xl border border-[var(--border-light)] bg-[var(--background)] p-4 space-y-2.5"
+              className="rounded-xl border border-[var(--border-light)] bg-[var(--background)] p-3.5 sm:p-4 space-y-2.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
                   <span className="text-xs font-bold text-[var(--text-primary)]">
                     {idx + 1}. {m.first_name} {m.last_name}
                   </span>
@@ -249,16 +279,21 @@ export function Step7Preview({
                     Age {computeAgeFromDateParts(m.dob)}
                   </TagBadge>
                 </div>
-                <span className="text-xs font-bold text-[var(--text-primary)]">
-                  SI: {inr(m.sum_insured)}
-                </span>
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                  <span>SI: {inr(m.sum_insured)}</span>
+                  {Number(m.premium || 0) > 0 && (
+                    <TagBadge tone="error">
+                      Premium: {inr(m.premium)}
+                    </TagBadge>
+                  )}
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <SummaryField label="Occupation" value={m.occupation} />
                 <SummaryField
-                  label="Height / Weight"
-                  value={`${m.height || "—"} cm / ${m.weight || "—"} kg`}
+                  label="DOB / Height / Weight"
+                  value={`${formatDatePartsToDdMmYyyy(m.dob) || "—"} • ${m.height || "—"} cm / ${m.weight || "—"} kg`}
                 />
                 <SummaryField
                   label="Aadhaar / PAN"
@@ -295,27 +330,27 @@ export function Step7Preview({
 
       {/* Premium Summary & Footer */}
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <FileCheck2 className="h-5 w-5" />
             </span>
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                 Total Payable Premium
               </p>
-              <p className="text-xl font-extrabold text-[#C83E4D] dark:text-rose-400 tabular-nums">
-                {inr(premium_breakdown?.final_premium)}
+              <p className="text-lg sm:text-xl font-extrabold text-[#C83E4D] dark:text-rose-400 tabular-nums">
+                {inr(totalPayable)}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
             <Button
               type="button"
               variant="outline"
               onClick={onBack}
-              className="gap-1.5"
+              className="w-full sm:w-auto gap-1.5"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
@@ -325,7 +360,7 @@ export function Step7Preview({
               type="button"
               disabled={preCrtMutation.isPending}
               onClick={() => void handleRunPreCrtAndNext()}
-              className="gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+              className="w-full sm:w-auto gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
             >
               Verify PRE-CRT &amp; Proceed to Payment
               <ArrowRight className="h-4 w-4" />

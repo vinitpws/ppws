@@ -41,11 +41,11 @@ export function Step5PremiumCalc({
   const autoTriggeredRef = useRef(false);
 
   useEffect(() => {
-    if (!breakdown && !autoTriggeredRef.current) {
+    if (!breakdown && !isCalculating && !autoTriggeredRef.current) {
       autoTriggeredRef.current = true;
       void onCalculate();
     }
-  }, [breakdown, onCalculate]);
+  }, [breakdown, isCalculating, onCalculate]);
 
   const rows: Array<{
     label: string;
@@ -105,11 +105,11 @@ export function Step5PremiumCalc({
     : [];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
+        <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#FDF2F4] text-[#C83E4D] dark:bg-rose-950/40 dark:text-rose-300">
               <Calculator className="h-4 w-4" />
             </span>
             Step 5 — Premium Calculation
@@ -121,14 +121,14 @@ export function Step5PremiumCalc({
             size="sm"
             isLoading={isCalculating}
             onClick={() => void onCalculate()}
-            className="gap-1.5"
+            className="w-full sm:w-auto gap-1.5"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Recalculate
           </Button>
         </CardHeader>
 
-        <CardContent className="p-6 space-y-6">
+        <CardContent className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-6">
           {isCalculating || !breakdown ? (
             <div className="space-y-3">
               <Skeleton className="h-10 w-full rounded-lg" />
@@ -137,14 +137,14 @@ export function Step5PremiumCalc({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 2xl:gap-6">
                 {/* Breakdown Card */}
-                <div className="lg:col-span-5 rounded-xl border border-[var(--border)] bg-[var(--background)] p-5 space-y-3">
+                <div className="lg:col-span-5 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 sm:p-5 space-y-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                     Premium Breakdown
                   </h3>
 
-                  <div className="space-y-2.5 text-sm">
+                  <div className="space-y-2.5 text-xs sm:text-sm">
                     {rows
                       .filter((r) => !(r.hideWhenZero && r.value === 0))
                       .map((r) => (
@@ -180,7 +180,7 @@ export function Step5PremiumCalc({
                       ))}
                   </div>
 
-                  <div className="mt-4 rounded-xl border border-[#FECDD3] dark:border-rose-900/50 bg-[#FDF2F4] dark:bg-rose-950/30 p-4 flex items-center justify-between gap-3">
+                  <div className="mt-4 rounded-xl border border-[#FECDD3] dark:border-rose-900/50 bg-[#FDF2F4] dark:bg-rose-950/30 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
                     <div>
                       <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
                         Final Payable Premium
@@ -189,7 +189,7 @@ export function Step5PremiumCalc({
                         Inclusive of GST &amp; loadings
                       </p>
                     </div>
-                    <span className="text-2xl font-extrabold text-[#C83E4D] dark:text-rose-400 tabular-nums">
+                    <span className="text-xl sm:text-2xl font-extrabold text-[#C83E4D] dark:text-rose-400 tabular-nums">
                       {inr(breakdown.final_premium)}
                     </span>
                   </div>
@@ -197,7 +197,7 @@ export function Step5PremiumCalc({
 
                 {/* Member Breakdown Table */}
                 <div className="lg:col-span-7 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-                  <div className="border-b border-[var(--border)] px-4 py-3 flex items-center justify-between">
+                  <div className="border-b border-[var(--border)] px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                       Per-Insured Member Breakdown
                     </h3>
@@ -206,56 +206,105 @@ export function Step5PremiumCalc({
                     </TagBadge>
                   </div>
 
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Relation</TableHead>
-                        <TableHead>Age</TableHead>
-                        <TableHead>Sum Insured</TableHead>
-                        <TableHead>Premium</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {breakdown.members.length === 0 ? (
-                        <TableRow>
-                          <TableCell
-                            colSpan={5}
-                            className="py-8 text-center text-xs text-[var(--text-muted)]"
-                          >
-                            Insured member breakdown will appear here.
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        breakdown.members.map((m) => (
-                          <TableRow key={m.id}>
-                            <TableCell className="font-medium text-[var(--text-primary)]">
+                  {/* Mobile Card List */}
+                  <div className="sm:hidden divide-y divide-[var(--border-light)]">
+                    {breakdown.members.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+                        Insured member breakdown will appear here.
+                      </div>
+                    ) : (
+                      breakdown.members.map((m) => (
+                        <div key={m.id} className="p-3.5 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                               {m.name}
-                            </TableCell>
-                            <TableCell>
-                              <TagBadge tone="neutral">{m.relation}</TagBadge>
-                            </TableCell>
-                            <TableCell>{m.age}</TableCell>
-                            <TableCell className="tabular-nums">
-                              {inr(m.sum_insured)}
-                            </TableCell>
-                            <TableCell className="font-semibold text-[var(--text-primary)] tabular-nums">
-                              {inr(m.premium)}
+                            </span>
+                            <TagBadge tone="neutral">{m.relation}</TagBadge>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 text-[11px]">
+                            <div className="rounded-lg bg-[var(--background)] px-2.5 py-1.5">
+                              <p className="text-[10px] text-[var(--text-muted)]">
+                                Age
+                              </p>
+                              <p className="font-semibold text-[var(--text-primary)]">
+                                {m.age}
+                              </p>
+                            </div>
+                            <div className="rounded-lg bg-[var(--background)] px-2.5 py-1.5">
+                              <p className="text-[10px] text-[var(--text-muted)]">
+                                Sum Insured
+                              </p>
+                              <p className="font-semibold tabular-nums text-[var(--text-primary)]">
+                                {inr(m.sum_insured)}
+                              </p>
+                            </div>
+                            <div className="rounded-lg bg-[var(--background)] px-2.5 py-1.5">
+                              <p className="text-[10px] text-[var(--text-muted)]">
+                                Premium
+                              </p>
+                              <p className="font-bold tabular-nums text-[#C83E4D] dark:text-rose-300">
+                                {inr(m.premium)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Tablet / Desktop Table */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Relation</TableHead>
+                          <TableHead>Age</TableHead>
+                          <TableHead>Sum Insured</TableHead>
+                          <TableHead>Premium</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {breakdown.members.length === 0 ? (
+                          <TableRow>
+                            <TableCell
+                              colSpan={5}
+                              className="py-8 text-center text-xs text-[var(--text-muted)]"
+                            >
+                              Insured member breakdown will appear here.
                             </TableCell>
                           </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
+                        ) : (
+                          breakdown.members.map((m) => (
+                            <TableRow key={m.id}>
+                              <TableCell className="font-medium text-[var(--text-primary)]">
+                                {m.name}
+                              </TableCell>
+                              <TableCell>
+                                <TagBadge tone="neutral">{m.relation}</TagBadge>
+                              </TableCell>
+                              <TableCell>{m.age}</TableCell>
+                              <TableCell className="tabular-nums">
+                                {inr(m.sum_insured)}
+                              </TableCell>
+                              <TableCell className="font-semibold text-[var(--text-primary)] tabular-nums">
+                                {inr(m.premium)}
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-3 border-t border-[var(--border)]">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={onBackToStep4}
-                  className="gap-1.5"
+                  className="w-full sm:w-auto gap-1.5"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Back to Family
@@ -264,7 +313,7 @@ export function Step5PremiumCalc({
                 <Button
                   type="button"
                   onClick={onNext}
-                  className="gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+                  className="w-full sm:w-auto gap-2 bg-[#C83E4D] text-white hover:bg-[#A32937]"
                 >
                   {ckycVerified
                     ? "CKYC Verified — Skip to Preview"

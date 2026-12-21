@@ -52,6 +52,10 @@ export function validateGcStep1(values: GcStep1ProposerValues): FieldErrors {
   });
   if (emailErr) errors.email = emailErr;
 
+  if (!values.rm_uuid.trim()) {
+    errors.rm_uuid = "Risk Manager is required.";
+  }
+
   const pinErr = validatePincodeField(values.pincode, {
     required: true,
     label: "Pincode",
