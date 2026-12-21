@@ -65,6 +65,10 @@ import {
   useGcPayuLinkMutation,
 } from "@/queries/policy/gc-proposal.queries";
 import { formatCurrency } from "@/lib/formatters/currency";
+import {
+  getGcStep8FibeAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import type {
   GcFibeApplicationValues,
   GcPaymentReceipt,
@@ -167,6 +171,18 @@ export function Step8Payment({
     nominee_mobile: proposal.step1.mobile,
   }));
   const [fibeErrors, setFibeErrors] = useState<FieldErrors>({});
+
+  useRegisterAutoFill({
+    id: "gc-policy-step-8-fibe",
+    label: "GC Step 8 Fibe Application",
+    onFill: () => {
+      setSelectedGateway("FIBE");
+      setFibeValues((prev) => getGcStep8FibeAutoFillValues(prev));
+      setFibeErrors({});
+      setFibeOpen(true);
+      toast.success("GC Step 8 Fibe EMI form auto-filled.");
+    },
+  });
 
   const payuLinkMutation = useGcPayuLinkMutation();
   const fibeApplyMutation = useGcFibeApplyMutation(proposal.policy_uuid);

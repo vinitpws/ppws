@@ -22,6 +22,7 @@ import {
   normalizeBajajRelation,
   syncBajajAddonFlags,
 } from "@/components/quotation/quick/bajaj/bajaj-quick-validation";
+import { isHiddenBajajUiRider } from "@/utils/external-medical-aid";
 import {
   extractPostOffices,
   processPincodeWithSelection,
@@ -586,7 +587,11 @@ export function BajajQuickQuotationFormClient({
       }
 
       const selectedRiderLabels = (ridersQuery.data ?? [])
-        .filter((r) => values.selected_riders.includes(r.uuid))
+        .filter(
+          (r) =>
+            !isHiddenBajajUiRider(r) &&
+            values.selected_riders.includes(r.uuid)
+        )
         .map((r) => r.name);
 
       saveBajajFormDraft({

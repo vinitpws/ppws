@@ -90,3 +90,17 @@ export const isExternalMedicalAidRider = (rider: {
     haystack.includes("external medical")
   );
 };
+
+/**
+ * Checks whether a rider should be hidden in the UI only (while still preserved in payloads).
+ */
+export const isHiddenBajajUiRider = (rider: {
+  name?: string;
+  flagKey?: string;
+  code?: string;
+}): boolean => {
+  const key = (rider.flagKey || "").trim().toLowerCase();
+  const code = (rider.code || "").trim().toLowerCase();
+  const name = (rider.name || "").trim().toLowerCase();
+  return key === "addon135" || code === "addon135" || name.includes("addon135");
+};

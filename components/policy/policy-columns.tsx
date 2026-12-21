@@ -400,8 +400,22 @@ export function getPolicyColumns({
               size="icon"
               disabled={Boolean(openingPolicyId)}
               onClick={() => onViewDetails(item)}
-              title="View policy details"
-              aria-label="View policy details"
+              title={
+                item.company_type === "GENERALI_CENTRAL" ||
+                item.company_type === "BAJAJ"
+                  ? item.policy_number
+                    ? "Open policy stepper"
+                    : "Resume proposal stepper"
+                  : "View policy details"
+              }
+              aria-label={
+                item.company_type === "GENERALI_CENTRAL" ||
+                item.company_type === "BAJAJ"
+                  ? item.policy_number
+                    ? "Open policy stepper"
+                    : "Resume proposal stepper"
+                  : "View policy details"
+              }
               className="h-8 w-8 rounded-lg text-[var(--teal-dark)] hover:bg-[var(--section-teal)]"
             >
               {isOpening ? (

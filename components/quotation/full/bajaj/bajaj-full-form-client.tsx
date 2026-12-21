@@ -28,6 +28,7 @@ import {
 import {
   formatExternalMedicalAidDisplay,
   isExternalMedicalAidRider,
+  isHiddenBajajUiRider,
 } from "@/utils/external-medical-aid";
 import {
   BajajFormValidation,
@@ -59,6 +60,8 @@ import {
   useQuotationSubProductQuery,
   useQuotationSumInsuredQuery,
 } from "@/queries/quotation/quick-quotation.queries";
+import { useBajajPolicyDropdownsQuery } from "@/queries/policy/bajaj-proposal.queries";
+import { formatOccupationsOptions } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { computeDefaultPolicyDates } from "@/helpers/quotation.helper";
 import {
   getBajajFullAutoFillValues,
@@ -190,6 +193,7 @@ export function BajajFullQuotationFormClient() {
 
   const companiesQuery = useQuotationCompaniesQuery();
   const categoriesQuery = useQuotationCategoriesQuery();
+  const policyDropdownsQuery = useBajajPolicyDropdownsQuery();
   const occupationsQuery = useBajajOccupations();
   const createMutation = useCreateBajajFullQuotationMutation();
   const updateMutation = useUpdateBajajFullQuotationMutation();
@@ -446,11 +450,14 @@ export function BajajFullQuotationFormClient() {
 
   const occupationOptions: AppSelectOption[] = useMemo(
     () =>
-      (occupationsQuery.data ?? []).map((o) => ({
-        label: o.label,
+      formatOccupationsOptions(
+        policyDropdownsQuery.data,
+        occupationsQuery.data
+      ).map((o) => ({
         value: o.value,
+        label: o.label.toUpperCase(),
       })),
-    [occupationsQuery.data]
+    [policyDropdownsQuery.data, occupationsQuery.data]
   );
 
   useRegisterAutoFill({
@@ -1177,6 +1184,7 @@ export function BajajFullQuotationFormClient() {
 
       const selectedRiderLabels = (ridersQuery.data ?? [])
         .filter((r) => {
+          if (isHiddenBajajUiRider(r)) return false;
           if (!isPlanNine && isExternalMedicalAidRider(r)) return false;
           return (
             isLockedDefaultBajajFullRider(r, isPlanNine) ||

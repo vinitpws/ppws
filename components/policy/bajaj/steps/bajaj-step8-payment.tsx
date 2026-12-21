@@ -1,0 +1,782 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AppSelect } from "@/components/ui/app-select";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import {
+  FormFieldError,
+  FormFieldLabel,
+} from "@/components/ui/form-primitives";
+import {
+  BAJAJ_FIBE_EMPLOYMENT_OPTIONS,
+  extractFibeUrl,
+  extractPremiums,
+  getBajajMemberFullName,
+} from "@/components/policy/bajaj/bajaj-proposal.utils";
+import {
+  isQuoteUpdatedToday,
+  validateBajajFibeModal,
+  type FieldErrors,
+} from "@/components/policy/bajaj/bajaj-proposal.validation";
+import {
+  checkBajajFibeStatus,
+  checkBajajPgStatus,
+  getBajajProposalById,
+  saveBajajProposalStep,
+} from "@/queries/policy/bajaj-proposal.queries";
+import { APP_ENV } from "@/lib/config/env";
+import { formatCurrency } from "@/lib/formatters/currency";
+import {
+  getBajajStep8FibeAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
+import type { BajajProposalRecord } from "@/types/bajaj-proposal";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CreditCard,
+  ExternalLink,
+  Landmark,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
+import { toast } from "sonner";
+
+interface BajajStep8PaymentProps {
+  proposal: BajajProposalRecord;
+  onBack: () => void;
+  onGoToStep4: () => void;
+  onPaymentConfirmed: () => Promise<void>;
+}
+
+export function BajajStep8Payment({
+  proposal,
+  onBack,
+  onGoToStep4,
+  onPaymentConfirmed,
+}: BajajStep8PaymentProps) {
+  const popupRef = useRef<Window | null>(null);
+  const [cachedPayment, setCachedPayment] = useState<{
+    paymentUrl: string;
+    quoteNo: string;
+    transactionId: string;
+    amount: number;
+  } | null>(null);
+
+  const [isCheckingFreshness, setIsCheckingFreshness] = useState(false);
+  const [quoteExpiredOpen, setQuoteExpiredOpen] = useState(false);
+  const [isPgPolling, setIsPgPolling] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [fibeDrawerOpen, setFibeDrawerOpen] = useState(false);
+  const [fibeWaiting, setFibeWaiting] = useState(false);
+  const [fibeSubmitting, setFibeSubmitting] = useState(false);
+
+  const headMember = proposal.members[0];
+  const [fibeForm, setFibeForm] = useState({
+    applicantType: "Self" as "Self" | "Other",
+    selectedMemberId: "",
+    name: headMember ? getBajajMemberFullName(headMember) : "",
+    mobile: proposal.step1.mobile || "",
+    nomineeName: headMember?.nominee_name || "",
+    nomineeMobile: proposal.step1.mobile || "",
+    employmentType: "salaried",
+    monthlyIncome: headMember?.monthly_income || "",
+    consentChecked: false,
+  });
+  const [fibeErrors, setFibeErrors] = useState<FieldErrors>({});
+
+  useRegisterAutoFill({
+    id: "bajaj-policy-step-8-fibe",
+    label: "Bajaj Step 8 Fibe EMI",
+    onFill: () => {
+      setFibeForm((prev) => getBajajStep8FibeAutoFillValues(prev));
+      setFibeErrors({});
+      setFibeDrawerOpen(true);
+      toast.success("Bajaj Step 8 Fibe EMI form auto-filled.");
+    },
+  });
+
+  useEffect(() => {
+    if (proposal.step7_payment) {
+      setCachedPayment(proposal.step7_payment);
+      return;
+    }
+    if (typeof window !== "undefined") {
+      try {
+        const raw = sessionStorage.getItem(
+          `bajaj_payment_success_${proposal.policy_uuid}`
+        );
+        if (raw) {
+          setCachedPayment(JSON.parse(raw));
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [proposal.policy_uuid, proposal.step7_payment]);
+
+  const breakdown =
+    proposal.step5_data ??
+    extractPremiums(proposal.raw, {
+      termYears: proposal.step3.pre_installment,
+      sumInsured: proposal.members[0]?.sum_insured,
+      subProductName: proposal.step3.sub_product_name,
+    });
+
+  const paymentUrl = cachedPayment?.paymentUrl || proposal.step7_payment?.paymentUrl || "";
+  const quoteNo =
+    cachedPayment?.quoteNo ||
+    proposal.bajaj_qno ||
+    proposal.step3.bajaj_qno ||
+    breakdown.quotationNo ||
+    "";
+  const transactionId =
+    cachedPayment?.transactionId || proposal.step7_payment?.transactionId || "";
+  const payableAmount =
+    cachedPayment?.amount || breakdown.finalPremium || 0;
+
+  const verifyFreshness = useCallback(async (): Promise<boolean> => {
+    try {
+      setIsCheckingFreshness(true);
+      const fresh = await getBajajProposalById(proposal.policy_uuid);
+      if (!isQuoteUpdatedToday(fresh.updated_at)) {
+        setQuoteExpiredOpen(true);
+        return false;
+      }
+      return true;
+    } catch {
+      return true;
+    } finally {
+      setIsCheckingFreshness(false);
+    }
+  }, [proposal.policy_uuid]);
+
+  const saveStep8AndAdvance = useCallback(
+    async (params: {
+      paymentType: "BAGIC" | "FIBE";
+      txn: string;
+      policyRef: string;
+      amount?: string | number;
+    }) => {
+      try {
+        setIsConfirming(true);
+        const amtInt = String(
+          Math.round(Number(params.amount || payableAmount || 0))
+        );
+        await saveBajajProposalStep(proposal.policy_uuid, {
+          step: "8",
+          company_type: "BAJAJ",
+          payment_type: params.paymentType,
+          status: "SUCCESS",
+          amt: amtInt,
+          txn: params.txn || transactionId || quoteNo,
+          referenceno: params.policyRef,
+          quoteno: quoteNo,
+          policy_number: params.policyRef,
+          pPolicyRef: params.policyRef,
+        });
+        toast.success("Payment verified and confirmed!");
+        await onPaymentConfirmed();
+      } catch (err: any) {
+        toast.error(err?.message || "Failed to confirm payment.");
+      } finally {
+        setIsConfirming(false);
+      }
+    },
+    [onPaymentConfirmed, payableAmount, proposal.policy_uuid, quoteNo, transactionId]
+  );
+
+  const handleVerifyPgStatus = useCallback(async () => {
+    if (!quoteNo) {
+      toast.error("Quotation number missing.");
+      return;
+    }
+    try {
+      setIsConfirming(true);
+      const pgRes = await checkBajajPgStatus(quoteNo);
+      if (pgRes.status === "SUCCESS") {
+        await saveStep8AndAdvance({
+          paymentType: "BAGIC",
+          txn: pgRes.transactionId,
+          policyRef: pgRes.pPolicyRef,
+          amount: pgRes.amount || payableAmount,
+        });
+        return;
+      }
+
+      // Fallback: check GET /policy/:id
+      const fresh = await getBajajProposalById(proposal.policy_uuid);
+      if (fresh.payment_status === "SUCCESS" || fresh.policy_number) {
+        await saveStep8AndAdvance({
+          paymentType: "BAGIC",
+          txn: transactionId || quoteNo,
+          policyRef: fresh.policy_number || pgRes.pPolicyRef,
+          amount: payableAmount,
+        });
+        return;
+      }
+
+      toast.info("Payment is still pending. Complete payment and check again.");
+    } catch (err: any) {
+      toast.error(err?.message || "Unable to verify payment status.");
+    } finally {
+      setIsConfirming(false);
+    }
+  }, [
+    payableAmount,
+    proposal.policy_uuid,
+    quoteNo,
+    saveStep8AndAdvance,
+    transactionId,
+  ]);
+
+  const handleOpenBajajPg = async () => {
+    if (!paymentUrl) {
+      toast.error("Payment gateway URL not generated. Please return to Step 7.");
+      return;
+    }
+    const fresh = await verifyFreshness();
+    if (!fresh) return;
+
+    const w = 960;
+    const h = 720;
+    const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+    const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+    const popup = window.open(
+      paymentUrl,
+      "BajajPaymentChildWindow",
+      `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+    );
+
+    if (!popup) {
+      toast.error("Popup blocked! Please allow popups for this site.");
+      return;
+    }
+    popupRef.current = popup;
+    setIsPgPolling(true);
+  };
+
+  // Listen for postMessage & poll popup every 800ms
+  useEffect(() => {
+    if (!isPgPolling) return;
+
+    const onMsg = (ev: MessageEvent) => {
+      if (
+        ev.data === "BAJAJ_PAYMENT_SUCCESS" ||
+        ev.data?.type === "BAJAJ_PAYMENT_SUCCESS"
+      ) {
+        setIsPgPolling(false);
+        if (popupRef.current && !popupRef.current.closed) {
+          popupRef.current.close();
+        }
+        void handleVerifyPgStatus();
+      }
+    };
+    window.addEventListener("message", onMsg);
+
+    const interval = window.setInterval(() => {
+      const p = popupRef.current;
+      if (!p) return;
+      try {
+        const href = p.location?.href || "";
+        if (
+          href &&
+          (href.toLowerCase().includes("paymentsuccess") ||
+            (APP_ENV.bajaj.callbackDomain &&
+              href.startsWith(APP_ENV.bajaj.callbackDomain)))
+        ) {
+          p.close();
+          setIsPgPolling(false);
+          void handleVerifyPgStatus();
+          return;
+        }
+      } catch {
+        // Cross-origin while on Bajaj PG domain
+      }
+      if (p.closed) {
+        setIsPgPolling(false);
+        void handleVerifyPgStatus();
+      }
+    }, 800);
+
+    return () => {
+      window.removeEventListener("message", onMsg);
+      window.clearInterval(interval);
+    };
+  }, [isPgPolling, handleVerifyPgStatus]);
+
+  const handleOpenFibeDrawer = async () => {
+    const fresh = await verifyFreshness();
+    if (!fresh) return;
+    setFibeDrawerOpen(true);
+  };
+
+  const handleSubmitFibe = async () => {
+    const errs = validateBajajFibeModal(fibeForm);
+    if (Object.keys(errs).length > 0) {
+      setFibeErrors(errs);
+      toast.error("Please fix the highlighted Fibe EMI fields.");
+      return;
+    }
+    setFibeErrors({});
+
+    // Pre-open popup synchronously to prevent popup blockers
+    const w = 960;
+    const h = 720;
+    const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+    const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+    const popup = window.open(
+      "",
+      "BajajPaymentChildWindow",
+      `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+    );
+
+    try {
+      setFibeSubmitting(true);
+      const selectedMem = proposal.members.find(
+        (m) => m.id === fibeForm.selectedMemberId
+      );
+      const res = await saveBajajProposalStep(proposal.policy_uuid, {
+        step: "8",
+        policy_uuid: proposal.policy_uuid,
+        payment_status: "FIBE",
+        payment_type: "FIBE",
+        company_type: "BAJAJ",
+        applicant_type: fibeForm.applicantType,
+        name: fibeForm.name.trim(),
+        mobile: fibeForm.mobile.trim(),
+        nominee_name: fibeForm.nomineeName.trim(),
+        nominee_mobile: fibeForm.nomineeMobile.trim(),
+        employment_type: fibeForm.employmentType,
+        monthly_income: fibeForm.monthlyIncome.trim() || undefined,
+        ...(fibeForm.applicantType === "Other" && selectedMem
+          ? {
+              client_member_uuid: selectedMem.uuid,
+              member_id: selectedMem.id,
+            }
+          : {}),
+      });
+
+      const fibeUrl = extractFibeUrl(res);
+      if (!fibeUrl) {
+        popup?.close();
+        toast.error("Fibe EMI payment link was not returned.");
+        return;
+      }
+
+      if (popup) {
+        popup.location.href = fibeUrl;
+        popupRef.current = popup;
+      } else {
+        window.open(fibeUrl, "_blank", "noopener,noreferrer");
+      }
+
+      setFibeDrawerOpen(false);
+      setFibeWaiting(true);
+      toast.success("Fibe EMI portal opened. Verify status once completed.");
+    } catch (err: any) {
+      popup?.close();
+      toast.error(err?.message || "Failed to initiate Fibe EMI.");
+    } finally {
+      setFibeSubmitting(false);
+    }
+  };
+
+  const handleVerifyFibeStatus = async () => {
+    try {
+      setIsConfirming(true);
+      const res = await checkBajajFibeStatus(proposal.policy_uuid);
+      if (res.status === "DISBURSED") {
+        await saveStep8AndAdvance({
+          paymentType: "FIBE",
+          txn: res.loanId || transactionId || quoteNo,
+          policyRef: res.loanId,
+          amount: payableAmount,
+        });
+        return;
+      }
+      if (res.status === "FAILED") {
+        toast.error("Fibe EMI loan was rejected or failed.");
+        return;
+      }
+      toast.info("Fibe EMI disbursement is still pending.");
+    } catch (err: any) {
+      toast.error(err?.message || "Unable to verify Fibe EMI status.");
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
+  const memberOptions = useMemo(
+    () =>
+      proposal.members.map((m) => ({
+        label: `${getBajajMemberFullName(m)} (${m.relation})`,
+        value: m.id,
+      })),
+    [proposal.members]
+  );
+
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      <Card className="border-[#BFDBFE] border-t-4 border-t-[#0277BD] bg-[var(--surface)] shadow-2xs dark:border-sky-900/50">
+        <CardHeader className="border-b border-[var(--border)] bg-gradient-to-r from-[#EAF3FA]/60 to-transparent px-4 py-3.5 sm:px-6 dark:from-sky-950/25">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[#0277BD] dark:text-sky-300">
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] border border-[#BFDBFE] text-[#0277BD] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300">
+              <CreditCard className="h-4 w-4" />
+            </span>
+            Step 8 — Payment &amp; Policy Issuance
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent className="p-4 sm:p-6 space-y-6">
+          {/* Amount Hero */}
+          <div className="rounded-xl bg-gradient-to-br from-[#0277BD] via-[#0266A4] to-[#01579B] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white shadow-xs">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-sky-100">
+                Payable Premium Amount
+              </p>
+              <p className="mt-1 text-2xl sm:text-3xl font-black text-white tabular-nums">
+                {formatCurrency(payableAmount, "INR", "en-IN", "₹0.00")}
+              </p>
+              <p className="text-xs text-sky-100 mt-0.5">
+                Quotation No:{" "}
+                <span className="font-mono font-semibold text-white">
+                  {quoteNo || "—"}
+                </span>
+              </p>
+            </div>
+
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
+              <ShieldCheck className="h-4 w-4 text-[#FACC15]" />
+              <span>Secured by Bajaj General Gateway</span>
+            </div>
+          </div>
+
+          {/* Payment Options */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Option A: Bajaj Basic PG */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 sm:p-5 flex flex-col justify-between space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#0277BD] to-[#01579B] text-white shadow-2xs">
+                    <CreditCard className="h-4.5 w-4.5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                      Bajaj Payment Gateway (BAGIC)
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      UPI, Cards, NetBanking &amp; Wallets
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  disabled={isCheckingFreshness || isConfirming}
+                  onClick={() => void handleOpenBajajPg()}
+                  className="w-full gap-2 bg-gradient-to-r from-[#0277BD] to-[#01579B] text-white hover:from-[#0266A4] hover:to-[#014C86] shadow-xs"
+                >
+                  {isPgPolling ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ExternalLink className="h-4 w-4" />
+                  )}
+                  Pay via Bajaj Gateway
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isConfirming}
+                  onClick={() => void handleVerifyPgStatus()}
+                  className="w-full gap-1.5 border-[#BFDBFE] text-[#0277BD] hover:bg-[#EAF3FA] dark:border-sky-800/60 dark:text-sky-300"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Verify PG Payment Status
+                </Button>
+              </div>
+            </div>
+
+            {/* Option B: Fibe EMI */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 sm:p-5 flex flex-col justify-between space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#173F5F] text-white">
+                    <Landmark className="h-4.5 w-4.5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                      Fibe EMI Financing
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Convert annual premium into monthly EMIs
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isCheckingFreshness || isConfirming}
+                  onClick={() => void handleOpenFibeDrawer()}
+                  className="w-full gap-2 border-[#0277BD] text-[#0277BD] hover:bg-[#EAF3FA] dark:border-sky-700 dark:text-sky-300"
+                >
+                  <Landmark className="h-4 w-4" />
+                  Apply for Fibe EMI
+                </Button>
+
+                {fibeWaiting && (
+                  <Button
+                    type="button"
+                    disabled={isConfirming}
+                    onClick={() => void handleVerifyFibeStatus()}
+                    className="w-full gap-1.5 bg-[#16845B] text-white hover:bg-[#126b49]"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Check Fibe Disbursement Status
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-start pt-3 border-t border-[var(--border)]">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onBack}
+              className="gap-1.5"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Preview
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Quote Expired Alert Dialog */}
+      <ConfirmDialog
+        open={quoteExpiredOpen}
+        onOpenChange={setQuoteExpiredOpen}
+        title="Quotation Expired"
+        description="This Bajaj quotation was calculated on an earlier date and must be refreshed before payment. Go back to Step 4 to recalculate the premium?"
+        confirmText="Yes, Go to Step 4"
+        cancelText="No, Cancel"
+        variant="warning"
+        brandTheme="bajaj"
+        companyLabel="Bajaj General Insurance"
+        onConfirm={() => {
+          setQuoteExpiredOpen(false);
+          onGoToStep4();
+        }}
+      />
+
+      {/* Fibe EMI Right-to-Left Drawer */}
+      <Drawer open={fibeDrawerOpen} onOpenChange={setFibeDrawerOpen}>
+        <DrawerContent side="right" size="lg">
+          <DrawerHeader>
+            <DrawerTitle>Fibe EMI Application</DrawerTitle>
+            <DrawerDescription>
+              Submit proposer/applicant details to initiate Fibe EMI financing.
+            </DrawerDescription>
+          </DrawerHeader>
+
+          <DrawerBody>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <FormFieldLabel required>Applicant Type</FormFieldLabel>
+                <AppSelect
+                  options={[
+                    { label: "Self (Proposer)", value: "Self" },
+                    { label: "Other Family Member", value: "Other" },
+                  ]}
+                  value={fibeForm.applicantType}
+                  onChange={(val) =>
+                    setFibeForm((p) => ({
+                      ...p,
+                      applicantType: val === "Other" ? "Other" : "Self",
+                    }))
+                  }
+                  searchable={false}
+                />
+              </div>
+
+              {fibeForm.applicantType === "Other" && (
+                <div>
+                  <FormFieldLabel required>Select Family Member</FormFieldLabel>
+                  <AppSelect
+                    options={memberOptions}
+                    value={fibeForm.selectedMemberId}
+                    onChange={(val) => {
+                      const mem = proposal.members.find((m) => m.id === val);
+                      setFibeForm((p) => ({
+                        ...p,
+                        selectedMemberId: val,
+                        name: mem ? getBajajMemberFullName(mem) : p.name,
+                        mobile: mem?.mobile_number || p.mobile,
+                        nomineeName: mem?.nominee_name || p.nomineeName,
+                      }));
+                    }}
+                    placeholder="Select Member"
+                    searchable={false}
+                    error={Boolean(fibeErrors.selectedMemberId)}
+                  />
+                  <FormFieldError message={fibeErrors.selectedMemberId} />
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <FormFieldLabel required>Applicant Name</FormFieldLabel>
+                <Input
+                  value={fibeForm.name}
+                  onChange={(e) =>
+                    setFibeForm((p) => ({ ...p, name: e.target.value }))
+                  }
+                  error={fibeErrors.name}
+                />
+                <FormFieldError message={fibeErrors.name} />
+              </div>
+
+              <div>
+                <FormFieldLabel required>Applicant Mobile</FormFieldLabel>
+                <Input
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={fibeForm.mobile}
+                  onChange={(e) =>
+                    setFibeForm((p) => ({
+                      ...p,
+                      mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
+                    }))
+                  }
+                  error={fibeErrors.mobile}
+                />
+                <FormFieldError message={fibeErrors.mobile} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <FormFieldLabel required>Nominee Name</FormFieldLabel>
+                <Input
+                  value={fibeForm.nomineeName}
+                  onChange={(e) =>
+                    setFibeForm((p) => ({ ...p, nomineeName: e.target.value }))
+                  }
+                  error={fibeErrors.nomineeName}
+                />
+                <FormFieldError message={fibeErrors.nomineeName} />
+              </div>
+
+              <div>
+                <FormFieldLabel required>Nominee Mobile</FormFieldLabel>
+                <Input
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={fibeForm.nomineeMobile}
+                  onChange={(e) =>
+                    setFibeForm((p) => ({
+                      ...p,
+                      nomineeMobile: e.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 10),
+                    }))
+                  }
+                  error={fibeErrors.nomineeMobile}
+                />
+                <FormFieldError message={fibeErrors.nomineeMobile} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <FormFieldLabel required>Employment Type</FormFieldLabel>
+                <AppSelect
+                  options={BAJAJ_FIBE_EMPLOYMENT_OPTIONS}
+                  value={fibeForm.employmentType}
+                  onChange={(val) =>
+                    setFibeForm((p) => ({ ...p, employmentType: val }))
+                  }
+                  searchable={false}
+                  error={Boolean(fibeErrors.employmentType)}
+                />
+                <FormFieldError message={fibeErrors.employmentType} />
+              </div>
+
+              <div>
+                <FormFieldLabel required={false}>
+                  Monthly Income (₹)
+                </FormFieldLabel>
+                <Input
+                  inputMode="numeric"
+                  value={fibeForm.monthlyIncome}
+                  onChange={(e) =>
+                    setFibeForm((p) => ({
+                      ...p,
+                      monthlyIncome: e.target.value.replace(/\D/g, ""),
+                    }))
+                  }
+                  placeholder="Min 15000 for Salaried"
+                  error={fibeErrors.monthlyIncome}
+                />
+                <FormFieldError message={fibeErrors.monthlyIncome} />
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-xs cursor-pointer">
+              <Checkbox
+                checked={fibeForm.consentChecked}
+                onCheckedChange={(c) =>
+                  setFibeForm((p) => ({ ...p, consentChecked: Boolean(c) }))
+                }
+              />
+              <span className="text-[var(--text-secondary)]">
+                I authorize ESPL / Fibe to process this EMI financing application for my Bajaj Health Insurance policy.
+              </span>
+            </label>
+            <FormFieldError message={fibeErrors.consentChecked} />
+          </DrawerBody>
+
+          <DrawerFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setFibeDrawerOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              isLoading={fibeSubmitting}
+              onClick={() => void handleSubmitFibe()}
+              className="bg-gradient-to-r from-[#0277BD] to-[#01579B] text-white hover:from-[#0266A4] hover:to-[#014C86]"
+            >
+              Proceed to Fibe EMI
+            </Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    </div>
+  );
+}

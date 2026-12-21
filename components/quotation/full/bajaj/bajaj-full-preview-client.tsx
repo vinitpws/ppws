@@ -46,6 +46,7 @@ import { formatZoneDisplay, getZoneCodeValue } from "@/utils/zone.utils";
 import {
   formatExternalMedicalAidDisplay,
   isExternalMedicalAidRider,
+  isHiddenBajajUiRider,
 } from "@/utils/external-medical-aid";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -571,6 +572,7 @@ export function BajajFullQuotationPreviewClient() {
           : updatedForm.members[0]?.sum_insured;
       const updatedRiderLabels = (updatedRidersList || [])
         .filter((r) => {
+          if (isHiddenBajajUiRider(r)) return false;
           if (!nextIsPlan9 && isExternalMedicalAidRider(r)) return false;
           return (
             isLockedDefaultBajajFullRider(r, nextIsPlan9) ||

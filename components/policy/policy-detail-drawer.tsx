@@ -20,6 +20,7 @@ import {
   getPolicyStageBadge,
 } from "@/helpers/policy.helper";
 import { parseGcProposalViewStep } from "@/components/policy/gc/gc-proposal.utils";
+import { parseBajajProposalViewStep } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { GcPaymentProofModal } from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
 import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
 import {
@@ -310,13 +311,21 @@ export function PolicyDetailDrawer({
                   Payment Proof
                 </Button>
               )}
-            {policy.company_type === "GENERALI_CENTRAL" && !policy.policy_number && (
+            {(policy.company_type === "GENERALI_CENTRAL" ||
+              policy.company_type === "BAJAJ") && (
               <Link
                 href={(() => {
-                  const basePath = policy.is_manual
-                    ? `/admin/generali-central-manual/${policy.uuid}`
-                    : `/admin/generali-central-proposal/${policy.uuid}`;
-                  const step = parseGcProposalViewStep(policy.step);
+                  const isBajaj = policy.company_type === "BAJAJ";
+                  const basePath = isBajaj
+                    ? `/admin/bajaj-proposal/${policy.uuid}`
+                    : policy.is_manual
+                      ? `/admin/generali-central-manual/${policy.uuid}`
+                      : `/admin/generali-central-proposal/${policy.uuid}`;
+                  const step = policy.policy_number
+                    ? 9
+                    : isBajaj
+                      ? parseBajajProposalViewStep(policy.step)
+                      : parseGcProposalViewStep(policy.step);
                   return step ? `${basePath}?step=${step}` : basePath;
                 })()}
                 className="flex-1 sm:flex-initial"
@@ -324,9 +333,17 @@ export function PolicyDetailDrawer({
                 <Button
                   type="button"
                   size="sm"
-                  className="w-full sm:w-auto gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+                  className={
+                    policy.company_type === "BAJAJ"
+                      ? "w-full sm:w-auto gap-1.5 bg-[#0B7AC0] text-white hover:bg-[#085A91]"
+                      : "w-full sm:w-auto gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+                  }
                 >
-                  {policy.is_manual ? "Resume Manual" : "Resume Proposal"}
+                  {policy.policy_number
+                    ? "View Policy Stepper"
+                    : policy.is_manual
+                      ? "Resume Manual"
+                      : "Resume Proposal"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>

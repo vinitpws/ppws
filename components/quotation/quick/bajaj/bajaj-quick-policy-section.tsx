@@ -27,6 +27,7 @@ import { formatZoneDisplay, ZONE_LABEL_MAP } from "@/utils/zone.utils";
 import {
   formatExternalMedicalAidDisplay,
   isExternalMedicalAidRider,
+  isHiddenBajajUiRider,
 } from "@/utils/external-medical-aid";
 import { cn } from "@/lib/utils";
 import type {
@@ -112,9 +113,10 @@ export function BajajQuickPolicyDetailsSection({
       !selectedSubProductName.toUpperCase().includes("PLAN 2") &&
       Boolean(values.sub_product_uuid));
 
-  const visibleRiders = riders.filter((r) =>
-    isPlan9Selected ? true : !isExternalMedicalAidRider(r)
-  );
+  const visibleRiders = riders.filter((r) => {
+    if (isHiddenBajajUiRider(r)) return false;
+    return isPlan9Selected ? true : !isExternalMedicalAidRider(r);
+  });
 
   return (
     <FormSectionCard

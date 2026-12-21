@@ -34,6 +34,11 @@ import {
   useGcDeleteKycMutation,
   useGcUploadKycMutation,
 } from "@/queries/policy/gc-proposal.queries";
+import {
+  createSampleProposalImageFile,
+  getGcStep41AutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import type {
   GcDateParts,
   GcProposalRecord,
@@ -211,6 +216,38 @@ export function Step41NonStpPayment({
     () => memberRows.reduce((acc, row) => acc + row.totalWithLoading, 0),
     [memberRows]
   );
+
+  useRegisterAutoFill({
+    id: "gc-policy-step-4-1",
+    label: "GC Step 4.1 Non-STP Payment",
+    onFill: async () => {
+      const next = getGcStep41AutoFillValues({
+        current: values,
+        termYears: Number(proposal.step3.policy_term || "1") || 1,
+        payableAmount: grandTotal,
+      });
+
+      if (!next.payment_screenshot && !next.payment_screenshot_url) {
+        try {
+          setIsUploadingScreenshot(true);
+          const uploaded = await uploadMutation.mutateAsync({
+            file: createSampleProposalImageFile("sample-payment-receipt.png"),
+            docType: "payment_screenshot",
+          });
+          next.payment_screenshot = uploaded.uuid;
+          next.payment_screenshot_url = uploaded.url;
+        } catch {
+          // Ignore sample upload errors
+        } finally {
+          setIsUploadingScreenshot(false);
+        }
+      }
+
+      onChange(next);
+      setErrors({});
+      toast.success("GC Step 4.1 Non-STP payment details auto-filled.");
+    },
+  });
 
   useEffect(() => {
     if (!values.premium_amount && grandTotal > 0) {

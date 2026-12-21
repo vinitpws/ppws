@@ -20,9 +20,11 @@ import {
 import { PolicyMobileList } from "@/components/policy/policy-mobile-list";
 import { PolicyDetailDrawer } from "@/components/policy/policy-detail-drawer";
 import { PolicyFilterDrawer } from "@/components/policy/policy-filter-drawer";
-import { parseGcProposalStep } from "@/components/policy/gc/gc-proposal.utils";
+import { parseGcProposalViewStep } from "@/components/policy/gc/gc-proposal.utils";
+import { parseBajajProposalViewStep } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { usePolicyDashboardData } from "@/hooks/use-policy-dashboard-data";
 import { getGcProposalById } from "@/queries/policy/gc-proposal.queries";
+import { getBajajProposalById } from "@/queries/policy/bajaj-proposal.queries";
 import type { PolicyItem } from "@/types/policy";
 import { Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -92,40 +94,94 @@ export function PolicyDashboardClient() {
     [activeFilterSummary]
   );
 
+  const openProposalStepper = useCallback(
+    async (policy: PolicyItem) => {
+      if (openingPolicyId || !policy.uuid) return;
+      if (
+        policy.company_type !== "GENERALI_CENTRAL" &&
+        policy.company_type !== "BAJAJ"
+      ) {
+        setPreviewTarget(policy);
+        return;
+      }
+
+      try {
+        setOpeningPolicyId(policy.uuid);
+        if (policy.company_type === "BAJAJ") {
+          const proposal = await queryClient.fetchQuery({
+            queryKey: ["bajaj-proposal", policy.uuid],
+            queryFn: () => getBajajProposalById(policy.uuid),
+            staleTime: 30 * 1000,
+          });
+          const resolvedStep =
+            proposal.is_issued || Boolean(policy.policy_number)
+              ? 9
+              : proposal.current_step ||
+                parseBajajProposalViewStep(policy.step) ||
+                1;
+          router.push(`/admin/bajaj-proposal/${policy.uuid}?step=${resolvedStep}`);
+          return;
+        }
+
+        const proposal = await queryClient.fetchQuery({
+          queryKey: ["gc-proposal", policy.uuid],
+          queryFn: () => getGcProposalById(policy.uuid),
+          staleTime: 30 * 1000,
+        });
+        const resolvedStep =
+          proposal.is_issued || Boolean(policy.policy_number)
+            ? 9
+            : proposal.current_step ||
+              parseGcProposalViewStep(policy.step) ||
+              1;
+        const basePath = policy.is_manual
+          ? `/admin/generali-central-manual/${policy.uuid}`
+          : `/admin/generali-central-proposal/${policy.uuid}`;
+        router.push(`${basePath}?step=${resolvedStep}`);
+      } catch (err: any) {
+        toast.error(err?.message || "Failed to fetch policy details.");
+      } finally {
+        setOpeningPolicyId(null);
+      }
+    },
+    [openingPolicyId, queryClient, router, setPreviewTarget]
+  );
+
   const handleOpenOrResumePolicy = useCallback(
     async (policy: PolicyItem) => {
       if (openingPolicyId) return;
 
       if (
-        policy.company_type === "GENERALI_CENTRAL" &&
+        (policy.company_type === "GENERALI_CENTRAL" ||
+          policy.company_type === "BAJAJ") &&
         !policy.policy_number &&
         policy.uuid
       ) {
-        try {
-          setOpeningPolicyId(policy.uuid);
-          const proposal = await queryClient.fetchQuery({
-            queryKey: ["gc-proposal", policy.uuid],
-            queryFn: () => getGcProposalById(policy.uuid),
-            staleTime: 30 * 1000,
-          });
-          const resolvedStep = proposal.is_issued
-            ? 9
-            : proposal.current_step || parseGcProposalStep(policy.step) || 1;
-          const basePath = policy.is_manual
-            ? `/admin/generali-central-manual/${policy.uuid}`
-            : `/admin/generali-central-proposal/${policy.uuid}`;
-          router.push(`${basePath}?step=${resolvedStep}`);
-        } catch (err: any) {
-          toast.error(err?.message || "Failed to fetch policy details.");
-        } finally {
-          setOpeningPolicyId(null);
-        }
+        await openProposalStepper(policy);
         return;
       }
 
       setPreviewTarget(policy);
     },
-    [openingPolicyId, queryClient, router, setPreviewTarget]
+    [openingPolicyId, openProposalStepper, setPreviewTarget]
+  );
+
+  const handleActionOpenPolicy = useCallback(
+    async (policy: PolicyItem) => {
+      if (openingPolicyId) return;
+
+      if (
+        (policy.company_type === "GENERALI_CENTRAL" ||
+          policy.company_type === "BAJAJ") &&
+        policy.uuid
+      ) {
+        await openProposalStepper(policy);
+        return;
+      }
+
+      setPreviewTarget(policy);
+    },
+    [openingPolicyId, openProposalStepper, setPreviewTarget]
   );
 
   const columns = useMemo(
@@ -136,7 +192,7 @@ export function PolicyDashboardClient() {
         pendingStatusId,
         pendingCloneId,
         openingPolicyId,
-        onViewDetails: (policy) => void handleOpenOrResumePolicy(policy),
+        onViewDetails: (policy) => void handleActionOpenPolicy(policy),
         onRequestStatusToggle: (policy, nextStatus) =>
           setStatusTarget({ policy, nextStatus }),
         onRequestClone: setCloneTarget,
@@ -148,7 +204,7 @@ export function PolicyDashboardClient() {
       pendingStatusId,
       pendingCloneId,
       openingPolicyId,
-      handleOpenOrResumePolicy,
+      handleActionOpenPolicy,
       setStatusTarget,
       setCloneTarget,
       handleDownloadPdf,
@@ -294,7 +350,7 @@ export function PolicyDashboardClient() {
               pendingStatusId={pendingStatusId}
               pendingCloneId={pendingCloneId}
               openingPolicyId={openingPolicyId}
-              onViewDetails={(policy) => void handleOpenOrResumePolicy(policy)}
+              onViewDetails={(policy) => void handleActionOpenPolicy(policy)}
               onRequestStatusToggle={(policy, nextStatus) =>
                 setStatusTarget({ policy, nextStatus })
               }

@@ -49,6 +49,11 @@ import {
   useGcDeleteKycMutation,
   useGcUploadKycMutation,
 } from "@/queries/policy/gc-proposal.queries";
+import {
+  createSampleProposalImageFile,
+  getGcStep4MembersAutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import type {
   GcDateParts,
   GcExistingPolicyValues,
@@ -193,6 +198,74 @@ export function Step4FamilyDetail({
       })),
     [sumInsuredQuery.data]
   );
+
+  useRegisterAutoFill({
+    id: "gc-policy-step-4",
+    label: "GC Step 4 Family Details",
+    onFill: async () => {
+      const filled = getGcStep4MembersAutoFillValues({
+        members,
+        occupationOptions,
+        sumInsuredOptions,
+      });
+
+      const head = filled[0];
+      if (
+        head &&
+        (!head.aadhaar_front_uuid || !head.aadhaar_back_uuid || !head.pan_uuid)
+      ) {
+        try {
+          setUploadingKey("autofill-docs");
+          const [frontRes, backRes, panRes] = await Promise.all([
+            head.aadhaar_front_uuid
+              ? Promise.resolve({
+                  uuid: head.aadhaar_front_uuid,
+                  url: head.aadhaar_front_url,
+                })
+              : uploadKycMutation.mutateAsync({
+                  file: createSampleProposalImageFile("sample-aadhaar-front.png"),
+                  docType: "adhar_front",
+                }),
+            head.aadhaar_back_uuid
+              ? Promise.resolve({
+                  uuid: head.aadhaar_back_uuid,
+                  url: head.aadhaar_back_url,
+                })
+              : uploadKycMutation.mutateAsync({
+                  file: createSampleProposalImageFile("sample-aadhaar-back.png"),
+                  docType: "adhar_back",
+                }),
+            head.pan_uuid
+              ? Promise.resolve({
+                  uuid: head.pan_uuid,
+                  url: head.pan_url,
+                })
+              : uploadKycMutation.mutateAsync({
+                  file: createSampleProposalImageFile("sample-pan-card.png"),
+                  docType: "pan_file",
+                }),
+          ]);
+          filled[0] = {
+            ...head,
+            aadhaar_front_uuid: frontRes.uuid,
+            aadhaar_front_url: frontRes.url,
+            aadhaar_back_uuid: backRes.uuid,
+            aadhaar_back_url: backRes.url,
+            pan_uuid: panRes.uuid,
+            pan_url: panRes.url,
+          };
+        } catch {
+          // Keep filled text/select fields even if sample upload fails
+        } finally {
+          setUploadingKey(null);
+        }
+      }
+
+      onChangeMembers(filled);
+      setErrorsByIndex({});
+      toast.success("GC Step 4 member & KYC details auto-filled.");
+    },
+  });
 
   const clearMemberError = (mIdx: number, fieldKey: string) => {
     setErrorsByIndex((prev) => {

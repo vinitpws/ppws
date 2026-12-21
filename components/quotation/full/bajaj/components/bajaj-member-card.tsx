@@ -34,6 +34,7 @@ import {
 import {
   formatExternalMedicalAidDisplay,
   isExternalMedicalAidRider,
+  isHiddenBajajUiRider,
 } from "@/utils/external-medical-aid";
 import {
   ageFromDob,
@@ -170,9 +171,10 @@ export function BajajMemberCard({
   const memberAgeNum = Number(member.age || ageFromDob(member.dob) || 0);
   const isOver55 = memberAgeNum > BAJAJ_FULL_LIMITS.INSTA_SHIELD_MAX_AGE;
   const monthlyNum = toNumericValue(member.monthly_income);
-  const visibleMemberRiders = riders.filter((r) =>
-    isPlanNine ? true : !isExternalMedicalAidRider(r)
-  );
+  const visibleMemberRiders = riders.filter((r) => {
+    if (isHiddenBajajUiRider(r)) return false;
+    return isPlanNine ? true : !isExternalMedicalAidRider(r);
+  });
   const memberInstaRider = visibleMemberRiders.find(
     (r) =>
       r.flagKey === "instaShield" ||
@@ -529,9 +531,15 @@ export function BajajMemberCard({
                 <AppSelect
                   options={occupationOptions}
                   value={member.occupation_code}
-                  onChange={(val) =>
-                    onMemberChange(index, { occupation_code: val })
-                  }
+                  onChange={(val) => {
+                    const selectedOpt = occupationOptions.find(
+                      (o) => o.value === val
+                    );
+                    onMemberChange(index, {
+                      occupation_code: selectedOpt?.value || val || "",
+                      occupation: selectedOpt?.label || "",
+                    });
+                  }}
                   placeholder="Select Occupation"
                   isLoading={loadingOccupations}
                   error={Boolean(errors[`${errPrefix}.occupation_code`])}

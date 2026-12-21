@@ -134,6 +134,7 @@ export interface BajajFullMemberForm {
   marital_status: BajajFullMaritalStatus;
   relation: string;
   occupation_code: string;
+  occupation?: string;
   monthly_income: string;
   height: string; // cm
   weight: string; // kg

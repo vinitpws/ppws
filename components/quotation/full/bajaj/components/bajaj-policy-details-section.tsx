@@ -31,6 +31,7 @@ import { detectIsPlan9 } from "@/components/quotation/full/bajaj/bajaj-full.init
 import {
   formatExternalMedicalAidDisplay,
   isExternalMedicalAidRider,
+  isHiddenBajajUiRider,
 } from "@/utils/external-medical-aid";
 import { formatZoneDisplay, getZoneCodeValue } from "@/utils/zone.utils";
 import { cn } from "@/lib/utils";
@@ -153,9 +154,10 @@ export function BajajPolicyDetailsSection({
     values.medical_conditions.diabetes ||
     values.medical_conditions.obesity;
 
-  const visibleRiders = riders.filter((r) =>
-    isPlan9 ? true : !isExternalMedicalAidRider(r)
-  );
+  const visibleRiders = riders.filter((r) => {
+    if (isHiddenBajajUiRider(r)) return false;
+    return isPlan9 ? true : !isExternalMedicalAidRider(r);
+  });
   const instaShieldRider = visibleRiders.find(
     (r) =>
       r.flagKey === "instaShield" ||

@@ -19,6 +19,10 @@ import {
 } from "@/components/policy/gc/gc-proposal.validation";
 import { useGcProposalAgenciesQuery } from "@/queries/policy/gc-proposal.queries";
 import { useQuotationSubProductQuery } from "@/queries/quotation/quick-quotation.queries";
+import {
+  getGcStep3AutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import type { GcStep3PlanValues } from "@/types/gc-proposal";
 import { ArrowLeft, ArrowRight, Shield } from "lucide-react";
 import { toast } from "sonner";
@@ -85,6 +89,22 @@ export function Step3PlanDetail({
     }
     return list;
   }, [subProductsQuery.data, values.sub_product_uuid, values.sub_product_name]);
+
+  useRegisterAutoFill({
+    id: "gc-policy-step-3",
+    label: "GC Step 3 Plan",
+    onFill: () => {
+      onChange(
+        getGcStep3AutoFillValues({
+          current: values,
+          agencyOptions,
+          subProductOptions,
+        })
+      );
+      setErrors({});
+      toast.success("GC Step 3 plan details auto-filled.");
+    },
+  });
 
   const clearError = (key: string) => {
     if (!errors[key]) return;

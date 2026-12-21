@@ -16,6 +16,10 @@ import {
 } from "@/components/policy/gc/gc-proposal.validation";
 import { useBajajPincode } from "@/queries/quotation/quick-quotation.queries";
 import { processPincodeWithSelection } from "@/utils/zone.utils";
+import {
+  getGcStep2AutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import type { GcAddressBlock, GcStep2AddressValues } from "@/types/gc-proposal";
 import { ArrowLeft, ArrowRight, Briefcase, Home, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -76,6 +80,21 @@ export function Step2AddressDetail({
 
   const lookingUpHomePin = homePincodeQuery.isFetching;
   const lookingUpWorkPin = !values.same_as_home && workPincodeQuery.isFetching;
+
+  useRegisterAutoFill({
+    id: "gc-policy-step-2",
+    label: "GC Step 2 Address",
+    onFill: () => {
+      const next = getGcStep2AutoFillValues(valuesRef.current);
+      lastAppliedRef.current = {
+        home: next.home.pincode,
+        work: next.work.pincode,
+      };
+      onChange(next);
+      setErrors({});
+      toast.success("GC Step 2 address details auto-filled.");
+    },
+  });
 
   const clearError = (key: string) => {
     setErrors((prev) => {

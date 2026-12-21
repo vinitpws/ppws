@@ -36,6 +36,10 @@ import {
   useGcProposalGroupsQuery,
   type GcGroupOption,
 } from "@/queries/policy/gc-proposal.queries";
+import {
+  getGcStep1AutoFillValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
 import type { GcStep1ProposerValues } from "@/types/gc-proposal";
 import {
   ArrowRight,
@@ -263,6 +267,16 @@ export function Step1ProposerDetail({
       })),
     [rmQuery.data]
   );
+
+  useRegisterAutoFill({
+    id: "gc-policy-step-1",
+    label: "GC Step 1 Proposer",
+    onFill: () => {
+      onChange(getGcStep1AutoFillValues({ current: values, rmOptions }));
+      setErrors({});
+      toast.success("GC Step 1 proposer details auto-filled.");
+    },
+  });
 
   // Prefill group_name from proposer's full name when group_type === "new" and no group_uuid exists
   useEffect(() => {

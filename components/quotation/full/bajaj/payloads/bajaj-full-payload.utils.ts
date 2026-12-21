@@ -24,6 +24,10 @@ import {
   type PincodeApiResponse,
 } from "@/utils/zone.utils";
 import { buildExternalMedicalAidPayload } from "@/utils/external-medical-aid";
+import {
+  resolveOccupationCode,
+  resolveOccupationLabel,
+} from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { BAJAJ_PRODUCT_CODES } from "@/components/quotation/full/bajaj/bajaj-full.constants";
 import {
   detectIsPlan1,
@@ -394,10 +398,8 @@ export function buildBajajFullVariantPayload(
     const computedBmi = m.bmi || computeBmi(m.height, m.weight);
     const monthlyIncomeNum = toNumericValue(m.monthly_income);
     const grossIncomeNum = Math.round(monthlyIncomeNum * 12);
-    const occupationObj = occupationsList.find(
-      (o) => o.value === m.occupation_code || o.code === m.occupation_code
-    );
-    const occupationLabel = occupationObj?.label || m.occupation_code || "";
+    const resolvedOccCode = resolveOccupationCode(m, occupationsList);
+    const occupationLabel = resolveOccupationLabel(m, occupationsList);
 
     const memberRidersObj = isFamily
       ? policyRidersObject
@@ -415,7 +417,7 @@ export function buildBajajFullVariantPayload(
     const memberBajajJson = {
       ...bajajJsonPayload,
       occupation: occupationLabel,
-      occupation_code: m.occupation_code || "",
+      occupation_code: resolvedOccCode,
       monthly_income: String(monthlyIncomeNum || 0),
       gross_income: String(grossIncomeNum || 0),
       riders: memberRidersObj,
@@ -444,7 +446,7 @@ export function buildBajajFullVariantPayload(
       gender: (m.gender || "M").toUpperCase(),
       marital_status: m.marital_status || (hasSpouse ? "M" : "S"),
       relation: normalizedRel.toUpperCase(),
-      occupation_code: m.occupation_code || "",
+      occupation_code: resolvedOccCode,
       occupation: occupationLabel,
       monthly_income: String(monthlyIncomeNum || 0),
       gross_income: String(grossIncomeNum || 0),
