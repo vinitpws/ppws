@@ -4,6 +4,12 @@ import {
   getNumericSumInsured,
   parseStrictDob,
 } from "@/helpers/quotation.helper";
+import {
+  REGEX_PATTERNS,
+  isValidAlphaName,
+  isValidPhone10,
+  sanitizeDigits,
+} from "@/lib/regex";
 import type {
   GcFullFormValues,
   GcFullMemberForm,
@@ -271,7 +277,7 @@ export function validateGcFullForm(
       pincode: z
         .string()
         .trim()
-        .regex(/^\d{6}$/, "Pincode must be a valid 6-digit number"),
+        .regex(REGEX_PATTERNS.PINCODE, "Pincode must be a valid 6-digit number"),
       duration: z.string().trim().min(1, "Duration is required"),
       family_sum_insured: z.string().optional().default(""),
       isSelfCovered: z.boolean(),
@@ -309,7 +315,7 @@ export function validateGcFullForm(
               path: ["members", idx, "first_name"],
               message: "First name is required",
             });
-          } else if (!/^[a-zA-Z\s]+$/.test(m.first_name.trim())) {
+          } else if (!isValidAlphaName(m.first_name)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "first_name"],
@@ -323,7 +329,7 @@ export function validateGcFullForm(
               path: ["members", idx, "last_name"],
               message: "Last name is required",
             });
-          } else if (!/^[a-zA-Z\s]+$/.test(m.last_name.trim())) {
+          } else if (!isValidAlphaName(m.last_name)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "last_name"],
@@ -361,14 +367,14 @@ export function validateGcFullForm(
             });
           }
 
-          const cleanMobile = m.mobile.replace(/\D/g, "");
-          if ((m.is_head || m.is_proposer || idx === 0) && !/^\d{10}$/.test(cleanMobile)) {
+          const cleanMobile = sanitizeDigits(m.mobile);
+          if ((m.is_head || m.is_proposer || idx === 0) && !isValidPhone10(cleanMobile)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "mobile"],
               message: "Enter a valid 10-digit mobile number",
             });
-          } else if (cleanMobile && !/^\d{10}$/.test(cleanMobile)) {
+          } else if (cleanMobile && !isValidPhone10(cleanMobile)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "mobile"],
@@ -376,8 +382,8 @@ export function validateGcFullForm(
             });
           }
 
-          const cleanAlt = m.alternate_mobile.replace(/\D/g, "");
-          if (cleanAlt && !/^\d{10}$/.test(cleanAlt)) {
+          const cleanAlt = sanitizeDigits(m.alternate_mobile);
+          if (cleanAlt && !isValidPhone10(cleanAlt)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "alternate_mobile"],

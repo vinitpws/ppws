@@ -1,3 +1,10 @@
+import {
+  isValidAlphanumericCode,
+  isValidHttpUrl,
+  validateEmailField,
+  validatePhoneField,
+  validatePincodeField,
+} from "@/lib/regex";
 import type {
   BranchFormValues,
   BranchPayload,
@@ -24,19 +31,6 @@ export const INITIAL_BRANCH_FORM: BranchFormValues = {
 
 export type BranchFormErrors = Partial<Record<keyof BranchFormValues, string>>;
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_10_REGEX = /^\d{10}$/;
-const PINCODE_6_REGEX = /^\d{6}$/;
-
-function isValidHttpUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value.trim());
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 export function validateBranchForm(values: BranchFormValues): BranchFormErrors {
   const errors: BranchFormErrors = {};
 
@@ -48,22 +42,22 @@ export function validateBranchForm(values: BranchFormValues): BranchFormErrors {
 
   if (!values.branch_code.trim()) {
     errors.branch_code = "Branch Code is required.";
-  } else if (!/^[A-Za-z0-9_-]{2,20}$/.test(values.branch_code.trim())) {
+  } else if (!isValidAlphanumericCode(values.branch_code)) {
     errors.branch_code =
       "Branch Code must be 2-20 letters, numbers, '-' or '_' characters.";
   }
 
-  if (!values.helpline_number.trim()) {
-    errors.helpline_number = "Helpline Number is required.";
-  } else if (!PHONE_10_REGEX.test(values.helpline_number.trim())) {
-    errors.helpline_number = "Enter a valid 10-digit helpline number.";
-  }
+  const helplineErr = validatePhoneField(values.helpline_number, {
+    required: true,
+    label: "Helpline Number",
+  });
+  if (helplineErr) errors.helpline_number = helplineErr;
 
-  if (!values.email.trim()) {
-    errors.email = "Branch Email is required.";
-  } else if (!EMAIL_REGEX.test(values.email.trim())) {
-    errors.email = "Enter a valid email address.";
-  }
+  const emailErr = validateEmailField(values.email, {
+    required: true,
+    label: "Branch Email",
+  });
+  if (emailErr) errors.email = emailErr;
 
   if (!values.branch_manager_name.trim()) {
     errors.branch_manager_name = "Branch Manager Name is required.";
@@ -71,17 +65,17 @@ export function validateBranchForm(values: BranchFormValues): BranchFormErrors {
     errors.branch_manager_name = "Manager Name must be at least 2 characters.";
   }
 
-  if (!values.branch_manager_email.trim()) {
-    errors.branch_manager_email = "Branch Manager Email is required.";
-  } else if (!EMAIL_REGEX.test(values.branch_manager_email.trim())) {
-    errors.branch_manager_email = "Enter a valid manager email address.";
-  }
+  const mgrEmailErr = validateEmailField(values.branch_manager_email, {
+    required: true,
+    label: "Branch Manager Email",
+  });
+  if (mgrEmailErr) errors.branch_manager_email = mgrEmailErr;
 
-  if (!values.branch_manager_number.trim()) {
-    errors.branch_manager_number = "Branch Manager Number is required.";
-  } else if (!PHONE_10_REGEX.test(values.branch_manager_number.trim())) {
-    errors.branch_manager_number = "Enter a valid 10-digit manager number.";
-  }
+  const mgrMobErr = validatePhoneField(values.branch_manager_number, {
+    required: true,
+    label: "Branch Manager Number",
+  });
+  if (mgrMobErr) errors.branch_manager_number = mgrMobErr;
 
   if (!values.country.trim()) errors.country = "Country is required.";
   if (!values.address_line_1.trim()) {
@@ -93,11 +87,11 @@ export function validateBranchForm(values: BranchFormValues): BranchFormErrors {
   if (!values.state.trim()) errors.state = "State is required.";
   if (!values.city.trim()) errors.city = "City is required.";
 
-  if (!values.pincode.trim()) {
-    errors.pincode = "Pincode is required.";
-  } else if (!PINCODE_6_REGEX.test(values.pincode.trim())) {
-    errors.pincode = "Enter a valid 6-digit numeric pincode.";
-  }
+  const pinErr = validatePincodeField(values.pincode, {
+    required: true,
+    label: "Pincode",
+  });
+  if (pinErr) errors.pincode = pinErr;
 
   if (!values.status) errors.status = "Status is required.";
 

@@ -1,4 +1,9 @@
 import { COMPANY_STATES } from "@/lib/constants/india";
+import {
+  validateEmailField,
+  validatePhoneField,
+  validatePincodeField,
+} from "@/lib/regex";
 import type { CompanyFormValues, CompanyPayload } from "@/types/company";
 
 export const INITIAL_COMPANY_FORM: CompanyFormValues = {
@@ -23,10 +28,6 @@ export const INITIAL_COMPANY_FORM: CompanyFormValues = {
 
 export type CompanyFormErrors = Partial<Record<keyof CompanyFormValues, string>>;
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_10_REGEX = /^\d{10}$/;
-const PINCODE_6_REGEX = /^\d{6}$/;
-
 export function matchStateCaseInsensitive(rawState: string): string {
   const trimmed = rawState.trim();
   if (!trimmed) return "";
@@ -49,11 +50,11 @@ export function validateCompanyForm(
     errors.helpline_no = "Helpline Number is required.";
   }
 
-  if (!values.email.trim()) {
-    errors.email = "Company Email is required.";
-  } else if (!EMAIL_REGEX.test(values.email.trim())) {
-    errors.email = "Enter a valid company email address.";
-  }
+  const emailErr = validateEmailField(values.email, {
+    required: true,
+    label: "Company Email",
+  });
+  if (emailErr) errors.email = emailErr;
 
   if (!values.short_name.trim()) {
     errors.short_name = "Short Name is required (e.g. LIC, HDFC).";
@@ -62,11 +63,11 @@ export function validateCompanyForm(
     errors.insurance_type = "Insurance Type is required.";
   }
 
-  if (!values.zone_head_email.trim()) {
-    errors.zone_head_email = "Zone Head Email is required.";
-  } else if (!EMAIL_REGEX.test(values.zone_head_email.trim())) {
-    errors.zone_head_email = "Enter a valid zone head email address.";
-  }
+  const zhEmailErr = validateEmailField(values.zone_head_email, {
+    required: true,
+    label: "Zone Head Email",
+  });
+  if (zhEmailErr) errors.zone_head_email = zhEmailErr;
 
   if (!values.status) errors.status = "Status is required.";
   if (!values.address_line1.trim()) {
@@ -79,20 +80,20 @@ export function validateCompanyForm(
     errors.zone_head = "Zone Head Name is required.";
   }
 
-  if (!values.zone_head_mobile.trim()) {
-    errors.zone_head_mobile = "Zone Head Number is required.";
-  } else if (!PHONE_10_REGEX.test(values.zone_head_mobile.trim())) {
-    errors.zone_head_mobile = "Enter a valid 10-digit numeric phone number.";
-  }
+  const zhMobErr = validatePhoneField(values.zone_head_mobile, {
+    required: true,
+    label: "Zone Head Number",
+  });
+  if (zhMobErr) errors.zone_head_mobile = zhMobErr;
 
   if (!values.state.trim()) errors.state = "State is required.";
   if (!values.city.trim()) errors.city = "City is required.";
 
-  if (!values.pincode.trim()) {
-    errors.pincode = "Pincode is required.";
-  } else if (!PINCODE_6_REGEX.test(values.pincode.trim())) {
-    errors.pincode = "Enter a valid 6-digit numeric pincode.";
-  }
+  const pinErr = validatePincodeField(values.pincode, {
+    required: true,
+    label: "Pincode",
+  });
+  if (pinErr) errors.pincode = pinErr;
 
   if (!values.company_logo.trim()) {
     errors.company_logo = "Company Logo is required. Please upload an image.";

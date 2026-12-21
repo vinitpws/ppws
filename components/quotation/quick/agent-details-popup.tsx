@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
 import { FormFieldError, FormFieldLabel } from "@/components/ui/form-primitives";
+import { isValidEmail, sanitizeDigits } from "@/lib/regex";
 import { useAuth } from "@/hooks/use-auth";
 import { getMeApi } from "@/queries/quotation/quotation.queries";
 import { useActiveRiskManagersQuery } from "@/queries/quotation/quick-quotation.queries";
@@ -51,11 +52,7 @@ function sanitizeAdvisorName(raw: string): string {
 }
 
 function sanitizePhone(raw: string): string {
-  return raw.replace(/\D/g, "").slice(0, 10);
-}
-
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  return sanitizeDigits(raw, 10);
 }
 
 /**

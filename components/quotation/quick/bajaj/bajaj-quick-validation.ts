@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AppSelectOption } from "@/components/ui/app-select";
 import { formatZoneDisplay, getZoneCodeValue } from "@/utils/zone.utils";
+import { REGEX_PATTERNS, isValidAlphaName } from "@/lib/regex";
 import {
   ageFromDob,
   ageInDaysFromDob,
@@ -399,7 +400,7 @@ export function createBajajQuickSchema(options?: {
       pincode: z
         .string()
         .trim()
-        .regex(/^\d{6}$/, "Enter a valid 6-digit pincode"),
+        .regex(REGEX_PATTERNS.PINCODE, "Enter a valid 6-digit pincode"),
       duration: z
         .string()
         .trim()
@@ -495,7 +496,7 @@ export function createBajajQuickSchema(options?: {
               path: ["members", idx, "name"],
               message: "Member name must be at least 3 characters",
             });
-          } else if (!/^[a-zA-Z\s]+$/.test(trimmedName)) {
+          } else if (!isValidAlphaName(trimmedName)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "name"],
@@ -506,7 +507,7 @@ export function createBajajQuickSchema(options?: {
 
         // Strict DOB range & calendar validity check
         const dobTrimmed = (m.dob || "").trim();
-        const dobMatch = /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/.exec(dobTrimmed);
+        const dobMatch = REGEX_PATTERNS.DATE_DMY_FLEX.exec(dobTrimmed);
 
         if (!dobTrimmed) {
           ctx.addIssue({

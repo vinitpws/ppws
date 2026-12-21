@@ -140,7 +140,7 @@ export function QuotationDashboardClient() {
         const target =
           row.company_type === "BAJAJ"
             ? `/admin/bajaj-proposal/${result.policy_uuid}`
-            : `/admin/quotation/proposal/${result.policy_uuid}`;
+            : `/admin/generali-central-proposal/${result.policy_uuid}`;
         router.push(target);
       } catch (err: any) {
         toast.error(err?.message || "Failed to start proposal.");

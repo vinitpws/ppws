@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REGEX_PATTERNS } from "@/lib/regex";
 
 export const loginSchema = z.object({
   email: z
@@ -28,10 +29,10 @@ export const resetPasswordSchema = z
     newPassword: z
       .string()
       .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-      .regex(/[0-9]/, "Password must contain at least one number")
-      .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character"),
+      .regex(REGEX_PATTERNS.PASSWORD_UPPER, "Password must contain at least one uppercase letter")
+      .regex(REGEX_PATTERNS.PASSWORD_LOWER, "Password must contain at least one lowercase letter")
+      .regex(REGEX_PATTERNS.PASSWORD_DIGIT, "Password must contain at least one number")
+      .regex(REGEX_PATTERNS.PASSWORD_SPECIAL, "Password must contain at least one special character"),
     confirmPassword: z.string().min(1, "Please confirm your password"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

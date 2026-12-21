@@ -4,6 +4,7 @@ import {
   getNumericSumInsured,
   validateMemberRelationDuplicates,
 } from "@/helpers/quotation.helper";
+import { REGEX_PATTERNS, isValidAlphaName } from "@/lib/regex";
 import type { GCQuickFormValues, GCQuickMemberForm } from "@/types/quick-quotation";
 import {
   buildGcFloaterPayload,
@@ -120,7 +121,7 @@ export function validateGcQuickForm(
       main_product: z.string().min(1, "Product category is required"),
       product_type: z.string().min(1, "Product name is required"),
       cover_type: z.string().min(1, "Sub product / cover type is required"),
-      pincode: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit pincode"),
+      pincode: z.string().regex(REGEX_PATTERNS.PINCODE, "Enter a valid 6-digit pincode"),
       duration: z.enum(["1", "2", "3", "4", "5"]),
       family_sum_insured: z.string().optional().default(""),
       include_names: z.boolean(),
@@ -161,7 +162,7 @@ export function validateGcQuickForm(
               path: ["members", idx, "name"],
               message: "Member name must be at least 3 characters",
             });
-          } else if (!/^[a-zA-Z\s]+$/.test(trimmed)) {
+          } else if (!isValidAlphaName(trimmed)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "name"],

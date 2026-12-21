@@ -17,6 +17,7 @@ import {
   saveGcFullFormDraft,
   saveGcFullPreviewSession,
   useCreateFullQuotationMutation,
+  useCreatePolicyMutation,
 } from "@/queries/quotation/quotation.queries";
 import {
   getQuotationSumInsured,
@@ -34,6 +35,7 @@ import type {
 } from "@/types/quick-quotation";
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -123,6 +125,7 @@ export function GCFullQuotationPreviewClient() {
   const router = useRouter();
   const { user } = useAuth();
   const reQuoteMutation = useCreateFullQuotationMutation();
+  const createPolicyMutation = useCreatePolicyMutation();
 
   const [sessionState, setSessionState] =
     useState<GcFullPreviewSessionState | null>(null);
@@ -259,6 +262,23 @@ export function GCFullQuotationPreviewClient() {
     router.push("/admin/quotation/full-quotations/create/generali_central?edit=1");
   };
 
+  const handleCreateProposal = async () => {
+    if (!sessionState?.quotationUuid) {
+      toast.error("Quotation UUID missing. Please re-submit quotation first.");
+      return;
+    }
+    try {
+      const res = await createPolicyMutation.mutateAsync({
+        quotation_uuid: sessionState.quotationUuid,
+        company_type: "GENERALI_CENTRAL",
+      });
+      toast.success("Proposal initialized! Redirecting to GC Proposal...");
+      router.push(`/admin/generali-central-proposal/${res.policy_uuid}`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to create proposal.");
+    }
+  };
+
   if (!mounted) {
     return null;
   }
@@ -391,6 +411,19 @@ export function GCFullQuotationPreviewClient() {
                 <Download className="h-3.5 w-3.5" />
                 Download Quote
               </Button>
+
+              {sessionState.quotationUuid && (
+                <Button
+                  type="button"
+                  size="sm"
+                  isLoading={createPolicyMutation.isPending}
+                  onClick={() => void handleCreateProposal()}
+                  className="gap-1.5 bg-[#16845B] hover:bg-[#126B4A] text-white border border-white/25 font-semibold shadow-2xs"
+                >
+                  Create Proposal
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              )}
 
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#9F2432] border border-white/25 px-3 py-1.5 text-xs font-semibold text-white">
                 <Users className="h-3.5 w-3.5" />

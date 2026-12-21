@@ -9,6 +9,14 @@ import {
 } from "@/helpers/quotation.helper";
 import { isExternalMedicalAidRider } from "@/utils/external-medical-aid";
 import {
+  REGEX_PATTERNS,
+  isValidAlphaName,
+  isValidDecimalNumber,
+  isValidEmail,
+  isValidIndianMobile,
+  sanitizeDigits,
+} from "@/lib/regex";
+import {
   BAJAJ_FULL_LIMITS,
   DEFAULT_FORCED_RIDERS,
   RELATION_OPTIONS,
@@ -20,9 +28,6 @@ import type {
   BajajFullParsedQuote,
 } from "@/types/full-quotation";
 import type { BajajRiderOption } from "@/types/quick-quotation";
-
-const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
-const ALPHA_NAME_REGEX = /^[a-zA-Z\s]+$/;
 
 const MULTI_ALLOWED_RELATIONS = new Set([
   "SON",
@@ -226,7 +231,7 @@ export function BajajFormValidation(
       pin_code: z
         .string()
         .trim()
-        .regex(/^\d{6}$/, "Enter a valid 6-digit pincode"),
+        .regex(REGEX_PATTERNS.PINCODE, "Enter a valid 6-digit pincode"),
       city: z.string().trim().min(1, "City is required from pincode lookup"),
       state: z.string().trim().min(1, "State is required from pincode lookup"),
       zone: z.string().trim().min(1, "Zone is required from pincode lookup"),
@@ -382,7 +387,7 @@ export function BajajFormValidation(
             path: ["members", idx, "first_name"],
             message: "First name is required (min 2 letters)",
           });
-        } else if (!ALPHA_NAME_REGEX.test(fn)) {
+        } else if (!isValidAlphaName(fn)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members", idx, "first_name"],
@@ -392,7 +397,7 @@ export function BajajFormValidation(
 
         // Optional middle name (alphabetic when present)
         const mn = m.middle_name.trim();
-        if (mn && !ALPHA_NAME_REGEX.test(mn)) {
+        if (mn && !isValidAlphaName(mn)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members", idx, "middle_name"],
@@ -408,7 +413,7 @@ export function BajajFormValidation(
             path: ["members", idx, "last_name"],
             message: "Last name is required (min 2 letters)",
           });
-        } else if (!ALPHA_NAME_REGEX.test(ln)) {
+        } else if (!isValidAlphaName(ln)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members", idx, "last_name"],
@@ -533,7 +538,7 @@ export function BajajFormValidation(
             path: ["members", idx, "monthly_income"],
             message: "Monthly income is required",
           });
-        } else if (incomeTrimmed && (!/^\d+(\.\d+)?$/.test(incomeTrimmed) || incomeNum < 0)) {
+        } else if (incomeTrimmed && (!isValidDecimalNumber(incomeTrimmed) || incomeNum < 0)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members", idx, "monthly_income"],
@@ -563,16 +568,16 @@ export function BajajFormValidation(
         }
 
         // Mobile & Alternate Mobile for Head / Proposer
-        const cleanMobile = m.mobile.replace(/\D/g, "");
+        const cleanMobile = sanitizeDigits(m.mobile);
         if (m.is_head || m.is_proposer) {
-          if (!INDIAN_MOBILE_REGEX.test(cleanMobile)) {
+          if (!isValidIndianMobile(cleanMobile)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "mobile"],
               message: "Enter a valid 10-digit Indian mobile (starts with 6-9)",
             });
           }
-        } else if (cleanMobile && !INDIAN_MOBILE_REGEX.test(cleanMobile)) {
+        } else if (cleanMobile && !isValidIndianMobile(cleanMobile)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members", idx, "mobile"],
@@ -580,8 +585,8 @@ export function BajajFormValidation(
           });
         }
 
-        const cleanAlt = m.alternate_mobile.replace(/\D/g, "");
-        if (cleanAlt && !INDIAN_MOBILE_REGEX.test(cleanAlt)) {
+        const cleanAlt = sanitizeDigits(m.alternate_mobile);
+        if (cleanAlt && !isValidIndianMobile(cleanAlt)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members", idx, "alternate_mobile"],
@@ -589,7 +594,7 @@ export function BajajFormValidation(
           });
         }
 
-        if (m.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email.trim())) {
+        if (m.email.trim() && !isValidEmail(m.email)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members", idx, "email"],

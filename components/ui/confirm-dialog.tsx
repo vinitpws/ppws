@@ -10,6 +10,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { AlertTriangle, Trash2, Info } from "lucide-react";
 
 export interface ConfirmDialogProps {
@@ -20,6 +21,8 @@ export interface ConfirmDialogProps {
   confirmText?: string;
   cancelText?: string;
   variant?: "danger" | "warning" | "info";
+  brandTheme?: "default" | "gc" | "bajaj";
+  companyLabel?: string;
   isLoading?: boolean;
   onConfirm: () => void | Promise<void>;
 }
@@ -32,6 +35,8 @@ export function ConfirmDialog({
   confirmText = "Yes, Confirm",
   cancelText = "No, Cancel",
   variant = "danger",
+  brandTheme = "default",
+  companyLabel,
   isLoading = false,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -40,6 +45,20 @@ export function ConfirmDialog({
   };
 
   const getIcon = () => {
+    if (brandTheme === "gc") {
+      return (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C83E4D]/25 bg-[#FDF2F4] text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300">
+          <AlertTriangle className="h-5 w-5" />
+        </div>
+      );
+    }
+    if (brandTheme === "bajaj") {
+      return (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#205F99]/25 bg-[#EAF3FA] text-[#205F99] dark:border-blue-800/60 dark:bg-blue-950/35 dark:text-blue-300">
+          <AlertTriangle className="h-5 w-5" />
+        </div>
+      );
+    }
     if (variant === "danger") {
       return (
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
@@ -63,7 +82,30 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(val) => !isLoading && onOpenChange(val)}>
-      <DialogContent className="max-w-md p-6 sm:p-6">
+      <DialogContent
+        className={cn(
+          "max-w-md p-6 sm:p-6 overflow-hidden",
+          brandTheme === "gc" && "border-t-4 border-t-[#C83E4D]",
+          brandTheme === "bajaj" && "border-t-4 border-t-[#205F99]"
+        )}
+      >
+        {companyLabel && (
+          <div className="mb-1">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                brandTheme === "gc"
+                  ? "border border-[#C83E4D]/25 bg-[#FDF2F4] text-[#A32937] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
+                  : brandTheme === "bajaj"
+                    ? "border border-[#205F99]/25 bg-[#EAF3FA] text-[#173F5F] dark:border-blue-800/60 dark:bg-blue-950/35 dark:text-blue-300"
+                    : "border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)]"
+              )}
+            >
+              {companyLabel}
+            </span>
+          </div>
+        )}
+
         <div className="flex items-start gap-4">
           {getIcon()}
           <div className="flex-1 space-y-1">
@@ -89,11 +131,21 @@ export function ConfirmDialog({
           </Button>
           <Button
             type="button"
-            variant={variant === "danger" ? "destructive" : "default"}
+            variant={
+              brandTheme === "default" && variant === "danger"
+                ? "destructive"
+                : "default"
+            }
             size="sm"
             onClick={handleConfirm}
             isLoading={isLoading}
-            className="cursor-pointer text-xs font-semibold flex-1 sm:flex-initial"
+            className={cn(
+              "cursor-pointer text-xs font-semibold flex-1 sm:flex-initial",
+              brandTheme === "gc" &&
+                "bg-[#C83E4D] text-white hover:bg-[#A32937]",
+              brandTheme === "bajaj" &&
+                "bg-[#205F99] text-white hover:bg-[#174875]"
+            )}
           >
             {confirmText}
           </Button>

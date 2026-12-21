@@ -3,6 +3,11 @@ import {
   AGENCY_STATES,
   COUNTRIES,
 } from "@/lib/constants/india";
+import {
+  validateEmailField,
+  validatePhoneField,
+  validatePincodeField,
+} from "@/lib/regex";
 import type { AgencyFormValues, AgencyPayload } from "@/types/agency";
 
 export const INITIAL_AGENCY_FORM: AgencyFormValues = {
@@ -30,10 +35,6 @@ export const INITIAL_AGENCY_FORM: AgencyFormValues = {
 };
 
 export type AgencyFormErrors = Partial<Record<keyof AgencyFormValues, string>>;
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_10_REGEX = /^\d{10}$/;
-const PINCODE_6_REGEX = /^\d{6}$/;
 
 export function matchOptionCaseInsensitive(
   rawValue: string,
@@ -90,20 +91,20 @@ export function validateAgencyForm(values: AgencyFormValues): AgencyFormErrors {
   if (!values.branch_manager_name.trim()) {
     errors.branch_manager_name = "Branch Manager Name is required.";
   }
-  if (!values.branch_manager_number.trim()) {
-    errors.branch_manager_number = "Branch Manager Number is required.";
-  } else if (!PHONE_10_REGEX.test(values.branch_manager_number.trim())) {
-    errors.branch_manager_number = "Enter a valid 10-digit mobile number.";
-  }
+  const bmMobErr = validatePhoneField(values.branch_manager_number, {
+    required: true,
+    label: "Branch Manager Number",
+  });
+  if (bmMobErr) errors.branch_manager_number = bmMobErr;
 
   if (!values.sales_manager_name.trim()) {
     errors.sales_manager_name = "Sales Manager Name is required.";
   }
-  if (!values.sales_manager_number.trim()) {
-    errors.sales_manager_number = "Sales Manager Number is required.";
-  } else if (!PHONE_10_REGEX.test(values.sales_manager_number.trim())) {
-    errors.sales_manager_number = "Enter a valid 10-digit mobile number.";
-  }
+  const smMobErr = validatePhoneField(values.sales_manager_number, {
+    required: true,
+    label: "Sales Manager Number",
+  });
+  if (smMobErr) errors.sales_manager_number = smMobErr;
 
   const pctNum = Number(values.company_percentage);
   if (
@@ -117,17 +118,17 @@ export function validateAgencyForm(values: AgencyFormValues): AgencyFormErrors {
     errors.select_branch = "Branch selection is required.";
   }
 
-  if (!values.helpline_number.trim()) {
-    errors.helpline_number = "Helpline Number is required.";
-  } else if (!PHONE_10_REGEX.test(values.helpline_number.trim())) {
-    errors.helpline_number = "Enter a valid 10-digit helpline number.";
-  }
+  const helplineErr = validatePhoneField(values.helpline_number, {
+    required: true,
+    label: "Helpline Number",
+  });
+  if (helplineErr) errors.helpline_number = helplineErr;
 
-  if (!values.email.trim()) {
-    errors.email = "Email is required.";
-  } else if (!EMAIL_REGEX.test(values.email.trim())) {
-    errors.email = "Enter a valid email address.";
-  }
+  const emailErr = validateEmailField(values.email, {
+    required: true,
+    label: "Email",
+  });
+  if (emailErr) errors.email = emailErr;
 
   if (!values.address_line1.trim()) {
     errors.address_line1 = "Address Line 1 is required.";
@@ -138,11 +139,11 @@ export function validateAgencyForm(values: AgencyFormValues): AgencyFormErrors {
   if (!values.country.trim()) errors.country = "Country is required.";
   if (!values.status) errors.status = "Status is required.";
 
-  if (!values.pincode.trim()) {
-    errors.pincode = "Pincode is required.";
-  } else if (!PINCODE_6_REGEX.test(values.pincode.trim())) {
-    errors.pincode = "Enter a valid 6-digit numeric pincode.";
-  }
+  const pinErr = validatePincodeField(values.pincode, {
+    required: true,
+    label: "Pincode",
+  });
+  if (pinErr) errors.pincode = pinErr;
 
   return errors;
 }

@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTable } from "@tanstack/react-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import { features } from "@/components/ui/data-table/data-table-features";
 import { ManagementTableCard } from "@/components/ui/data-table/management-table-card";
 import { PolicyKpiCards } from "@/components/policy/policy-kpi-cards";
@@ -17,11 +20,17 @@ import {
 import { PolicyMobileList } from "@/components/policy/policy-mobile-list";
 import { PolicyDetailDrawer } from "@/components/policy/policy-detail-drawer";
 import { PolicyFilterDrawer } from "@/components/policy/policy-filter-drawer";
+import { parseGcProposalStep } from "@/components/policy/gc/gc-proposal.utils";
 import { usePolicyDashboardData } from "@/hooks/use-policy-dashboard-data";
+import { getGcProposalById } from "@/queries/policy/gc-proposal.queries";
 import type { PolicyItem } from "@/types/policy";
 import { Plus, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 
 export function PolicyDashboardClient() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [openingPolicyId, setOpeningPolicyId] = useState<string | null>(null);
   const {
     canFilterByRm,
     filters,
@@ -77,6 +86,42 @@ export function PolicyDashboardClient() {
     handleExportPdf,
   } = usePolicyDashboardData();
 
+  const handleOpenOrResumePolicy = useCallback(
+    async (policy: PolicyItem) => {
+      if (openingPolicyId) return;
+
+      if (
+        policy.company_type === "GENERALI_CENTRAL" &&
+        !policy.policy_number &&
+        policy.uuid
+      ) {
+        try {
+          setOpeningPolicyId(policy.uuid);
+          const proposal = await queryClient.fetchQuery({
+            queryKey: ["gc-proposal", policy.uuid],
+            queryFn: () => getGcProposalById(policy.uuid),
+            staleTime: 30 * 1000,
+          });
+          const resolvedStep = proposal.is_issued
+            ? 9
+            : proposal.current_step || parseGcProposalStep(policy.step) || 1;
+          const basePath = policy.is_manual
+            ? `/admin/generali-central-manual/${policy.uuid}`
+            : `/admin/generali-central-proposal/${policy.uuid}`;
+          router.push(`${basePath}?step=${resolvedStep}`);
+        } catch (err: any) {
+          toast.error(err?.message || "Failed to fetch policy details.");
+        } finally {
+          setOpeningPolicyId(null);
+        }
+        return;
+      }
+
+      setPreviewTarget(policy);
+    },
+    [openingPolicyId, queryClient, router, setPreviewTarget]
+  );
+
   const columns = useMemo(
     () =>
       getPolicyColumns({
@@ -84,7 +129,8 @@ export function PolicyDashboardClient() {
         pageSize: pagination.pageSize,
         pendingStatusId,
         pendingCloneId,
-        onViewDetails: setPreviewTarget,
+        openingPolicyId,
+        onViewDetails: (policy) => void handleOpenOrResumePolicy(policy),
         onRequestStatusToggle: (policy, nextStatus) =>
           setStatusTarget({ policy, nextStatus }),
         onRequestClone: setCloneTarget,
@@ -95,7 +141,8 @@ export function PolicyDashboardClient() {
       pagination.pageSize,
       pendingStatusId,
       pendingCloneId,
-      setPreviewTarget,
+      openingPolicyId,
+      handleOpenOrResumePolicy,
       setStatusTarget,
       setCloneTarget,
       handleDownloadPdf,
@@ -199,12 +246,12 @@ export function PolicyDashboardClient() {
               onPageSizeChange={(newSize) =>
                 setPagination({ pageIndex: 0, pageSize: newSize })
               }
-              onRowClick={setPreviewTarget}
+              onRowClick={(policy) => void handleOpenOrResumePolicy(policy)}
               getRowClassName={(row: PolicyItem) =>
                 row.is_bajaj
-                  ? "bg-sky-50/35 hover:bg-sky-50/75 dark:bg-sky-950/10 dark:hover:bg-sky-950/25"
+                  ? "bg-sky-50/85 hover:bg-sky-100/90 dark:bg-sky-950/30 dark:hover:bg-sky-950/50"
                   : row.company_type === "GENERALI_CENTRAL"
-                    ? "bg-rose-50/35 hover:bg-rose-50/75 dark:bg-rose-950/10 dark:hover:bg-rose-950/25"
+                    ? "bg-rose-50/85 hover:bg-rose-100/90 dark:bg-rose-950/30 dark:hover:bg-rose-950/50"
                     : "hover:bg-[var(--table-row-hover)]"
               }
               errorTitle="Unable to load policies"
@@ -234,7 +281,8 @@ export function PolicyDashboardClient() {
               }
               pendingStatusId={pendingStatusId}
               pendingCloneId={pendingCloneId}
-              onViewDetails={setPreviewTarget}
+              openingPolicyId={openingPolicyId}
+              onViewDetails={(policy) => void handleOpenOrResumePolicy(policy)}
               onRequestStatusToggle={(policy, nextStatus) =>
                 setStatusTarget({ policy, nextStatus })
               }
@@ -308,6 +356,11 @@ export function PolicyDashboardClient() {
         variant="info"
         isLoading={isCloning}
         onConfirm={handleConfirmClone}
+      />
+      <BrandLoaderOverlay
+        open={Boolean(openingPolicyId)}
+        text="Loading Generali Central Policy..."
+        subtext="Fetching proposal details and current step"
       />
     </div>
   );

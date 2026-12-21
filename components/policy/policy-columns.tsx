@@ -88,6 +88,7 @@ export function getPolicyColumns({
   pageSize,
   pendingStatusId,
   pendingCloneId,
+  openingPolicyId,
   onViewDetails,
   onRequestStatusToggle,
   onRequestClone,
@@ -97,6 +98,7 @@ export function getPolicyColumns({
   pageSize: number;
   pendingStatusId: string | null;
   pendingCloneId: string | null;
+  openingPolicyId?: string | null;
   onViewDetails: (policy: PolicyItem) => void;
   onRequestStatusToggle: (
     policy: PolicyItem,
@@ -361,6 +363,7 @@ export function getPolicyColumns({
       header: () => <span className="block text-center">Actions</span>,
       cell: ({ row }) => {
         const item = row.original;
+        const isOpening = openingPolicyId === item.uuid;
         return (
           <div
             className="min-w-[100px] flex items-center justify-center gap-1"
@@ -370,12 +373,17 @@ export function getPolicyColumns({
               type="button"
               variant="ghost"
               size="icon"
+              disabled={Boolean(openingPolicyId)}
               onClick={() => onViewDetails(item)}
               title="View policy details"
               aria-label="View policy details"
               className="h-8 w-8 rounded-lg text-[var(--teal-dark)] hover:bg-[var(--section-teal)]"
             >
-              <SquarePen className="h-4 w-4" />
+              {isOpening ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <SquarePen className="h-4 w-4" />
+              )}
             </Button>
 
             {item.pdf_url && (

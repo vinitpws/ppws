@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import Link from "next/link";
 import {
   Drawer,
   DrawerBody,
@@ -18,8 +19,11 @@ import {
   formatPolicyDateEnIn,
   getPolicyStageBadge,
 } from "@/helpers/policy.helper";
+import { parseGcProposalViewStep } from "@/components/policy/gc/gc-proposal.utils";
+import { GcPaymentProofModal } from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
 import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
 import {
+  ArrowRight,
   Building2,
   Calendar,
   Copy,
@@ -27,6 +31,7 @@ import {
   Download,
   Mail,
   Phone,
+  ReceiptText,
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
@@ -94,6 +99,8 @@ export function PolicyDetailDrawer({
   onDownloadPdf,
   isCloning = false,
 }: PolicyDetailDrawerProps) {
+  const [proofOpen, setProofOpen] = useState(false);
+
   if (!policy) return null;
 
   const stage = getPolicyStageBadge(policy.current_status);
@@ -283,7 +290,42 @@ export function PolicyDetailDrawer({
             {policy.status === "ACTIVE" ? "Deactivate Policy" : "Activate Policy"}
           </Button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {policy.company_type === "GENERALI_CENTRAL" &&
+              (Boolean(policy.policy_number) ||
+                policy.current_status === "COMPLETED" ||
+                Boolean(policy.payment_mode)) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setProofOpen(true)}
+                  className="gap-1.5 border-[#C83E4D]/35 bg-[#FDF2F4] text-[#C83E4D] hover:bg-[#FDE8EB] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
+                >
+                  <ReceiptText className="h-3.5 w-3.5" />
+                  Payment Proof
+                </Button>
+              )}
+            {policy.company_type === "GENERALI_CENTRAL" && !policy.policy_number && (
+              <Link
+                href={(() => {
+                  const basePath = policy.is_manual
+                    ? `/admin/generali-central-manual/${policy.uuid}`
+                    : `/admin/generali-central-proposal/${policy.uuid}`;
+                  const step = parseGcProposalViewStep(policy.step);
+                  return step ? `${basePath}?step=${step}` : basePath;
+                })()}
+              >
+                <Button
+                  type="button"
+                  size="sm"
+                  className="gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+                >
+                  {policy.is_manual ? "Resume Manual Policy" : "Resume Proposal"}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            )}
             {policy.pdf_url && (
               <Button
                 type="button"
@@ -309,6 +351,12 @@ export function PolicyDetailDrawer({
           </div>
         </DrawerFooter>
       </DrawerContent>
+
+      <GcPaymentProofModal
+        open={proofOpen}
+        onOpenChange={setProofOpen}
+        policyUuid={policy.uuid}
+      />
     </Drawer>
   );
 }

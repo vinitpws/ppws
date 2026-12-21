@@ -15,6 +15,7 @@ import {
   formatPolicyDateEnIn,
 } from "@/helpers/policy.helper";
 import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
+import { cn } from "@/lib/utils";
 import {
   Calendar,
   Check,
@@ -42,6 +43,7 @@ interface PolicyMobileListProps {
   onPageSizeChange: (size: number) => void;
   pendingStatusId: string | null;
   pendingCloneId: string | null;
+  openingPolicyId?: string | null;
   onViewDetails: (policy: PolicyItem) => void;
   onRequestStatusToggle: (
     policy: PolicyItem,
@@ -102,6 +104,7 @@ export function PolicyMobileList({
   onPageSizeChange,
   pendingStatusId,
   pendingCloneId,
+  openingPolicyId,
   onViewDetails,
   onRequestStatusToggle,
   onRequestClone,
@@ -172,7 +175,14 @@ export function PolicyMobileList({
             <Card
               key={item.uuid || item.id}
               onClick={() => onViewDetails(item)}
-              className="border border-[var(--border)] bg-[var(--surface)] transition-all cursor-pointer hover:border-[var(--teal)]/45 active:scale-[0.995]"
+              className={cn(
+                "border transition-all cursor-pointer active:scale-[0.995]",
+                item.is_bajaj
+                  ? "border-sky-200/80 bg-sky-50/60 hover:border-sky-300 dark:border-sky-900/50 dark:bg-sky-950/25"
+                  : item.company_type === "GENERALI_CENTRAL"
+                    ? "border-rose-200/80 bg-rose-50/60 hover:border-rose-300 dark:border-rose-900/50 dark:bg-rose-950/25"
+                    : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--teal)]/45"
+              )}
             >
               <CardContent className="p-4 space-y-3">
                 {/* Header Row: Policy Number + Company (plain text) + Step */}
@@ -281,10 +291,15 @@ export function PolicyMobileList({
                       type="button"
                       variant="outline"
                       size="sm"
+                      disabled={Boolean(openingPolicyId)}
                       onClick={() => onViewDetails(item)}
                       className="h-8 gap-1 rounded-lg px-2.5 text-xs"
                     >
-                      <SquarePen className="h-3.5 w-3.5" />
+                      {openingPolicyId === item.uuid ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <SquarePen className="h-3.5 w-3.5" />
+                      )}
                       View
                     </Button>
                     <Button

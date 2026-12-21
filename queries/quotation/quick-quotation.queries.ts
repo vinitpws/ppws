@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import { isValidPincode } from "@/lib/regex";
 import {
   getSessionWithExpiry,
   removeSessionKey,
@@ -591,7 +592,7 @@ export function useBajajPincode(pincode: string) {
   const clean = pincode.trim();
   return useQuery<PincodeApiResponse>({
     queryKey: ["bajaj-pincode", clean],
-    enabled: /^\d{6}$/.test(clean),
+    enabled: isValidPincode(clean),
     queryFn: () => getBajajPincodeApi(clean),
     staleTime: 60 * 60 * 1000,
     retry: 1,

@@ -266,7 +266,7 @@ export function normalizePolicy(raw: any): PolicyItem {
     totalStepsText = isBajaj
       ? "9"
       : companyType === "GENERALI_CENTRAL"
-        ? "4"
+        ? "9"
         : "";
   }
 
