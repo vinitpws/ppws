@@ -24,8 +24,12 @@ export function Toaster({ ...props }: ToasterProps) {
     pathname?.startsWith("/auth")
   );
 
-  const currentTheme = mounted ? (resolvedTheme || theme) : "light";
-  const isDark = !isAuthPage && currentTheme === "dark";
+  const currentTheme = mounted ? (theme || resolvedTheme || "light") : "light";
+  const isCyberpunk = !isAuthPage && currentTheme === "cyberpunk";
+  const isChristmas = !isAuthPage && currentTheme === "christmas";
+  const isSankranti = !isAuthPage && currentTheme === "sankranti";
+  const isDark =
+    !isAuthPage && (currentTheme === "dark" || currentTheme === "cyberpunk");
   const effectiveTheme: "light" | "dark" = isDark ? "dark" : "light";
 
   return (
@@ -37,12 +41,24 @@ export function Toaster({ ...props }: ToasterProps) {
       richColors={false}
       toastOptions={{
         classNames: {
-          toast: isDark
-            ? "group toast group-[.toaster]:!bg-slate-900 group-[.toaster]:!text-slate-100 group-[.toaster]:!border-slate-800 group-[.toaster]:!shadow-2xl group-[.toaster]:!rounded-2xl font-sans text-sm"
-            : "group toast group-[.toaster]:!bg-white group-[.toaster]:!text-slate-900 group-[.toaster]:!border-slate-200 group-[.toaster]:!shadow-xl group-[.toaster]:!rounded-2xl font-sans text-sm",
-          description: isDark
-            ? "group-[.toast]:!text-slate-400 text-xs"
-            : "group-[.toast]:!text-slate-500 text-xs",
+          toast: isCyberpunk
+            ? "group toast group-[.toaster]:!bg-[#0C1029] group-[.toaster]:!text-[#F0F9FF] group-[.toaster]:!border-[#00F0FF]/40 group-[.toaster]:!shadow-[0_0_24px_rgba(0,240,255,0.22)] group-[.toaster]:!rounded-2xl font-sans text-sm"
+            : isChristmas
+              ? "group toast group-[.toaster]:!bg-[#FFFDFB] group-[.toaster]:!text-[#3F0D12] group-[.toaster]:!border-[#C81E2B]/35 group-[.toaster]:!shadow-[0_8px_24px_rgba(200,30,43,0.14)] group-[.toaster]:!rounded-2xl font-sans text-sm"
+              : isSankranti
+                ? "group toast group-[.toaster]:!bg-[#FFFDF8] group-[.toaster]:!text-[#3B1A08] group-[.toaster]:!border-[#EA580C]/40 group-[.toaster]:!shadow-[0_8px_24px_rgba(234,88,12,0.15)] group-[.toaster]:!rounded-2xl font-sans text-sm"
+                : isDark
+                  ? "group toast group-[.toaster]:!bg-slate-900 group-[.toaster]:!text-slate-100 group-[.toaster]:!border-slate-800 group-[.toaster]:!shadow-2xl group-[.toaster]:!rounded-2xl font-sans text-sm"
+                  : "group toast group-[.toaster]:!bg-white group-[.toaster]:!text-slate-900 group-[.toaster]:!border-slate-200 group-[.toaster]:!shadow-xl group-[.toaster]:!rounded-2xl font-sans text-sm",
+          description: isCyberpunk
+            ? "group-[.toast]:!text-[#8BA3D4] text-xs"
+            : isChristmas
+              ? "group-[.toast]:!text-[#7F4248] text-xs"
+              : isSankranti
+                ? "group-[.toast]:!text-[#854D27] text-xs"
+                : isDark
+                  ? "group-[.toast]:!text-slate-400 text-xs"
+                  : "group-[.toast]:!text-slate-500 text-xs",
           actionButton:
             "group-[.toast]:!bg-[var(--teal-dark)] group-[.toast]:!text-white font-medium rounded-xl text-xs",
           cancelButton: isDark
@@ -51,15 +67,21 @@ export function Toaster({ ...props }: ToasterProps) {
           closeButton: isDark
             ? "!bg-slate-800 !text-slate-300 !border-slate-700 hover:!bg-slate-700"
             : "!bg-slate-100 !text-slate-600 !border-slate-200 hover:!bg-slate-200",
-          success: isDark
-            ? "!border-emerald-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-emerald-400"
-            : "!border-emerald-400/50 !bg-white !text-slate-900 [&_[data-icon]]:!text-emerald-600",
-          error: isDark
-            ? "!border-rose-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-rose-400"
-            : "!border-rose-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-rose-600",
-          warning: isDark
-            ? "!border-amber-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-amber-400"
-            : "!border-amber-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-amber-600",
+          success: isCyberpunk
+            ? "!border-[#00FFA3]/50 !bg-[#0C1029] !text-[#F0F9FF] [&_[data-icon]]:!text-[#00FFA3]"
+            : isDark
+              ? "!border-emerald-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-emerald-400"
+              : "!border-emerald-400/50 !bg-white !text-slate-900 [&_[data-icon]]:!text-emerald-600",
+          error: isCyberpunk
+            ? "!border-[#FF2A85]/60 !bg-[#0C1029] !text-[#F0F9FF] [&_[data-icon]]:!text-[#FF2E63]"
+            : isDark
+              ? "!border-rose-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-rose-400"
+              : "!border-rose-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-rose-600",
+          warning: isCyberpunk
+            ? "!border-[#FFE600]/55 !bg-[#0C1029] !text-[#F0F9FF] [&_[data-icon]]:!text-[#FFE600]"
+            : isDark
+              ? "!border-amber-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-amber-400"
+              : "!border-amber-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-amber-600",
           info: isDark
             ? "!border-sky-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-sky-400"
             : "!border-sky-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-sky-600",

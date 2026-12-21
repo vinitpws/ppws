@@ -12,6 +12,7 @@ function ThemeProvider({
       attribute="class"
       defaultTheme="light"
       enableSystem={false}
+      themes={["light", "dark", "cyberpunk", "christmas", "sankranti"]}
       storageKey="pws-theme"
       disableTransitionOnChange
       {...props}
@@ -35,8 +36,10 @@ function isTypingTarget(target: EventTarget | null) {
   )
 }
 
+const THEME_CYCLE = ["light", "dark", "cyberpunk", "christmas", "sankranti"] as const
+
 function ThemeHotkey() {
-  const { resolvedTheme, setTheme } = useTheme()
+  const { theme, resolvedTheme, setTheme } = useTheme()
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -56,7 +59,10 @@ function ThemeHotkey() {
         return
       }
 
-      setTheme(resolvedTheme === "dark" ? "light" : "dark")
+      const active = (theme || resolvedTheme || "light") as (typeof THEME_CYCLE)[number]
+      const currentIdx = THEME_CYCLE.indexOf(active)
+      const nextTheme = THEME_CYCLE[(currentIdx + 1) % THEME_CYCLE.length]
+      setTheme(nextTheme)
     }
 
     window.addEventListener("keydown", onKeyDown)
@@ -64,7 +70,7 @@ function ThemeHotkey() {
     return () => {
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [resolvedTheme, setTheme])
+  }, [theme, resolvedTheme, setTheme])
 
   return null
 }

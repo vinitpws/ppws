@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *, .cyberpunk, .cyberpunk *));
+@custom-variant cyberpunk (&:where(.cyberpunk, .cyberpunk *));
 
 @theme {
   --font-sans: var(--font-poppins), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -110,6 +111,144 @@
     --error: #EF4444;
     --info: #38BDF8;
   }
+
+  .cyberpunk {
+    color-scheme: dark;
+    /* Cyberpunk Futuristic HUD: Deep Cyber Void + Neon Cyan + Electric Magenta */
+    --teal: #00F0FF;
+    --teal-dark: #0097B2;
+    --teal-hover: #00B8D4;
+    --teal-light: rgba(0, 240, 255, 0.14);
+    --brand-navy: #050816;
+
+    --primary: #D9267B;
+    --primary-hover: #FF2A85;
+    --primary-light: rgba(255, 42, 133, 0.16);
+
+    --secondary: #141A3B;
+    --secondary-hover: #1E2756;
+    --secondary-text: #00F0FF;
+    --secondary-light: rgba(0, 240, 255, 0.14);
+
+    /* Background & Surfaces */
+    --background: #050816;
+    --surface: #0B1028;
+    --surface-secondary: #11183A;
+    --surface-hover: #192250;
+    --section-blue: #101A42;
+    --section-teal: #09223B;
+    --table-row-hover: #141F4B;
+
+    /* Typography */
+    --text-primary: #EEF8FF;
+    --text-body: #CBD5E1;
+    --text-secondary: #8CA8D8;
+    --text-muted: #5F74A6;
+
+    /* Borders */
+    --border: #1C2957;
+    --border-light: #263673;
+    --input-border: #2C3F86;
+    --focus-border: #00F0FF;
+
+    /* Functional States */
+    --success: #00FFA3;
+    --warning: #FFE600;
+    --error: #FF2E63;
+    --info: #00F0FF;
+  }
+
+  .christmas {
+    color-scheme: light;
+    /* Christmas Festive Theme: Santa Crimson + Pine Evergreen + Warm Gold + Snow */
+    --teal: #16794B;
+    --teal-dark: #146B43;
+    --teal-hover: #0F5132;
+    --teal-light: #E6F4EC;
+    --brand-navy: #5C0F1B;
+
+    --primary: #C81E2B;
+    --primary-hover: #A31420;
+    --primary-light: #FEECEE;
+
+    --secondary: #FEF3C7;
+    --secondary-hover: #FDE68A;
+    --secondary-text: #8A1C24;
+    --secondary-light: #E6F4EC;
+
+    /* Background & Surfaces */
+    --background: #FDF5F3;
+    --surface: #FFFFFF;
+    --surface-secondary: #FFF2F2;
+    --surface-hover: #FCE4E6;
+    --section-blue: #FEF2F2;
+    --section-teal: #ECFDF5;
+    --table-row-hover: #FFF4F5;
+
+    /* Typography */
+    --text-primary: #3F0D12;
+    --text-body: #475569;
+    --text-secondary: #7F4248;
+    --text-muted: #9F6B70;
+
+    /* Borders */
+    --border: #F2D5D7;
+    --border-light: #FAE8E9;
+    --input-border: #E4BCBF;
+    --focus-border: #C81E2B;
+
+    /* Functional States */
+    --success: #15803D;
+    --warning: #D97706;
+    --error: #DC2626;
+    --info: #16794B;
+  }
+
+  .sankranti {
+    color-scheme: light;
+    /* Makar Sankranti / Uttarayan Theme: Sky Blue + Marigold Saffron + Sunlit Cream */
+    --teal: #0EA5E9;
+    --teal-dark: #0284C7;
+    --teal-hover: #0369A1;
+    --teal-light: #E0F2FE;
+    --brand-navy: #431407;
+
+    --primary: #EA580C;
+    --primary-hover: #C2410C;
+    --primary-light: #FFEDD5;
+
+    --secondary: #FEF3C7;
+    --secondary-hover: #FDE68A;
+    --secondary-text: #9A3412;
+    --secondary-light: #E0F2FE;
+
+    /* Background & Surfaces */
+    --background: #FFF9EE;
+    --surface: #FFFFFF;
+    --surface-secondary: #FFF3DC;
+    --surface-hover: #FFEDD5;
+    --section-blue: #F0F9FF;
+    --section-teal: #FFF7ED;
+    --table-row-hover: #FFF6E8;
+
+    /* Typography */
+    --text-primary: #3B1A08;
+    --text-body: #475569;
+    --text-secondary: #854D27;
+    --text-muted: #A1623B;
+
+    /* Borders */
+    --border: #F5DEC0;
+    --border-light: #FAECD8;
+    --input-border: #E8C79B;
+    --focus-border: #EA580C;
+
+    /* Functional States */
+    --success: #15803D;
+    --warning: #D97706;
+    --error: #DC2626;
+    --info: #0284C7;
+  }
 }
 
 * {
@@ -158,6 +297,425 @@ input:focus-visible {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
+}
+
+/* ===== Cyberpunk Futuristic HUD Styling ===== */
+.cyberpunk ::selection {
+  background: rgba(0, 240, 255, 0.28);
+  color: #f0f9ff;
+}
+
+.cyberpunk ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.55), rgba(255, 42, 133, 0.55));
+}
+
+.cyberpunk ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #00f0ff, #ff2a85);
+}
+
+.cyberpunk [data-dashboard-shell] {
+  background-color: #050816;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.09) 0%, transparent 40%),
+    radial-gradient(circle at 88% 85%, rgba(255, 42, 133, 0.09) 0%, transparent 42%),
+    linear-gradient(to right, rgba(0, 240, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+}
+
+.cyberpunk [data-dashboard-shell] > aside {
+  background: linear-gradient(180deg, rgba(11, 16, 40, 0.96) 0%, rgba(6, 9, 24, 0.98) 100%);
+  border-right-color: rgba(0, 240, 255, 0.24);
+  box-shadow: 4px 0 28px -12px rgba(0, 240, 255, 0.18);
+}
+
+.cyberpunk [data-dashboard-shell] header {
+  background: rgba(10, 15, 38, 0.88);
+  backdrop-filter: blur(12px);
+  border-bottom-color: rgba(0, 240, 255, 0.26);
+  box-shadow: 0 4px 26px -10px rgba(0, 240, 255, 0.22);
+}
+
+.cyberpunk [data-dashboard-shell] footer {
+  background: rgba(10, 15, 38, 0.9);
+  border-top-color: rgba(0, 240, 255, 0.22);
+}
+
+.cyberpunk .dual-ring-outer {
+  border-top-color: #00f0ff;
+  border-right-color: #ff2a85;
+  filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.65));
+}
+
+.cyberpunk .dual-ring-inner {
+  border-bottom-color: #8b5cf6;
+  border-left-color: #00ffa3;
+  filter: drop-shadow(0 0 6px rgba(255, 42, 133, 0.55));
+}
+
+.cyberpunk input:focus,
+.cyberpunk textarea:focus {
+  box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.2), 0 0 14px rgba(0, 240, 255, 0.22);
+}
+
+.cyberpunk table thead {
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.08), rgba(255, 42, 133, 0.06));
+  border-bottom-color: rgba(0, 240, 255, 0.3);
+}
+
+.cyberpunk table tbody tr:hover {
+  background-color: rgba(0, 240, 255, 0.075);
+}
+
+.cyberpunk [role="dialog"] {
+  border-color: rgba(0, 240, 255, 0.32);
+  box-shadow: 0 0 0 1px rgba(0, 240, 255, 0.12), 0 20px 50px -12px rgba(0, 0, 0, 0.85), 0 0 32px -10px rgba(0, 240, 255, 0.25);
+}
+
+/* ===== Christmas Festive Theme Styling (Strictly scoped to .christmas) ===== */
+.christmas ::selection {
+  background: rgba(200, 30, 43, 0.2);
+  color: #3f0d12;
+}
+
+.christmas ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(200, 30, 43, 0.45), rgba(22, 121, 75, 0.45));
+}
+
+.christmas ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #c81e2b, #16794b);
+}
+
+.christmas [data-dashboard-shell] {
+  background-color: #fdf5f3;
+  background-image:
+    radial-gradient(circle at 8% 8%, rgba(200, 30, 43, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 92% 14%, rgba(22, 121, 75, 0.08) 0%, transparent 36%),
+    radial-gradient(circle at 50% 96%, rgba(217, 119, 6, 0.07) 0%, transparent 40%);
+}
+
+.christmas [data-dashboard-shell] > aside {
+  background: linear-gradient(180deg, #fffdfb 0%, #fff7f7 100%);
+  border-right-color: rgba(200, 30, 43, 0.2);
+}
+
+.christmas [data-dashboard-shell] header {
+  background: linear-gradient(90deg, rgba(255, 253, 251, 0.96), rgba(255, 243, 244, 0.96));
+  border-bottom: 2px solid rgba(200, 30, 43, 0.24);
+  box-shadow: 0 4px 20px -10px rgba(200, 30, 43, 0.2);
+}
+
+.christmas [data-dashboard-shell] footer {
+  background: #fffdfb;
+  border-top-color: rgba(200, 30, 43, 0.2);
+}
+
+.christmas table thead {
+  background: linear-gradient(90deg, rgba(200, 30, 43, 0.08), rgba(22, 121, 75, 0.06));
+  border-bottom-color: rgba(200, 30, 43, 0.24);
+}
+
+.christmas table tbody tr:hover {
+  background-color: #fff4f5;
+}
+
+.christmas input:focus,
+.christmas textarea:focus {
+  box-shadow: 0 0 0 2px rgba(200, 30, 43, 0.18);
+}
+
+.christmas [role="dialog"] {
+  border-color: rgba(200, 30, 43, 0.28);
+  box-shadow: 0 20px 44px -14px rgba(127, 29, 29, 0.25);
+}
+
+/* Snowflakes */
+.xmas-snowflake {
+  position: absolute;
+  top: -24px;
+  border-radius: 9999px;
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e0f2fe 70%, rgba(186, 230, 253, 0.85) 100%);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.35), 0 0 3px rgba(255, 255, 255, 0.95);
+  animation-name: xmasSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes xmasSnowFall {
+  0% {
+    transform: translate3d(0, -30px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--xmas-drift, 20px), 52vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--xmas-drift, 20px) * -0.5), 108vh, 0) rotate(360deg);
+  }
+}
+
+/* Santa Sleigh Upper Sky Flight */
+.xmas-santa-track {
+  position: absolute;
+  top: 4.35rem;
+  left: 0;
+  animation: xmasSantaFly 18s linear infinite;
+  will-change: transform;
+}
+
+.xmas-santa-bob {
+  animation: xmasSantaBob 2.4s ease-in-out infinite;
+}
+
+@keyframes xmasSantaFly {
+  0% {
+    transform: translate3d(-380px, 10px, 0);
+  }
+  25% {
+    transform: translate3d(26vw, -8px, 0);
+  }
+  50% {
+    transform: translate3d(55vw, 6px, 0);
+  }
+  75% {
+    transform: translate3d(82vw, -6px, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 80px), 4px, 0);
+  }
+}
+
+@keyframes xmasSantaBob {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+
+/* Falling Branded Gift Drops Spawned Directly from Santa's Cart */
+.xmas-cart-gift-drop {
+  position: fixed;
+  animation: xmasCartGiftFall 7.6s linear forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes xmasCartGiftFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.35) rotate(0deg);
+  }
+  7% {
+    opacity: 1;
+    transform: translate3d(5px, 3vh, 0) scale(1) rotate(var(--xmas-sway, 4deg));
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(-10px, 30vh, 0) scale(1) rotate(calc(var(--xmas-sway, 4deg) * -1));
+  }
+  72% {
+    opacity: 0.96;
+    transform: translate3d(8px, 60vh, 0) scale(0.96) rotate(var(--xmas-sway, 4deg));
+  }
+  90% {
+    opacity: 0.75;
+    transform: translate3d(-4px, 76vh, 0) scale(0.92) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 86vh, 0) scale(0.82) rotate(0deg);
+  }
+}
+
+/* Twinkling Christmas Bulbs */
+.xmas-bulb {
+  box-shadow: 0 0 8px currentColor;
+  animation: xmasBulbGlow 1.9s ease-in-out infinite;
+}
+
+@keyframes xmasBulbGlow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* ===== Makar Sankranti / Uttarayan Theme (Strictly scoped to .sankranti) ===== */
+.sankranti ::selection {
+  background: rgba(234, 88, 12, 0.22);
+  color: #3b1a08;
+}
+
+.sankranti ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(234, 88, 12, 0.5), rgba(14, 165, 233, 0.5));
+}
+
+.sankranti ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ea580c, #0284c7);
+}
+
+.sankranti [data-dashboard-shell] {
+  background-color: #fff9ee;
+  background-image:
+    radial-gradient(circle at 86% 8%, rgba(250, 204, 21, 0.16) 0%, transparent 36%),
+    radial-gradient(circle at 14% 12%, rgba(14, 165, 233, 0.1) 0%, transparent 40%),
+    radial-gradient(circle at 50% 96%, rgba(234, 88, 12, 0.08) 0%, transparent 42%);
+}
+
+.sankranti [data-dashboard-shell] > aside {
+  background: linear-gradient(180deg, #fffdf9 0%, #fff7eb 100%);
+  border-right-color: rgba(234, 88, 12, 0.2);
+}
+
+.sankranti [data-dashboard-shell] header {
+  background: linear-gradient(90deg, rgba(255, 253, 248, 0.96), rgba(240, 249, 255, 0.95));
+  border-bottom: 2px solid rgba(234, 88, 12, 0.25);
+  box-shadow: 0 4px 20px -10px rgba(234, 88, 12, 0.2);
+}
+
+.sankranti [data-dashboard-shell] footer {
+  background: #fffdf8;
+  border-top-color: rgba(234, 88, 12, 0.2);
+}
+
+.sankranti table thead {
+  background: linear-gradient(90deg, rgba(234, 88, 12, 0.08), rgba(14, 165, 233, 0.07));
+  border-bottom-color: rgba(234, 88, 12, 0.24);
+}
+
+.sankranti table tbody tr:hover {
+  background-color: #fff6e8;
+}
+
+.sankranti input:focus,
+.sankranti textarea:focus {
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.18);
+}
+
+.sankranti [role="dialog"] {
+  border-color: rgba(234, 88, 12, 0.28);
+  box-shadow: 0 20px 44px -14px rgba(154, 52, 18, 0.22);
+}
+
+/* Kite Flyer Arm Pull Animations */
+.sankranti-arm-pull {
+  transform-origin: 95px 70px;
+  animation: sankrantiArmPull 2.1s ease-in-out infinite;
+}
+
+.sankranti-arm-pull-alt {
+  transform-origin: 84px 70px;
+  animation: sankrantiArmPullAlt 2.3s ease-in-out infinite;
+}
+
+@keyframes sankrantiArmPull {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-10deg) translate(2px, -2px); }
+}
+
+@keyframes sankrantiArmPullAlt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(10deg) translate(-2px, -2px); }
+}
+
+.sankranti-tail-flutter {
+  transform-origin: 42px 82px;
+  animation: sankrantiTailFlutter 1.4s ease-in-out infinite;
+}
+
+@keyframes sankrantiTailFlutter {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(8deg); }
+}
+
+/* Free-Flying Kites Crossing from One Point to Another */
+.sankranti-free-kite-1,
+.sankranti-free-kite-2,
+.sankranti-free-kite-3,
+.sankranti-free-kite-4,
+.sankranti-free-kite-5,
+.sankranti-free-kite-6,
+.sankranti-free-kite-7 {
+  position: fixed;
+  top: 0;
+  left: 0;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.sankranti-free-kite-1 { animation-name: sankrantiFlyDiagDown; }
+.sankranti-free-kite-2 { animation-name: sankrantiFlyDiagUp; }
+.sankranti-free-kite-3 { animation-name: sankrantiFlyRightToLeft; }
+.sankranti-free-kite-4 { animation-name: sankrantiFlySwoopCross; }
+.sankranti-free-kite-5 { animation-name: sankrantiFlyWaveRight; }
+.sankranti-free-kite-6 { animation-name: sankrantiFlyHighSweep; }
+.sankranti-free-kite-7 { animation-name: sankrantiFlyReverseSwoop; }
+
+@keyframes sankrantiFlyDiagDown {
+  0%   { opacity: 0; transform: translate3d(-10vw, 14vh, 0) rotate(22deg); }
+  8%   { opacity: 0.95; }
+  35%  { transform: translate3d(28vw, 34vh, 0) rotate(14deg); }
+  70%  { transform: translate3d(68vw, 22vh, 0) rotate(26deg); }
+  92%  { opacity: 0.95; }
+  100% { opacity: 0; transform: translate3d(108vw, 54vh, 0) rotate(18deg); }
+}
+
+@keyframes sankrantiFlyDiagUp {
+  0%   { opacity: 0; transform: translate3d(-10vw, 72vh, 0) rotate(18deg); }
+  8%   { opacity: 0.95; }
+  40%  { transform: translate3d(34vw, 48vh, 0) rotate(28deg); }
+  75%  { transform: translate3d(74vw, 24vh, 0) rotate(12deg); }
+  92%  { opacity: 0.95; }
+  100% { opacity: 0; transform: translate3d(108vw, 10vh, 0) rotate(22deg); }
+}
+
+@keyframes sankrantiFlyRightToLeft {
+  0%   { opacity: 0; transform: translate3d(108vw, 20vh, 0) rotate(-22deg); }
+  8%   { opacity: 0.95; }
+  35%  { transform: translate3d(72vw, 38vh, 0) rotate(-14deg); }
+  70%  { transform: translate3d(32vw, 18vh, 0) rotate(-26deg); }
+  92%  { opacity: 0.95; }
+  100% { opacity: 0; transform: translate3d(-10vw, 48vh, 0) rotate(-18deg); }
+}
+
+@keyframes sankrantiFlySwoopCross {
+  0%   { opacity: 0; transform: translate3d(106vw, 66vh, 0) rotate(-24deg); }
+  8%   { opacity: 0.9; }
+  45%  { transform: translate3d(54vw, 36vh, 0) rotate(-12deg); }
+  92%  { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(-10vw, 16vh, 0) rotate(-20deg); }
+}
+
+@keyframes sankrantiFlyWaveRight {
+  0%   { opacity: 0; transform: translate3d(-12vw, 38vh, 0) rotate(20deg); }
+  10%  { opacity: 0.95; }
+  30%  { transform: translate3d(24vw, 22vh, 0) rotate(28deg); }
+  65%  { transform: translate3d(66vw, 46vh, 0) rotate(12deg); }
+  90%  { opacity: 0.95; }
+  100% { opacity: 0; transform: translate3d(110vw, 26vh, 0) rotate(22deg); }
+}
+
+@keyframes sankrantiFlyHighSweep {
+  0%   { opacity: 0; transform: translate3d(106vw, 12vh, 0) rotate(-20deg); }
+  10%  { opacity: 0.9; }
+  50%  { transform: translate3d(48vw, 26vh, 0) rotate(-10deg); }
+  90%  { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(-10vw, 12vh, 0) rotate(-22deg); }
+}
+
+@keyframes sankrantiFlyReverseSwoop {
+  0%   { opacity: 0; transform: translate3d(-10vw, 56vh, 0) rotate(16deg); }
+  10%  { opacity: 0.92; }
+  45%  { transform: translate3d(46vw, 68vh, 0) rotate(24deg); }
+  90%  { opacity: 0.92; }
+  100% { opacity: 0; transform: translate3d(108vw, 38vh, 0) rotate(14deg); }
 }
 
 /* Drawer / Slide-Over Right-to-Left Keyframe Animations */
@@ -263,6 +821,13 @@ input:focus-visible {
   background: linear-gradient(145deg, #0B111A 0%, #111926 50%, #0F172A 100%);
 }
 
+.cyberpunk .splash-overlay {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(255, 42, 133, 0.16), transparent 45%),
+    linear-gradient(145deg, #050816 0%, #0B1028 50%, #110B2E 100%);
+}
+
 /* Floating gradient orbs */
 .splash-orb {
   position: absolute;
@@ -307,6 +872,16 @@ input:focus-visible {
 }
 .dark .splash-orb-3 {
   background: radial-gradient(circle, #176B64, transparent);
+}
+
+.cyberpunk .splash-orb-1 {
+  background: radial-gradient(circle, #00F0FF, transparent);
+}
+.cyberpunk .splash-orb-2 {
+  background: radial-gradient(circle, #FF2A85, transparent);
+}
+.cyberpunk .splash-orb-3 {
+  background: radial-gradient(circle, #8B5CF6, transparent);
 }
 
 @keyframes splashOrbFloat {
@@ -354,6 +929,10 @@ input:focus-visible {
   background: conic-gradient(from 0deg, #238F83, #3B82F6, #176B64, #238F83);
 }
 
+.cyberpunk .splash-logo-ring::before {
+  background: conic-gradient(from 0deg, #00F0FF, #FF2A85, #8B5CF6, #00F0FF);
+}
+
 .splash-logo-ring::after {
   content: '';
   position: absolute;
@@ -364,6 +943,10 @@ input:focus-visible {
 
 .dark .splash-logo-ring::after {
   background: #0B111A;
+}
+
+.cyberpunk .splash-logo-ring::after {
+  background: #0B1028;
 }
 
 @keyframes splashRingSpin {
@@ -381,6 +964,9 @@ input:focus-visible {
 }
 .dark .splash-icon-bg {
   color: #3B82F6;
+}
+.cyberpunk .splash-icon-bg {
+  color: #00F0FF;
 }
 
 @keyframes splashIconPulse {
@@ -435,6 +1021,10 @@ input:focus-visible {
   text-shadow: 0 2px 20px rgba(59, 130, 246, 0.3);
 }
 
+.cyberpunk .splash-title-text {
+  text-shadow: 0 0 18px rgba(0, 240, 255, 0.55), 0 0 32px rgba(255, 42, 133, 0.35);
+}
+
 .splash-title-badge {
   font-family: var(--font-poppins), system-ui, sans-serif;
   font-size: 0.65rem;
@@ -451,6 +1041,13 @@ input:focus-visible {
   color: #93C5FD;
   background: rgba(59, 130, 246, 0.15);
   border-color: rgba(59, 130, 246, 0.3);
+}
+
+.cyberpunk .splash-title-badge {
+  color: #00F0FF;
+  background: rgba(0, 240, 255, 0.14);
+  border-color: rgba(0, 240, 255, 0.45);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
 }
 
 /* Tagline */
@@ -485,6 +1082,11 @@ input:focus-visible {
 .dark .splash-progress-bar {
   background: linear-gradient(90deg, #238F83, #3B82F6);
   box-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
+}
+
+.cyberpunk .splash-progress-bar {
+  background: linear-gradient(90deg, #00F0FF, #FF2A85);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.65);
 }
 
 /* Loading text */
