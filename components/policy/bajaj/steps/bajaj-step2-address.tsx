@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
 import {
@@ -605,8 +606,7 @@ export function BajajStep2AddressDetail({
                 <FormFieldLabel required={false}>
                   Reference Mobile Number
                 </FormFieldLabel>
-                <Input
-                  inputMode="numeric"
+                <MobileNumberInput
                   maxLength={10}
                   value={values.reference_mobile_number}
                   onChange={(e) => {

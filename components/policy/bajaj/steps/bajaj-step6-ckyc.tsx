@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { AppSelect } from "@/components/ui/app-select";
 import {
   FormFieldError,
@@ -874,8 +875,7 @@ export function BajajStep6CKYC({
           </div>
           <div>
             <FormFieldLabel required>Mobile Number</FormFieldLabel>
-            <Input
-              inputMode="numeric"
+            <MobileNumberInput
               maxLength={10}
               value={kycState.kyc_mobile_no}
               onChange={(e) => {
@@ -885,6 +885,7 @@ export function BajajStep6CKYC({
                 });
                 setErrors((p) => ({ ...p, kyc_mobile_no: "" }));
               }}
+              placeholder="10-digit mobile number"
               error={errors.kyc_mobile_no}
             />
             <FormFieldError message={errors.kyc_mobile_no} />

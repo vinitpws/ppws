@@ -799,10 +799,21 @@ export function useCreatePolicyMutation() {
       quotation_uuid: string;
       company_type: QuotationCompanyType;
     }) => createPolicy(quotation_uuid, { step: "0", company_type }),
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.QUOTATION.ALL,
       });
+      if (data?.policy_uuid) {
+        if (variables.company_type === "BAJAJ") {
+          void queryClient.invalidateQueries({
+            queryKey: ["bajaj-proposal", data.policy_uuid],
+          });
+        } else {
+          void queryClient.invalidateQueries({
+            queryKey: ["gc-proposal", data.policy_uuid],
+          });
+        }
+      }
     },
   });
 }
@@ -867,9 +878,12 @@ export async function createFullQuotation(
   const uuid = String(
     firstEntry?.quotation_uuid ||
       details?.quotation_uuid ||
+      res.data?.quotation_uuid ||
       details?.uuid ||
       firstEntry?.uuid ||
       firstEntry?.id ||
+      res.data?.uuid ||
+      res.data?.id ||
       ""
   ).trim();
   const unique_code = String(

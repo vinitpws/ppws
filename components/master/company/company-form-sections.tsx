@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import {
   Select,
   SelectContent,
@@ -289,17 +290,14 @@ export function CompanyAddressLocationSections({
             <FormFieldLabel htmlFor="company-zone_head_mobile">
               Zone Head Number
             </FormFieldLabel>
-            <Input
+            <MobileNumberInput
               id="company-zone_head_mobile"
-              type="tel"
-              inputMode="numeric"
               maxLength={10}
               placeholder="10-digit mobile number"
               value={values.zone_head_mobile}
               onChange={(e) =>
                 handleDigits("zone_head_mobile", e.target.value, 10)
               }
-              leftIcon={<Phone className="h-4 w-4 text-[var(--text-muted)]" />}
               error={errors.zone_head_mobile}
               className="h-11"
             />

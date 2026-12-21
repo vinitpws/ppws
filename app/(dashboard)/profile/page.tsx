@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MobileNumberInput } from "@/components/ui/mobile-number-input"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -546,15 +548,16 @@ export default function ProfilePage() {
                       <label className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
                         Phone Number
                       </label>
-                      <Input
-                        value={personalForm.phone}
+                      <MobileNumberInput
+                        maxLength={10}
+                        value={personalForm.phone.replace(/\D/g, "").slice(-10)}
                         onChange={(e) =>
                           setPersonalForm({
                             ...personalForm,
-                            phone: e.target.value,
+                            phone: e.target.value.replace(/\D/g, "").slice(0, 10),
                           })
                         }
-                        placeholder="e.g. +91 9876543210"
+                        placeholder="10-digit mobile number"
                         className="h-11 text-sm"
                       />
                     </div>
@@ -585,13 +588,13 @@ export default function ProfilePage() {
                       <label className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
                         Date of Birth
                       </label>
-                      <Input
-                        type="date"
+                      <DatePicker
                         value={personalForm.date_of_birth}
-                        onChange={(e) =>
+                        allowFutureDates={false}
+                        onChange={(date_of_birth) =>
                           setPersonalForm({
                             ...personalForm,
-                            date_of_birth: e.target.value,
+                            date_of_birth,
                           })
                         }
                         className="h-11 text-sm"

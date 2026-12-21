@@ -2,8 +2,31 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useSidebar } from "@/hooks/use-sidebar";
+import {
+  Menu,
+  Sun,
+  Moon,
+  Zap,
+  Snowflake,
+  Wind,
+  Check,
+  Search,
+  PanelLeftClose,
+  PanelLeft,
+  X,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import {
   Menu,
   Sun,
@@ -32,7 +55,9 @@ import { ModuleSearch } from "./module-search";
 import { AutoFillHeaderButton } from "./auto-fill-button";
 
 export function Header() {
+  const pathname = usePathname();
   const { isCollapsed, toggleCollapse, openMobile } = useSidebar();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -41,12 +66,23 @@ export function Header() {
     setMounted(true);
   }, []);
 
+  const isDashboardPage =
+    pathname === "/dashboard" || Boolean(pathname?.startsWith("/dashboard/"));
+
   const activeTheme = (mounted ? (theme || resolvedTheme || "light") : "light") as
     | "light"
     | "dark"
     | "cyberpunk"
     | "christmas"
     | "sankranti";
+
+  const effectiveVisualTheme =
+    !isDashboardPage &&
+    (activeTheme === "cyberpunk" ||
+      activeTheme === "christmas" ||
+      activeTheme === "sankranti")
+      ? "light"
+      : activeTheme;
 
   const themeMeta = [
     {
@@ -76,10 +112,10 @@ export function Header() {
     {
       id: "christmas" as const,
       label: "Christmas",
-      hint: "Snow, Santa & Gifts",
+      hint: "Winter Night & Snowfall",
       icon: Snowflake,
-      swatch: "bg-gradient-to-r from-[#C81E2B] to-[#15803D]",
-      iconClass: "text-[#C81E2B]",
+      swatch: "bg-gradient-to-r from-[#0B1426] to-[#E11D48]",
+      iconClass: "text-[#7DD3FC]",
     },
     {
       id: "sankranti" as const,
@@ -163,6 +199,7 @@ export function Header() {
           </button>
 
           {/* Theme Switcher: Light / Dark / Cyberpunk / Christmas / Sankranti */}
+          {/* Theme Switcher: Light / Dark / Cyberpunk / Christmas / Sankranti */}
           {mounted && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -170,24 +207,24 @@ export function Header() {
                   type="button"
                   className={cn(
                     "flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] shadow-2xs transition-colors cursor-pointer",
-                    activeTheme === "cyberpunk"
+                    effectiveVisualTheme === "cyberpunk"
                       ? "border-[#00F0FF]/55 bg-[#0C1029] text-[#00F0FF] shadow-[0_0_12px_rgba(0,240,255,0.28)] hover:border-[#00F0FF] hover:bg-[#12183A]"
-                      : activeTheme === "christmas"
-                        ? "border-[#C81E2B]/45 bg-[#FFF5F5] text-[#C81E2B] shadow-[0_0_10px_rgba(200,30,43,0.16)] hover:border-[#C81E2B] hover:bg-[#FEECEE]"
-                        : activeTheme === "sankranti"
+                      : effectiveVisualTheme === "christmas"
+                        ? "border-[#FACC15]/50 bg-[#0B1426] text-[#7DD3FC] shadow-[0_0_12px_rgba(125,211,252,0.22)] hover:border-[#7DD3FC] hover:bg-[#13203B]"
+                        : effectiveVisualTheme === "sankranti"
                           ? "border-[#EA580C]/45 bg-[#FFF7ED] text-[#EA580C] shadow-[0_0_10px_rgba(234,88,12,0.16)] hover:border-[#EA580C] hover:bg-[#FFEDD5]"
                           : "hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
                   )}
                   aria-label="Select theme (Light, Dark, Cyberpunk, Christmas, Makar Sankranti)"
                   title={`Theme: ${activeTheme.charAt(0).toUpperCase() + activeTheme.slice(1)} (Press D to switch)`}
                 >
-                  {activeTheme === "dark" ? (
+                  {effectiveVisualTheme === "dark" ? (
                     <Moon className="h-4 w-4 text-amber-400" />
-                  ) : activeTheme === "cyberpunk" ? (
+                  ) : effectiveVisualTheme === "cyberpunk" ? (
                     <Zap className="h-4 w-4 text-[#00F0FF]" />
-                  ) : activeTheme === "christmas" ? (
-                    <Snowflake className="h-4 w-4 text-[#C81E2B]" />
-                  ) : activeTheme === "sankranti" ? (
+                  ) : effectiveVisualTheme === "christmas" ? (
+                    <Snowflake className="h-4 w-4 text-[#7DD3FC]" />
+                  ) : effectiveVisualTheme === "sankranti" ? (
                     <Wind className="h-4 w-4 text-[#EA580C]" />
                   ) : (
                     <Sun className="h-4 w-4 text-amber-500" />
@@ -219,7 +256,7 @@ export function Header() {
                             item.id === "cyberpunk" &&
                             "border-[#00F0FF]/45 bg-[#070B1E] shadow-[0_0_8px_rgba(0,240,255,0.22)]",
                             item.id === "christmas" &&
-                            "border-[#C81E2B]/40 bg-[#FFF5F5] shadow-[0_0_8px_rgba(200,30,43,0.16)]",
+                            "border-[#FACC15]/45 bg-[#0B1426] shadow-[0_0_8px_rgba(125,211,252,0.22)]",
                             item.id === "sankranti" &&
                             "border-[#EA580C]/40 bg-[#FFF7ED] shadow-[0_0_8px_rgba(234,88,12,0.16)]"
                           )}

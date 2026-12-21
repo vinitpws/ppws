@@ -7,7 +7,7 @@ import { JotaiProvider } from "./jotai-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa/pwa-register";
-import { ChristmasThemeOverlay } from "@/components/theme/christmas-theme-overlay";
+import { Snowfall } from "@/components/christmas/Snowfall";
 import { SankrantiThemeOverlay } from "@/components/theme/sankranti-theme-overlay";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -17,7 +17,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <QueryProvider>
           <TooltipProvider delayDuration={200}>
             {children}
-            <ChristmasThemeOverlay />
+            <Snowfall />
             <SankrantiThemeOverlay />
             <Toaster />
             <PwaRegister />

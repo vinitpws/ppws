@@ -431,6 +431,7 @@ export function useBajajProposalQuery(policyUuid: string, enabled = true) {
     queryKey: ["bajaj-proposal", policyUuid],
     enabled: Boolean(policyUuid) && enabled,
     queryFn: () => getBajajProposalById(policyUuid),
+    refetchOnMount: "always",
   });
 }
 

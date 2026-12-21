@@ -5,6 +5,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { AppSelect } from "@/components/ui/app-select";
 import {
   FormFieldError,
@@ -492,18 +493,11 @@ export function BajajStep1ProposerDetail({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>Mobile Number</FormFieldLabel>
-              <Input
-                type="tel"
-                inputMode="numeric"
+              <MobileNumberInput
                 maxLength={10}
                 value={values.mobile}
                 onChange={(e) =>
                   updateField("mobile", sanitizeDigits(e.target.value, 10))
-                }
-                leftIcon={
-                  <span className="text-xs font-bold text-[var(--text-secondary)]">
-                    +91
-                  </span>
                 }
                 placeholder="10-digit mobile number"
                 error={errors.mobile}

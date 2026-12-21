@@ -794,17 +794,13 @@ export function SankrantiThemeOverlay() {
     setMounted(true);
   }, []);
 
-  const isAuthPage = Boolean(
-    pathname?.startsWith("/login") ||
-      pathname?.startsWith("/forgot-password") ||
-      pathname?.startsWith("/reset-password") ||
-      pathname?.startsWith("/auth")
-  );
+  const isDashboardPage =
+    pathname === "/dashboard" || Boolean(pathname?.startsWith("/dashboard/"));
 
   const activeTheme = mounted ? (theme || resolvedTheme || "light") : "light";
 
-  // Strictly render NOTHING unless Makar Sankranti theme is explicitly active outside auth pages
-  if (!mounted || activeTheme !== "sankranti" || isAuthPage) {
+  // Strictly render ONLY on Dashboard when Makar Sankranti theme is active
+  if (!mounted || activeTheme !== "sankranti" || !isDashboardPage) {
     return null;
   }
 

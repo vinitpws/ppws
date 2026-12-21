@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
@@ -1182,8 +1183,7 @@ export function BajajStep4Summary({
                   <FormFieldLabel required={false}>
                     Mobile Number (Optional)
                   </FormFieldLabel>
-                  <Input
-                    inputMode="numeric"
+                  <MobileNumberInput
                     maxLength={10}
                     value={member.mobile_number}
                     onChange={(e) =>
@@ -1492,6 +1492,7 @@ export function BajajStep4Summary({
               <BajajStep4MedicalDeclaration
                 member={member}
                 memberIndex={idx}
+                planLabel={subProductName}
                 error={mErrors.medical_questions}
                 onPatchMember={(patch) => patchMember(idx, patch)}
               />

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useIsPresent } from "motion/react";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { DobInput } from "@/components/ui/dob-input";
 import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -613,27 +614,18 @@ export function BajajMemberCard({
                 <FormFieldLabel required={member.is_head || member.is_proposer}>
                   Mobile Number
                 </FormFieldLabel>
-                <div className="flex">
-                  <span className="inline-flex h-11 items-center rounded-l-lg border border-r-0 border-[var(--input-border)] bg-[var(--surface-secondary)] px-3 text-xs font-semibold text-[var(--text-secondary)]">
-                    +91
-                  </span>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={member.mobile}
-                    onChange={(e) =>
-                      onMemberChange(index, {
-                        mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
-                      })
-                    }
-                    placeholder="10-digit mobile"
-                    className={cn(
-                      "h-11 rounded-l-none rounded-r-lg border-[var(--input-border)]",
-                      errors[`${errPrefix}.mobile`] && "border-[#C83E4D]"
-                    )}
-                  />
-                </div>
+                <MobileNumberInput
+                  maxLength={10}
+                  value={member.mobile}
+                  onChange={(e) =>
+                    onMemberChange(index, {
+                      mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
+                    })
+                  }
+                  placeholder="10-digit mobile"
+                  error={errors[`${errPrefix}.mobile`]}
+                  className="h-11"
+                />
                 <FormFieldError message={errors[`${errPrefix}.mobile`]} />
               </div>
 
@@ -641,30 +633,20 @@ export function BajajMemberCard({
                 <FormFieldLabel required={false}>
                   Alternate Mobile
                 </FormFieldLabel>
-                <div className="flex">
-                  <span className="inline-flex h-11 items-center rounded-l-lg border border-r-0 border-[var(--input-border)] bg-[var(--surface-secondary)] px-3 text-xs font-semibold text-[var(--text-secondary)]">
-                    +91
-                  </span>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={member.alternate_mobile}
-                    onChange={(e) =>
-                      onMemberChange(index, {
-                        alternate_mobile: e.target.value
-                          .replace(/\D/g, "")
-                          .slice(0, 10),
-                      })
-                    }
-                    placeholder="Optional alt. mobile"
-                    className={cn(
-                      "h-11 rounded-l-none rounded-r-lg border-[var(--input-border)]",
-                      errors[`${errPrefix}.alternate_mobile`] &&
-                        "border-[#C83E4D]"
-                    )}
-                  />
-                </div>
+                <MobileNumberInput
+                  maxLength={10}
+                  value={member.alternate_mobile}
+                  onChange={(e) =>
+                    onMemberChange(index, {
+                      alternate_mobile: e.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 10),
+                    })
+                  }
+                  placeholder="Optional alt. mobile"
+                  error={errors[`${errPrefix}.alternate_mobile`]}
+                  className="h-11"
+                />
                 <FormFieldError
                   message={errors[`${errPrefix}.alternate_mobile`]}
                 />

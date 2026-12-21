@@ -262,18 +262,32 @@ export function GCFullQuotationPreviewClient() {
     router.push("/admin/quotation/full-quotations/create/generali_central?edit=1");
   };
 
+  const resolvedQuotationUuid = (() => {
+    if (sessionState?.quotationUuid) return sessionState.quotationUuid;
+    const raw = sessionState?.quotationData?.data ?? sessionState?.quotationData ?? {};
+    const entry = Array.isArray(raw) ? raw[0] || {} : raw;
+    const details = entry?.Quotation_details || entry?.quotation_details || entry;
+    return String(
+      entry?.quotation_uuid ||
+        details?.quotation_uuid ||
+        details?.uuid ||
+        entry?.uuid ||
+        ""
+    ).trim();
+  })();
+
   const handleCreateProposal = async () => {
-    if (!sessionState?.quotationUuid) {
+    if (!resolvedQuotationUuid) {
       toast.error("Quotation UUID missing. Please re-submit quotation first.");
       return;
     }
     try {
       const res = await createPolicyMutation.mutateAsync({
-        quotation_uuid: sessionState.quotationUuid,
+        quotation_uuid: resolvedQuotationUuid,
         company_type: "GENERALI_CENTRAL",
       });
       toast.success("Proposal initialized! Redirecting to GC Proposal...");
-      router.push(`/admin/generali-central-proposal/${res.policy_uuid}`);
+      router.push(`/admin/generali-central-proposal/${res.policy_uuid}?step=1`);
     } catch (err: any) {
       toast.error(err?.message || "Failed to create proposal.");
     }
@@ -355,9 +369,21 @@ export function GCFullQuotationPreviewClient() {
   return (
     <div className="flex flex-col w-full">
       <BrandLoaderOverlay
-        open={reQuoteMutation.isPending || reloadingSubSi}
-        text="Recalculating Generali Central Full Quote..."
-        subtext="Updating plan cover, zone multipliers & installment schedule"
+        open={
+          reQuoteMutation.isPending ||
+          reloadingSubSi ||
+          createPolicyMutation.isPending
+        }
+        text={
+          createPolicyMutation.isPending
+            ? "Creating Generali Central Proposal..."
+            : "Recalculating Generali Central Full Quote..."
+        }
+        subtext={
+          createPolicyMutation.isPending
+            ? "Initializing policy & preparing proposer Step 1 details"
+            : "Updating plan cover, zone multipliers & installment schedule"
+        }
       />
 
       <div className="p-3 sm:p-4 2xl:p-6 w-full space-y-3.5 sm:space-y-4 2xl:space-y-5">
@@ -432,7 +458,7 @@ export function GCFullQuotationPreviewClient() {
                 <span className="hidden sm:inline">Download Quote</span>
               </Button>
 
-              {sessionState.quotationUuid && (
+              {resolvedQuotationUuid && (
                 <Button
                   type="button"
                   size="sm"
@@ -441,7 +467,7 @@ export function GCFullQuotationPreviewClient() {
                   className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#16845B] hover:bg-[#126B4A] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
                 >
                   <span className="sm:hidden">Proposal</span>
-                  <span className="hidden sm:inline">Create Proposal</span>
+                  <span className="hidden sm:inline">Process To Proposal</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </Button>
               )}
@@ -922,6 +948,45 @@ export function GCFullQuotationPreviewClient() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Bottom-Right Action Footer */}
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-5 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleEditQuote}
+              className="h-9 px-3.5 text-xs gap-1.5"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit Quotation
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setAgentPopupOpen(true)}
+              className="h-9 px-3.5 text-xs gap-1.5"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download Quote
+            </Button>
+          </div>
+
+          {resolvedQuotationUuid && (
+            <Button
+              type="button"
+              size="default"
+              isLoading={createPolicyMutation.isPending}
+              onClick={() => void handleCreateProposal()}
+              className="h-10 px-5 text-xs sm:text-sm gap-2 bg-[#C83E4D] hover:bg-[#A32937] text-white font-semibold shadow-xs sm:ml-auto"
+            >
+              <span>Process To Proposal</span>
+              <ArrowRight className="h-4 w-4 shrink-0" />
+            </Button>
+          )}
         </div>
       </div>
 

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AppSelect } from "@/components/ui/app-select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -660,8 +661,7 @@ export function BajajStep8Payment({
 
               <div>
                 <FormFieldLabel required>Applicant Mobile</FormFieldLabel>
-                <Input
-                  inputMode="numeric"
+                <MobileNumberInput
                   maxLength={10}
                   value={fibeForm.mobile}
                   onChange={(e) =>
@@ -670,6 +670,7 @@ export function BajajStep8Payment({
                       mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
                     }))
                   }
+                  placeholder="10-digit mobile number"
                   error={fibeErrors.mobile}
                 />
                 <FormFieldError message={fibeErrors.mobile} />
@@ -691,8 +692,7 @@ export function BajajStep8Payment({
 
               <div>
                 <FormFieldLabel required>Nominee Mobile</FormFieldLabel>
-                <Input
-                  inputMode="numeric"
+                <MobileNumberInput
                   maxLength={10}
                   value={fibeForm.nomineeMobile}
                   onChange={(e) =>
@@ -703,6 +703,7 @@ export function BajajStep8Payment({
                         .slice(0, 10),
                     }))
                   }
+                  placeholder="10-digit mobile number"
                   error={fibeErrors.nomineeMobile}
                 />
                 <FormFieldError message={fibeErrors.nomineeMobile} />

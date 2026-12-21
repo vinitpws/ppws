@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import {
   Select,
   SelectContent,
@@ -83,31 +84,17 @@ export function BranchBasicSection({
           <FormFieldLabel htmlFor="branch-helpline_number">
             Helpline Number
           </FormFieldLabel>
-          <div className="flex items-stretch">
-            <span
-              className={cn(
-                "inline-flex items-center rounded-l-lg border border-r-0 bg-[var(--surface-secondary)] px-3 text-xs font-bold text-[var(--text-primary)] select-none",
-                errors.helpline_number
-                  ? "border-[var(--error)]"
-                  : "border-[var(--input-border)]"
-              )}
-            >
-              +91
-            </span>
-            <Input
-              id="branch-helpline_number"
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              placeholder="10-digit helpline number"
-              value={values.helpline_number}
-              onChange={(e) =>
-                handleDigits("helpline_number", e.target.value, 10)
-              }
-              error={errors.helpline_number}
-              className="h-11 rounded-l-none"
-            />
-          </div>
+          <MobileNumberInput
+            id="branch-helpline_number"
+            maxLength={10}
+            placeholder="10-digit helpline number"
+            value={values.helpline_number}
+            onChange={(e) =>
+              handleDigits("helpline_number", e.target.value, 10)
+            }
+            error={errors.helpline_number}
+            className="h-11"
+          />
           <FormFieldError message={errors.helpline_number} />
         </div>
 
@@ -168,17 +155,14 @@ export function BranchBasicSection({
           <FormFieldLabel htmlFor="branch-branch_manager_number">
             Branch Manager Number
           </FormFieldLabel>
-          <Input
+          <MobileNumberInput
             id="branch-branch_manager_number"
-            type="tel"
-            inputMode="numeric"
             maxLength={10}
             placeholder="10-digit manager mobile"
             value={values.branch_manager_number}
             onChange={(e) =>
               handleDigits("branch_manager_number", e.target.value, 10)
             }
-            leftIcon={<Phone className="h-4 w-4 text-[var(--text-muted)]" />}
             error={errors.branch_manager_number}
             className="h-11"
           />

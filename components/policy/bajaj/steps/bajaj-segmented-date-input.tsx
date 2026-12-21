@@ -1,15 +1,29 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { AppSelect } from "@/components/ui/app-select";
-import {
-  buildYearOptions,
-  DAY_OPTIONS,
-  MONTH_OPTIONS,
-  YEAR_OPTIONS,
-} from "@/components/policy/gc/gc-proposal.utils";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { DobInput } from "@/components/ui/dob-input";
 import type { BajajDateParts } from "@/types/bajaj-proposal";
 import { cn } from "@/lib/utils";
+
+function partsToDmy(parts?: BajajDateParts): string {
+  const d = (parts?.day || "").trim();
+  const m = (parts?.month || "").trim();
+  const y = (parts?.year || "").trim();
+  if (d.length === 2 && m.length === 2 && y.length === 4) {
+    return `${d}-${m}-${y}`;
+  }
+  return "";
+}
+
+function dmyToParts(dmy: string): BajajDateParts | null {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec((dmy || "").trim());
+  if (!match) return null;
+  return {
+    day: match[1],
+    month: match[2],
+    year: match[3],
+  };
+}
 
 interface BajajDatePartsInputProps {
   idPrefix: string;
@@ -22,7 +36,7 @@ interface BajajDatePartsInputProps {
 }
 
 /**
- * Compact three-dropdown Day / Month / Year date selector matching Nominee DOB UI.
+ * Unified DD-MM-YYYY date input with calendar picker backed by BajajDateParts.
  */
 export function BajajSegmentedDateInput({
   idPrefix,
@@ -33,60 +47,54 @@ export function BajajSegmentedDateInput({
   allowFutureYears = 0,
   className,
 }: BajajDatePartsInputProps) {
-  const yearOptions = useMemo(() => {
-    if (!allowFutureYears || allowFutureYears <= 0) return YEAR_OPTIONS;
-    const base = buildYearOptions(1920);
-    const currentYear = new Date().getFullYear();
-    const future: typeof YEAR_OPTIONS = [];
-    for (let y = currentYear + allowFutureYears; y > currentYear; y--) {
-      future.push({ label: String(y), value: String(y) });
+  const externalDmy = useMemo(() => partsToDmy(value), [value]);
+  const [textValue, setTextValue] = useState(externalDmy);
+  const lastCommittedRef = useRef(externalDmy);
+
+  useEffect(() => {
+    if (externalDmy !== lastCommittedRef.current) {
+      lastCommittedRef.current = externalDmy;
+      setTextValue(externalDmy);
     }
-    return [...future, ...base];
-  }, [allowFutureYears]);
+  }, [externalDmy]);
+
+  const handleChange = (nextDmy: string) => {
+    setTextValue(nextDmy);
+    if (!nextDmy) {
+      if (lastCommittedRef.current !== "") {
+        lastCommittedRef.current = "";
+        onChange({ day: "", month: "", year: "" });
+      }
+      return;
+    }
+
+    const parsed = dmyToParts(nextDmy);
+    if (parsed) {
+      lastCommittedRef.current = nextDmy;
+      onChange(parsed);
+    } else if (lastCommittedRef.current !== "") {
+      lastCommittedRef.current = "";
+      onChange({ day: "", month: "", year: "" });
+    }
+  };
+
+  const allowFuture = allowFutureYears > 0;
 
   return (
-    <div
-      className={cn(
-        "grid w-full sm:max-w-[348px] grid-cols-[minmax(58px,0.9fr)_minmax(108px,1.5fr)_minmax(74px,1.1fr)] gap-1.5",
-        className
-      )}
-    >
-      <AppSelect
-        id={`${idPrefix}-day`}
-        size="sm"
-        options={DAY_OPTIONS}
-        value={value.day}
-        onChange={(day) => onChange({ ...value, day })}
-        placeholder="DD"
-        searchable={false}
-        error={error}
-        disabled={disabled}
-        className="px-2 sm:px-2.5"
-      />
-      <AppSelect
-        id={`${idPrefix}-month`}
-        size="sm"
-        options={MONTH_OPTIONS}
-        value={value.month}
-        onChange={(month) => onChange({ ...value, month })}
-        placeholder="Month"
-        searchable={false}
-        error={error}
-        disabled={disabled}
-        className="px-2 sm:px-2.5"
-      />
-      <AppSelect
-        id={`${idPrefix}-year`}
-        size="sm"
-        options={yearOptions}
-        value={value.year}
-        onChange={(year) => onChange({ ...value, year })}
-        placeholder="YYYY"
-        searchPlaceholder="Year..."
-        error={error}
-        disabled={disabled}
-        className="px-2 sm:px-2.5"
-      />
-    </div>
+    <DobInput
+      id={idPrefix}
+      value={textValue}
+      onChange={handleChange}
+      placeholder="DD-MM-YYYY"
+      error={error}
+      disabled={disabled}
+      allowFutureDates={allowFuture}
+      maxYear={
+        allowFuture
+          ? new Date().getFullYear() + allowFutureYears
+          : new Date().getFullYear()
+      }
+      className={cn("h-10", className)}
+    />
   );
 }

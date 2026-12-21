@@ -1,7 +1,9 @@
 @import "tailwindcss";
+@import "../styles/christmas.css";
 
-@custom-variant dark (&:where(.dark, .dark *, .cyberpunk, .cyberpunk *));
-@custom-variant cyberpunk (&:where(.cyberpunk, .cyberpunk *));
+@custom-variant dark (&:where(.dark, .dark *, .cyberpunk[data-dashboard-route="true"], .cyberpunk[data-dashboard-route="true"] *, .christmas[data-dashboard-route="true"], .christmas[data-dashboard-route="true"] *));
+@custom-variant cyberpunk (&:where(.cyberpunk[data-dashboard-route="true"], .cyberpunk[data-dashboard-route="true"] *));
+@custom-variant christmas (&:where(.christmas[data-dashboard-route="true"], .christmas[data-dashboard-route="true"] *));
 
 @theme {
   --font-sans: var(--font-poppins), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -112,7 +114,7 @@
     --info: #38BDF8;
   }
 
-  .cyberpunk {
+  .cyberpunk[data-dashboard-route="true"] {
     color-scheme: dark;
     /* Cyberpunk Futuristic HUD: Deep Cyber Void + Neon Cyan + Electric Magenta */
     --teal: #00F0FF;
@@ -158,53 +160,7 @@
     --info: #00F0FF;
   }
 
-  .christmas {
-    color-scheme: light;
-    /* Christmas Festive Theme: Santa Crimson + Pine Evergreen + Warm Gold + Snow */
-    --teal: #16794B;
-    --teal-dark: #146B43;
-    --teal-hover: #0F5132;
-    --teal-light: #E6F4EC;
-    --brand-navy: #5C0F1B;
-
-    --primary: #C81E2B;
-    --primary-hover: #A31420;
-    --primary-light: #FEECEE;
-
-    --secondary: #FEF3C7;
-    --secondary-hover: #FDE68A;
-    --secondary-text: #8A1C24;
-    --secondary-light: #E6F4EC;
-
-    /* Background & Surfaces */
-    --background: #FDF5F3;
-    --surface: #FFFFFF;
-    --surface-secondary: #FFF2F2;
-    --surface-hover: #FCE4E6;
-    --section-blue: #FEF2F2;
-    --section-teal: #ECFDF5;
-    --table-row-hover: #FFF4F5;
-
-    /* Typography */
-    --text-primary: #3F0D12;
-    --text-body: #475569;
-    --text-secondary: #7F4248;
-    --text-muted: #9F6B70;
-
-    /* Borders */
-    --border: #F2D5D7;
-    --border-light: #FAE8E9;
-    --input-border: #E4BCBF;
-    --focus-border: #C81E2B;
-
-    /* Functional States */
-    --success: #15803D;
-    --warning: #D97706;
-    --error: #DC2626;
-    --info: #16794B;
-  }
-
-  .sankranti {
+  .sankranti[data-dashboard-route="true"] {
     color-scheme: light;
     /* Makar Sankranti / Uttarayan Theme: Sky Blue + Marigold Saffron + Sunlit Cream */
     --teal: #0EA5E9;
@@ -271,7 +227,13 @@ body:has([data-dashboard-shell]) {
   overflow: hidden;
 }
 
-input, button, select, textarea, table, th, td {
+input,
+button,
+select,
+textarea,
+table,
+th,
+td {
   font-family: var(--font-poppins), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -300,20 +262,20 @@ input:focus-visible {
 }
 
 /* ===== Cyberpunk Futuristic HUD Styling ===== */
-.cyberpunk ::selection {
+.cyberpunk[data-dashboard-route="true"] ::selection {
   background: rgba(0, 240, 255, 0.28);
   color: #f0f9ff;
 }
 
-.cyberpunk ::-webkit-scrollbar-thumb {
+.cyberpunk[data-dashboard-route="true"] ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, rgba(0, 240, 255, 0.55), rgba(255, 42, 133, 0.55));
 }
 
-.cyberpunk ::-webkit-scrollbar-thumb:hover {
+.cyberpunk[data-dashboard-route="true"] ::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, #00f0ff, #ff2a85);
 }
 
-.cyberpunk [data-dashboard-shell] {
+.cyberpunk[data-dashboard-route="true"] [data-dashboard-shell] {
   background-color: #050816;
   background-image:
     radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.09) 0%, transparent 40%),
@@ -323,244 +285,72 @@ input:focus-visible {
   background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
 }
 
-.cyberpunk [data-dashboard-shell] > aside {
+<<<<<<< Updated upstream
+.cyberpunk [data-dashboard-shell]>aside {
+=======
+.cyberpunk[data-dashboard-route="true"] [data-dashboard-shell] > aside {
+>>>>>>> Stashed changes
   background: linear-gradient(180deg, rgba(11, 16, 40, 0.96) 0%, rgba(6, 9, 24, 0.98) 100%);
   border-right-color: rgba(0, 240, 255, 0.24);
   box-shadow: 4px 0 28px -12px rgba(0, 240, 255, 0.18);
 }
 
-.cyberpunk [data-dashboard-shell] header {
+.cyberpunk[data-dashboard-route="true"] [data-dashboard-shell] header {
   background: rgba(10, 15, 38, 0.88);
   backdrop-filter: blur(12px);
   border-bottom-color: rgba(0, 240, 255, 0.26);
   box-shadow: 0 4px 26px -10px rgba(0, 240, 255, 0.22);
 }
 
-.cyberpunk [data-dashboard-shell] footer {
+.cyberpunk[data-dashboard-route="true"] [data-dashboard-shell] footer {
   background: rgba(10, 15, 38, 0.9);
   border-top-color: rgba(0, 240, 255, 0.22);
 }
 
-.cyberpunk .dual-ring-outer {
+.cyberpunk[data-dashboard-route="true"] .dual-ring-outer {
   border-top-color: #00f0ff;
   border-right-color: #ff2a85;
-  filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.65));
 }
 
-.cyberpunk .dual-ring-inner {
+.cyberpunk[data-dashboard-route="true"] .dual-ring-inner {
   border-bottom-color: #8b5cf6;
   border-left-color: #00ffa3;
-  filter: drop-shadow(0 0 6px rgba(255, 42, 133, 0.55));
 }
 
-.cyberpunk input:focus,
-.cyberpunk textarea:focus {
+.cyberpunk[data-dashboard-route="true"] input:focus,
+.cyberpunk[data-dashboard-route="true"] textarea:focus {
   box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.2), 0 0 14px rgba(0, 240, 255, 0.22);
 }
 
-.cyberpunk table thead {
+.cyberpunk[data-dashboard-route="true"] table thead {
   background: linear-gradient(90deg, rgba(0, 240, 255, 0.08), rgba(255, 42, 133, 0.06));
   border-bottom-color: rgba(0, 240, 255, 0.3);
 }
 
-.cyberpunk table tbody tr:hover {
+.cyberpunk[data-dashboard-route="true"] table tbody tr:hover {
   background-color: rgba(0, 240, 255, 0.075);
 }
 
-.cyberpunk [role="dialog"] {
+.cyberpunk[data-dashboard-route="true"] [role="dialog"] {
   border-color: rgba(0, 240, 255, 0.32);
   box-shadow: 0 0 0 1px rgba(0, 240, 255, 0.12), 0 20px 50px -12px rgba(0, 0, 0, 0.85), 0 0 32px -10px rgba(0, 240, 255, 0.25);
 }
 
-/* ===== Christmas Festive Theme Styling (Strictly scoped to .christmas) ===== */
-.christmas ::selection {
-  background: rgba(200, 30, 43, 0.2);
-  color: #3f0d12;
-}
-
-.christmas ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(200, 30, 43, 0.45), rgba(22, 121, 75, 0.45));
-}
-
-.christmas ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #c81e2b, #16794b);
-}
-
-.christmas [data-dashboard-shell] {
-  background-color: #fdf5f3;
-  background-image:
-    radial-gradient(circle at 8% 8%, rgba(200, 30, 43, 0.08) 0%, transparent 38%),
-    radial-gradient(circle at 92% 14%, rgba(22, 121, 75, 0.08) 0%, transparent 36%),
-    radial-gradient(circle at 50% 96%, rgba(217, 119, 6, 0.07) 0%, transparent 40%);
-}
-
-.christmas [data-dashboard-shell] > aside {
-  background: linear-gradient(180deg, #fffdfb 0%, #fff7f7 100%);
-  border-right-color: rgba(200, 30, 43, 0.2);
-}
-
-.christmas [data-dashboard-shell] header {
-  background: linear-gradient(90deg, rgba(255, 253, 251, 0.96), rgba(255, 243, 244, 0.96));
-  border-bottom: 2px solid rgba(200, 30, 43, 0.24);
-  box-shadow: 0 4px 20px -10px rgba(200, 30, 43, 0.2);
-}
-
-.christmas [data-dashboard-shell] footer {
-  background: #fffdfb;
-  border-top-color: rgba(200, 30, 43, 0.2);
-}
-
-.christmas table thead {
-  background: linear-gradient(90deg, rgba(200, 30, 43, 0.08), rgba(22, 121, 75, 0.06));
-  border-bottom-color: rgba(200, 30, 43, 0.24);
-}
-
-.christmas table tbody tr:hover {
-  background-color: #fff4f5;
-}
-
-.christmas input:focus,
-.christmas textarea:focus {
-  box-shadow: 0 0 0 2px rgba(200, 30, 43, 0.18);
-}
-
-.christmas [role="dialog"] {
-  border-color: rgba(200, 30, 43, 0.28);
-  box-shadow: 0 20px 44px -14px rgba(127, 29, 29, 0.25);
-}
-
-/* Snowflakes */
-.xmas-snowflake {
-  position: absolute;
-  top: -24px;
-  border-radius: 9999px;
-  border: 1px solid rgba(125, 211, 252, 0.55);
-  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e0f2fe 70%, rgba(186, 230, 253, 0.85) 100%);
-  box-shadow: 0 0 6px rgba(56, 189, 248, 0.35), 0 0 3px rgba(255, 255, 255, 0.95);
-  animation-name: xmasSnowFall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
-}
-
-@keyframes xmasSnowFall {
-  0% {
-    transform: translate3d(0, -30px, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(var(--xmas-drift, 20px), 52vh, 0) rotate(180deg);
-  }
-  100% {
-    transform: translate3d(calc(var(--xmas-drift, 20px) * -0.5), 108vh, 0) rotate(360deg);
-  }
-}
-
-/* Santa Sleigh Upper Sky Flight */
-.xmas-santa-track {
-  position: absolute;
-  top: 4.35rem;
-  left: 0;
-  animation: xmasSantaFly 18s linear infinite;
-  will-change: transform;
-}
-
-.xmas-santa-bob {
-  animation: xmasSantaBob 2.4s ease-in-out infinite;
-}
-
-@keyframes xmasSantaFly {
-  0% {
-    transform: translate3d(-380px, 10px, 0);
-  }
-  25% {
-    transform: translate3d(26vw, -8px, 0);
-  }
-  50% {
-    transform: translate3d(55vw, 6px, 0);
-  }
-  75% {
-    transform: translate3d(82vw, -6px, 0);
-  }
-  100% {
-    transform: translate3d(calc(100vw + 80px), 4px, 0);
-  }
-}
-
-@keyframes xmasSantaBob {
-  0%, 100% {
-    transform: translateY(0px) rotate(-1deg);
-  }
-  50% {
-    transform: translateY(-7px) rotate(1.5deg);
-  }
-}
-
-/* Falling Branded Gift Drops Spawned Directly from Santa's Cart */
-.xmas-cart-gift-drop {
-  position: fixed;
-  animation: xmasCartGiftFall 7.6s linear forwards;
-  will-change: transform, opacity;
-}
-
-@keyframes xmasCartGiftFall {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.35) rotate(0deg);
-  }
-  7% {
-    opacity: 1;
-    transform: translate3d(5px, 3vh, 0) scale(1) rotate(var(--xmas-sway, 4deg));
-  }
-  38% {
-    opacity: 1;
-    transform: translate3d(-10px, 30vh, 0) scale(1) rotate(calc(var(--xmas-sway, 4deg) * -1));
-  }
-  72% {
-    opacity: 0.96;
-    transform: translate3d(8px, 60vh, 0) scale(0.96) rotate(var(--xmas-sway, 4deg));
-  }
-  90% {
-    opacity: 0.75;
-    transform: translate3d(-4px, 76vh, 0) scale(0.92) rotate(0deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(0, 86vh, 0) scale(0.82) rotate(0deg);
-  }
-}
-
-/* Twinkling Christmas Bulbs */
-.xmas-bulb {
-  box-shadow: 0 0 8px currentColor;
-  animation: xmasBulbGlow 1.9s ease-in-out infinite;
-}
-
-@keyframes xmasBulbGlow {
-  0%, 100% {
-    opacity: 0.55;
-    transform: scale(0.92);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-}
-
 /* ===== Makar Sankranti / Uttarayan Theme (Strictly scoped to .sankranti) ===== */
-.sankranti ::selection {
+.sankranti[data-dashboard-route="true"] ::selection {
   background: rgba(234, 88, 12, 0.22);
   color: #3b1a08;
 }
 
-.sankranti ::-webkit-scrollbar-thumb {
+.sankranti[data-dashboard-route="true"] ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, rgba(234, 88, 12, 0.5), rgba(14, 165, 233, 0.5));
 }
 
-.sankranti ::-webkit-scrollbar-thumb:hover {
+.sankranti[data-dashboard-route="true"] ::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, #ea580c, #0284c7);
 }
 
-.sankranti [data-dashboard-shell] {
+.sankranti[data-dashboard-route="true"] [data-dashboard-shell] {
   background-color: #fff9ee;
   background-image:
     radial-gradient(circle at 86% 8%, rgba(250, 204, 21, 0.16) 0%, transparent 36%),
@@ -568,37 +358,41 @@ input:focus-visible {
     radial-gradient(circle at 50% 96%, rgba(234, 88, 12, 0.08) 0%, transparent 42%);
 }
 
-.sankranti [data-dashboard-shell] > aside {
+<<<<<<< Updated upstream
+.sankranti [data-dashboard-shell]>aside {
+=======
+.sankranti[data-dashboard-route="true"] [data-dashboard-shell] > aside {
+>>>>>>> Stashed changes
   background: linear-gradient(180deg, #fffdf9 0%, #fff7eb 100%);
   border-right-color: rgba(234, 88, 12, 0.2);
 }
 
-.sankranti [data-dashboard-shell] header {
+.sankranti[data-dashboard-route="true"] [data-dashboard-shell] header {
   background: linear-gradient(90deg, rgba(255, 253, 248, 0.96), rgba(240, 249, 255, 0.95));
   border-bottom: 2px solid rgba(234, 88, 12, 0.25);
   box-shadow: 0 4px 20px -10px rgba(234, 88, 12, 0.2);
 }
 
-.sankranti [data-dashboard-shell] footer {
+.sankranti[data-dashboard-route="true"] [data-dashboard-shell] footer {
   background: #fffdf8;
   border-top-color: rgba(234, 88, 12, 0.2);
 }
 
-.sankranti table thead {
+.sankranti[data-dashboard-route="true"] table thead {
   background: linear-gradient(90deg, rgba(234, 88, 12, 0.08), rgba(14, 165, 233, 0.07));
   border-bottom-color: rgba(234, 88, 12, 0.24);
 }
 
-.sankranti table tbody tr:hover {
+.sankranti[data-dashboard-route="true"] table tbody tr:hover {
   background-color: #fff6e8;
 }
 
-.sankranti input:focus,
-.sankranti textarea:focus {
+.sankranti[data-dashboard-route="true"] input:focus,
+.sankranti[data-dashboard-route="true"] textarea:focus {
   box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.18);
 }
 
-.sankranti [role="dialog"] {
+.sankranti[data-dashboard-route="true"] [role="dialog"] {
   border-color: rgba(234, 88, 12, 0.28);
   box-shadow: 0 20px 44px -14px rgba(154, 52, 18, 0.22);
 }
@@ -615,13 +409,27 @@ input:focus-visible {
 }
 
 @keyframes sankrantiArmPull {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-10deg) translate(2px, -2px); }
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(-10deg) translate(2px, -2px);
+  }
 }
 
 @keyframes sankrantiArmPullAlt {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(10deg) translate(-2px, -2px); }
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(10deg) translate(-2px, -2px);
+  }
 }
 
 .sankranti-tail-flutter {
@@ -630,8 +438,15 @@ input:focus-visible {
 }
 
 @keyframes sankrantiTailFlutter {
-  0%, 100% { transform: rotate(-7deg); }
-  50% { transform: rotate(8deg); }
+
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+
+  50% {
+    transform: rotate(8deg);
+  }
 }
 
 /* Free-Flying Kites Crossing from One Point to Another */
@@ -650,72 +465,216 @@ input:focus-visible {
   will-change: transform, opacity;
 }
 
-.sankranti-free-kite-1 { animation-name: sankrantiFlyDiagDown; }
-.sankranti-free-kite-2 { animation-name: sankrantiFlyDiagUp; }
-.sankranti-free-kite-3 { animation-name: sankrantiFlyRightToLeft; }
-.sankranti-free-kite-4 { animation-name: sankrantiFlySwoopCross; }
-.sankranti-free-kite-5 { animation-name: sankrantiFlyWaveRight; }
-.sankranti-free-kite-6 { animation-name: sankrantiFlyHighSweep; }
-.sankranti-free-kite-7 { animation-name: sankrantiFlyReverseSwoop; }
+.sankranti-free-kite-1 {
+  animation-name: sankrantiFlyDiagDown;
+}
+
+.sankranti-free-kite-2 {
+  animation-name: sankrantiFlyDiagUp;
+}
+
+.sankranti-free-kite-3 {
+  animation-name: sankrantiFlyRightToLeft;
+}
+
+.sankranti-free-kite-4 {
+  animation-name: sankrantiFlySwoopCross;
+}
+
+.sankranti-free-kite-5 {
+  animation-name: sankrantiFlyWaveRight;
+}
+
+.sankranti-free-kite-6 {
+  animation-name: sankrantiFlyHighSweep;
+}
+
+.sankranti-free-kite-7 {
+  animation-name: sankrantiFlyReverseSwoop;
+}
 
 @keyframes sankrantiFlyDiagDown {
-  0%   { opacity: 0; transform: translate3d(-10vw, 14vh, 0) rotate(22deg); }
-  8%   { opacity: 0.95; }
-  35%  { transform: translate3d(28vw, 34vh, 0) rotate(14deg); }
-  70%  { transform: translate3d(68vw, 22vh, 0) rotate(26deg); }
-  92%  { opacity: 0.95; }
-  100% { opacity: 0; transform: translate3d(108vw, 54vh, 0) rotate(18deg); }
+  0% {
+    opacity: 0;
+    transform: translate3d(-10vw, 14vh, 0) rotate(22deg);
+  }
+
+  8% {
+    opacity: 0.95;
+  }
+
+  35% {
+    transform: translate3d(28vw, 34vh, 0) rotate(14deg);
+  }
+
+  70% {
+    transform: translate3d(68vw, 22vh, 0) rotate(26deg);
+  }
+
+  92% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(108vw, 54vh, 0) rotate(18deg);
+  }
 }
 
 @keyframes sankrantiFlyDiagUp {
-  0%   { opacity: 0; transform: translate3d(-10vw, 72vh, 0) rotate(18deg); }
-  8%   { opacity: 0.95; }
-  40%  { transform: translate3d(34vw, 48vh, 0) rotate(28deg); }
-  75%  { transform: translate3d(74vw, 24vh, 0) rotate(12deg); }
-  92%  { opacity: 0.95; }
-  100% { opacity: 0; transform: translate3d(108vw, 10vh, 0) rotate(22deg); }
+  0% {
+    opacity: 0;
+    transform: translate3d(-10vw, 72vh, 0) rotate(18deg);
+  }
+
+  8% {
+    opacity: 0.95;
+  }
+
+  40% {
+    transform: translate3d(34vw, 48vh, 0) rotate(28deg);
+  }
+
+  75% {
+    transform: translate3d(74vw, 24vh, 0) rotate(12deg);
+  }
+
+  92% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(108vw, 10vh, 0) rotate(22deg);
+  }
 }
 
 @keyframes sankrantiFlyRightToLeft {
-  0%   { opacity: 0; transform: translate3d(108vw, 20vh, 0) rotate(-22deg); }
-  8%   { opacity: 0.95; }
-  35%  { transform: translate3d(72vw, 38vh, 0) rotate(-14deg); }
-  70%  { transform: translate3d(32vw, 18vh, 0) rotate(-26deg); }
-  92%  { opacity: 0.95; }
-  100% { opacity: 0; transform: translate3d(-10vw, 48vh, 0) rotate(-18deg); }
+  0% {
+    opacity: 0;
+    transform: translate3d(108vw, 20vh, 0) rotate(-22deg);
+  }
+
+  8% {
+    opacity: 0.95;
+  }
+
+  35% {
+    transform: translate3d(72vw, 38vh, 0) rotate(-14deg);
+  }
+
+  70% {
+    transform: translate3d(32vw, 18vh, 0) rotate(-26deg);
+  }
+
+  92% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-10vw, 48vh, 0) rotate(-18deg);
+  }
 }
 
 @keyframes sankrantiFlySwoopCross {
-  0%   { opacity: 0; transform: translate3d(106vw, 66vh, 0) rotate(-24deg); }
-  8%   { opacity: 0.9; }
-  45%  { transform: translate3d(54vw, 36vh, 0) rotate(-12deg); }
-  92%  { opacity: 0.9; }
-  100% { opacity: 0; transform: translate3d(-10vw, 16vh, 0) rotate(-20deg); }
+  0% {
+    opacity: 0;
+    transform: translate3d(106vw, 66vh, 0) rotate(-24deg);
+  }
+
+  8% {
+    opacity: 0.9;
+  }
+
+  45% {
+    transform: translate3d(54vw, 36vh, 0) rotate(-12deg);
+  }
+
+  92% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-10vw, 16vh, 0) rotate(-20deg);
+  }
 }
 
 @keyframes sankrantiFlyWaveRight {
-  0%   { opacity: 0; transform: translate3d(-12vw, 38vh, 0) rotate(20deg); }
-  10%  { opacity: 0.95; }
-  30%  { transform: translate3d(24vw, 22vh, 0) rotate(28deg); }
-  65%  { transform: translate3d(66vw, 46vh, 0) rotate(12deg); }
-  90%  { opacity: 0.95; }
-  100% { opacity: 0; transform: translate3d(110vw, 26vh, 0) rotate(22deg); }
+  0% {
+    opacity: 0;
+    transform: translate3d(-12vw, 38vh, 0) rotate(20deg);
+  }
+
+  10% {
+    opacity: 0.95;
+  }
+
+  30% {
+    transform: translate3d(24vw, 22vh, 0) rotate(28deg);
+  }
+
+  65% {
+    transform: translate3d(66vw, 46vh, 0) rotate(12deg);
+  }
+
+  90% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(110vw, 26vh, 0) rotate(22deg);
+  }
 }
 
 @keyframes sankrantiFlyHighSweep {
-  0%   { opacity: 0; transform: translate3d(106vw, 12vh, 0) rotate(-20deg); }
-  10%  { opacity: 0.9; }
-  50%  { transform: translate3d(48vw, 26vh, 0) rotate(-10deg); }
-  90%  { opacity: 0.9; }
-  100% { opacity: 0; transform: translate3d(-10vw, 12vh, 0) rotate(-22deg); }
+  0% {
+    opacity: 0;
+    transform: translate3d(106vw, 12vh, 0) rotate(-20deg);
+  }
+
+  10% {
+    opacity: 0.9;
+  }
+
+  50% {
+    transform: translate3d(48vw, 26vh, 0) rotate(-10deg);
+  }
+
+  90% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-10vw, 12vh, 0) rotate(-22deg);
+  }
 }
 
 @keyframes sankrantiFlyReverseSwoop {
-  0%   { opacity: 0; transform: translate3d(-10vw, 56vh, 0) rotate(16deg); }
-  10%  { opacity: 0.92; }
-  45%  { transform: translate3d(46vw, 68vh, 0) rotate(24deg); }
-  90%  { opacity: 0.92; }
-  100% { opacity: 0; transform: translate3d(108vw, 38vh, 0) rotate(14deg); }
+  0% {
+    opacity: 0;
+    transform: translate3d(-10vw, 56vh, 0) rotate(16deg);
+  }
+
+  10% {
+    opacity: 0.92;
+  }
+
+  45% {
+    transform: translate3d(46vw, 68vh, 0) rotate(24deg);
+  }
+
+  90% {
+    opacity: 0.92;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(108vw, 38vh, 0) rotate(14deg);
+  }
 }
 
 /* Drawer / Slide-Over Right-to-Left Keyframe Animations */
@@ -723,6 +682,7 @@ input:focus-visible {
   from {
     transform: translate3d(100%, 0, 0);
   }
+
   to {
     transform: translate3d(0, 0, 0);
   }
@@ -732,6 +692,7 @@ input:focus-visible {
   from {
     transform: translate3d(0, 0, 0);
   }
+
   to {
     transform: translate3d(100%, 0, 0);
   }
@@ -741,6 +702,7 @@ input:focus-visible {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -750,6 +712,7 @@ input:focus-visible {
   from {
     opacity: 1;
   }
+
   to {
     opacity: 0;
   }
@@ -777,6 +740,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
+  contain: layout style paint;
 }
 
 .dual-ring {
@@ -784,6 +748,9 @@ input:focus-visible {
   border-radius: 50%;
   border-style: solid;
   border-color: transparent;
+  backface-visibility: hidden;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
 }
 
 .dual-ring-outer {
@@ -801,7 +768,14 @@ input:focus-visible {
 }
 
 @keyframes dualRingSpin {
-  to { transform: rotate(360deg); }
+<<<<<<< Updated upstream
+  to {
+    transform: rotate(360deg);
+  }
+=======
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(0, 0, 0) rotate(360deg); }
+>>>>>>> Stashed changes
 }
 
 /* ===== Splash Screen ===== */
@@ -819,6 +793,13 @@ input:focus-visible {
 
 .dark .splash-overlay {
   background: linear-gradient(145deg, #0B111A 0%, #111926 50%, #0F172A 100%);
+}
+
+.cyberpunk .splash-overlay {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(255, 42, 133, 0.16), transparent 45%),
+    linear-gradient(145deg, #050816 0%, #0B1028 50%, #110B2E 100%);
 }
 
 .cyberpunk .splash-overlay {
@@ -867,9 +848,11 @@ input:focus-visible {
 .dark .splash-orb-1 {
   background: radial-gradient(circle, #238F83, transparent);
 }
+
 .dark .splash-orb-2 {
   background: radial-gradient(circle, #3B82F6, transparent);
 }
+
 .dark .splash-orb-3 {
   background: radial-gradient(circle, #176B64, transparent);
 }
@@ -877,16 +860,37 @@ input:focus-visible {
 .cyberpunk .splash-orb-1 {
   background: radial-gradient(circle, #00F0FF, transparent);
 }
+
 .cyberpunk .splash-orb-2 {
   background: radial-gradient(circle, #FF2A85, transparent);
 }
+
+.cyberpunk .splash-orb-3 {
+  background: radial-gradient(circle, #8B5CF6, transparent);
+}
+
+.cyberpunk .splash-orb-1 {
+  background: radial-gradient(circle, #00F0FF, transparent);
+}
+
+.cyberpunk .splash-orb-2 {
+  background: radial-gradient(circle, #FF2A85, transparent);
+}
+
 .cyberpunk .splash-orb-3 {
   background: radial-gradient(circle, #8B5CF6, transparent);
 }
 
 @keyframes splashOrbFloat {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-30px) scale(1.08); }
+
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+
+  50% {
+    transform: translateY(-30px) scale(1.08);
+  }
 }
 
 /* Center content */
@@ -901,8 +905,15 @@ input:focus-visible {
 }
 
 @keyframes splashContentFadeIn {
-  from { opacity: 0; transform: translateY(24px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* Logo ring animation */
@@ -933,6 +944,10 @@ input:focus-visible {
   background: conic-gradient(from 0deg, #00F0FF, #FF2A85, #8B5CF6, #00F0FF);
 }
 
+.cyberpunk .splash-logo-ring::before {
+  background: conic-gradient(from 0deg, #00F0FF, #FF2A85, #8B5CF6, #00F0FF);
+}
+
 .splash-logo-ring::after {
   content: '';
   position: absolute;
@@ -949,8 +964,14 @@ input:focus-visible {
   background: #0B1028;
 }
 
+.cyberpunk .splash-logo-ring::after {
+  background: #0B1028;
+}
+
 @keyframes splashRingSpin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .splash-logo-icon {
@@ -962,16 +983,29 @@ input:focus-visible {
 .splash-icon-bg {
   color: #238F83;
 }
+
 .dark .splash-icon-bg {
   color: #3B82F6;
 }
+
+.cyberpunk .splash-icon-bg {
+  color: #00F0FF;
+}
+
 .cyberpunk .splash-icon-bg {
   color: #00F0FF;
 }
 
 @keyframes splashIconPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.06);
+  }
 }
 
 /* Checkmark draw animation */
@@ -982,7 +1016,9 @@ input:focus-visible {
 }
 
 @keyframes splashCheckDraw {
-  to { stroke-dashoffset: 0; }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .splash-icon-rect {
@@ -992,7 +1028,9 @@ input:focus-visible {
 }
 
 @keyframes splashRectDraw {
-  to { stroke-dashoffset: 0; }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Title */
@@ -1004,8 +1042,15 @@ input:focus-visible {
 }
 
 @keyframes splashTitleSlide {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .splash-title-text {
@@ -1019,6 +1064,10 @@ input:focus-visible {
 
 .dark .splash-title-text {
   text-shadow: 0 2px 20px rgba(59, 130, 246, 0.3);
+}
+
+.cyberpunk .splash-title-text {
+  text-shadow: 0 0 18px rgba(0, 240, 255, 0.55), 0 0 32px rgba(255, 42, 133, 0.35);
 }
 
 .cyberpunk .splash-title-text {
@@ -1041,6 +1090,13 @@ input:focus-visible {
   color: #93C5FD;
   background: rgba(59, 130, 246, 0.15);
   border-color: rgba(59, 130, 246, 0.3);
+}
+
+.cyberpunk .splash-title-badge {
+  color: #00F0FF;
+  background: rgba(0, 240, 255, 0.14);
+  border-color: rgba(0, 240, 255, 0.45);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
 }
 
 .cyberpunk .splash-title-badge {
@@ -1089,6 +1145,11 @@ input:focus-visible {
   box-shadow: 0 0 16px rgba(0, 240, 255, 0.65);
 }
 
+.cyberpunk .splash-progress-bar {
+  background: linear-gradient(90deg, #00F0FF, #FF2A85);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.65);
+}
+
 /* Loading text */
 .splash-loading-text {
   font-family: var(--font-poppins), system-ui, sans-serif;
@@ -1099,8 +1160,15 @@ input:focus-visible {
 }
 
 @keyframes splashTextPulse {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.7; }
+
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
 }
 
 /* Footer */

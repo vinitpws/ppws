@@ -1165,6 +1165,7 @@ export function useGcProposalQuery(policyUuid: string, enabled = true) {
     queryKey: ["gc-proposal", policyUuid],
     enabled: Boolean(policyUuid) && enabled,
     queryFn: () => getGcProposalById(policyUuid),
+    refetchOnMount: "always",
   });
 }
 

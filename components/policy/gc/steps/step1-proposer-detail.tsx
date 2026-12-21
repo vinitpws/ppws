@@ -5,6 +5,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { AppSelect } from "@/components/ui/app-select";
 import {
   FormFieldError,
@@ -31,6 +32,7 @@ import {
   type FieldErrors,
 } from "@/components/policy/gc/gc-proposal.validation";
 import { useDebounce } from "@/hooks/use-debounce";
+import { getStoredUser } from "@/lib/auth/session";
 import { usePolicyRiskManagersQuery } from "@/queries/policy/policy.queries";
 import {
   useGcProposalGroupsQuery,
@@ -252,6 +254,7 @@ export function Step1ProposerDetail({
   const [groupSearch, setGroupSearch] = useState("");
   const debouncedGroupSearch = useDebounce(groupSearch.trim(), 400);
   const groupNameEditedRef = useRef(false);
+  const rmDefaultedRef = useRef(false);
 
   const rmQuery = usePolicyRiskManagersQuery(true);
   const groupsQuery = useGcProposalGroupsQuery(
@@ -277,6 +280,27 @@ export function Step1ProposerDetail({
       toast.success("GC Step 1 proposer details auto-filled.");
     },
   });
+
+  // Auto-default Risk Manager to logged-in user if present in RM list
+  useEffect(() => {
+    if (rmDefaultedRef.current || values.rm_uuid) return;
+    const list = rmQuery.data ?? [];
+    if (list.length === 0) return;
+
+    const currentUser = getStoredUser();
+    const userUuid = String(currentUser?.uuid || currentUser?.id || "").trim();
+    if (!userUuid) return;
+
+    const matched = list.find((rm) => rm.uuid === userUuid);
+    if (matched) {
+      rmDefaultedRef.current = true;
+      onChange({
+        ...values,
+        rm_uuid: matched.uuid,
+        rm_name: matched.name,
+      });
+    }
+  }, [rmQuery.data, values, onChange]);
 
   // Prefill group_name from proposer's full name when group_type === "new" and no group_uuid exists
   useEffect(() => {
@@ -456,9 +480,7 @@ export function Step1ProposerDetail({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             <div>
               <FormFieldLabel required>Mobile Number</FormFieldLabel>
-              <Input
-                type="tel"
-                inputMode="numeric"
+              <MobileNumberInput
                 maxLength={10}
                 value={values.mobile}
                 onChange={(e) =>

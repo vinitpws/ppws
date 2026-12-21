@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { AppSelect } from "@/components/ui/app-select";
 import {
   Dialog,
@@ -1692,8 +1693,7 @@ export function Step8Payment({
 
               <DrawerField>
                 <FormFieldLabel required>Applicant Mobile</FormFieldLabel>
-                <Input
-                  inputMode="numeric"
+                <MobileNumberInput
                   maxLength={10}
                   value={fibeValues.applicant_mobile}
                   onChange={(e) =>
@@ -1702,6 +1702,7 @@ export function Step8Payment({
                       e.target.value.replace(/\D/g, "").slice(0, 10)
                     )
                   }
+                  placeholder="10-digit mobile number"
                   error={fibeErrors.applicant_mobile}
                 />
                 <FormFieldError message={fibeErrors.applicant_mobile} />
@@ -1723,8 +1724,7 @@ export function Step8Payment({
 
               <DrawerField>
                 <FormFieldLabel required>Nominee Mobile</FormFieldLabel>
-                <Input
-                  inputMode="numeric"
+                <MobileNumberInput
                   maxLength={10}
                   value={fibeValues.nominee_mobile}
                   onChange={(e) =>
@@ -1733,6 +1733,7 @@ export function Step8Payment({
                       e.target.value.replace(/\D/g, "").slice(0, 10)
                     )
                   }
+                  placeholder="10-digit mobile number"
                   error={fibeErrors.nominee_mobile}
                 />
                 <FormFieldError message={fibeErrors.nominee_mobile} />

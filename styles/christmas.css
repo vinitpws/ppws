@@ -1,0 +1,271 @@
+/* ===== Christmas Theme Tokens, Background Video, Snow-Dusted Glass Cards & Santa Flight (Strictly scoped to html.christmas) ===== */
+
+@layer base {
+  html.christmas[data-dashboard-route="true"] {
+    color-scheme: dark;
+    /* Festive Frosted Winter Night Palette over Moonlit Cabin & Christmas Tree Video */
+    --teal: #34D399;
+    --teal-dark: #15803D;
+    --teal-hover: #166534;
+    --teal-light: rgba(52, 211, 153, 0.2);
+    --brand-navy: #060C1A;
+
+    --primary: #E11D48;
+    --primary-hover: #BE123C;
+    --primary-light: rgba(225, 29, 72, 0.22);
+
+    --secondary: rgba(250, 204, 21, 0.16);
+    --secondary-hover: rgba(250, 204, 21, 0.26);
+    --secondary-text: #FDE68A;
+    --secondary-light: rgba(52, 211, 153, 0.18);
+
+    /* Translucent Frosted Winter Glass Surfaces so BG Video & Snow Pop Clearly */
+    --background: #060D1C;
+    --surface: rgba(10, 19, 36, 0.78);
+    --surface-secondary: rgba(17, 30, 56, 0.84);
+    --surface-hover: rgba(25, 43, 78, 0.9);
+    --section-blue: rgba(15, 28, 54, 0.76);
+    --section-teal: rgba(10, 34, 42, 0.76);
+    --table-row-hover: rgba(225, 29, 72, 0.14);
+
+    /* Typography (Snow White & Icy Silver) */
+    --text-primary: #F8FAFC;
+    --text-body: #E2E8F0;
+    --text-secondary: #CBD5E1;
+    --text-muted: #94A3B8;
+
+    /* Frosted Icy Borders */
+    --border: rgba(186, 230, 253, 0.22);
+    --border-light: rgba(186, 230, 253, 0.12);
+    --input-border: rgba(148, 163, 184, 0.36);
+    --focus-border: #7DD3FC;
+
+    /* Functional States */
+    --success: #34D399;
+    --warning: #FACC15;
+    --error: #FB7185;
+    --info: #7DD3FC;
+  }
+}
+
+/* Fixed Background Video Container */
+.christmas-video-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #060d1c;
+}
+
+.christmas-video-element {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.92;
+  transform: translate3d(0, 0, 0);
+}
+
+.christmas-video-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(250, 204, 21, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(225, 29, 72, 0.1) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(6, 12, 26, 0.38) 0%, rgba(6, 12, 26, 0.52) 100%);
+}
+
+/* Fixed Transparent Canvas Snowfall Layer */
+.christmas-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 35;
+  pointer-events: none;
+  background: transparent;
+}
+
+/* Santa Sleigh Upper Sky Track & Falling Gifts */
+.xmas-santa-track {
+  position: fixed;
+  top: 3.75rem;
+  left: 0;
+  z-index: 36;
+  pointer-events: none;
+  backface-visibility: hidden;
+  transform: translate3d(-340px, 8px, 0);
+  animation: xmasSantaFly 18s linear infinite;
+  will-change: transform;
+}
+
+.xmas-santa-bob {
+  backface-visibility: hidden;
+  animation: xmasSantaBob 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes xmasSantaFly {
+  0% {
+    transform: translate3d(-340px, 6px, 0);
+  }
+  25% {
+    transform: translate3d(25vw, -5px, 0);
+  }
+  50% {
+    transform: translate3d(54vw, 5px, 0);
+  }
+  75% {
+    transform: translate3d(82vw, -4px, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 60px), 4px, 0);
+  }
+}
+
+@keyframes xmasSantaBob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.xmas-cart-gift-drop {
+  position: fixed;
+  z-index: 35;
+  pointer-events: none;
+  animation: xmasCartGiftFall 7.6s linear forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes xmasCartGiftFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.35) rotate(0deg);
+  }
+  7% {
+    opacity: 1;
+    transform: translate3d(5px, 3vh, 0) scale(1) rotate(var(--xmas-sway, 4deg));
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(-10px, 30vh, 0) scale(1) rotate(calc(var(--xmas-sway, 4deg) * -1));
+  }
+  72% {
+    opacity: 0.96;
+    transform: translate3d(8px, 60vh, 0) scale(0.96) rotate(var(--xmas-sway, 4deg));
+  }
+  90% {
+    opacity: 0.75;
+    transform: translate3d(-4px, 76vh, 0) scale(0.92) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 86vh, 0) scale(0.82) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-video-element {
+    opacity: 0.78;
+  }
+  .xmas-santa-track,
+  .xmas-santa-bob,
+  .xmas-cart-gift-drop {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Scoped Dashboard Shell Frosted Glass & Snow-Cap Cards */
+html.christmas[data-dashboard-route="true"] ::selection {
+  background: rgba(225, 29, 72, 0.35);
+  color: #ffffff;
+}
+
+html.christmas[data-dashboard-route="true"] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.55), rgba(52, 211, 153, 0.55));
+}
+
+html.christmas[data-dashboard-route="true"] ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #e11d48, #34d399);
+}
+
+html.christmas[data-dashboard-route="true"] [data-dashboard-shell] {
+  z-index: 1;
+  background-color: rgba(6, 12, 26, 0.28);
+}
+
+html.christmas[data-dashboard-route="true"] [data-dashboard-shell] > aside {
+  background: rgba(8, 15, 31, 0.86);
+  border-right-color: rgba(250, 204, 21, 0.22);
+  box-shadow: 4px 0 28px -10px rgba(0, 0, 0, 0.55);
+}
+
+/* Keep light brand logo crisp on dark winter sidebar */
+html.christmas[data-dashboard-route="true"] [data-dashboard-shell] > aside a[aria-label="Prime Wealth Care Dashboard"] {
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 0.65rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  box-shadow: 0 0 14px rgba(186, 230, 253, 0.25);
+}
+
+html.christmas[data-dashboard-route="true"] [data-dashboard-shell] header {
+  background: rgba(8, 15, 31, 0.88);
+  border-bottom: 1px solid rgba(250, 204, 21, 0.26);
+  box-shadow: 0 4px 24px -10px rgba(0, 0, 0, 0.55);
+}
+
+html.christmas[data-dashboard-route="true"] [data-dashboard-shell] footer {
+  background: rgba(8, 15, 31, 0.88);
+  border-top-color: rgba(250, 204, 21, 0.22);
+}
+
+/* Frosted Snow-Dusted Cards UI (pure GPU-light CSS gradients, zero blur lag) */
+html.christmas[data-dashboard-route="true"] [data-dashboard-shell] div[class*="rounded-xl"][class*="border"]:not([role="dialog"]) {
+  background-image:
+    radial-gradient(ellipse 26% 12px at 14% 0%, rgba(255, 255, 255, 0.34) 0%, rgba(224, 242, 254, 0.14) 58%, transparent 100%),
+    radial-gradient(ellipse 32% 14px at 52% 0%, rgba(255, 255, 255, 0.38) 0%, rgba(186, 230, 253, 0.16) 60%, transparent 100%),
+    radial-gradient(ellipse 24% 11px at 88% 0%, rgba(255, 255, 255, 0.32) 0%, rgba(224, 242, 254, 0.14) 58%, transparent 100%),
+    radial-gradient(circle at 18% 24%, rgba(255, 255, 255, 0.32) 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 76% 18%, rgba(186, 230, 253, 0.38) 0 1.3px, transparent 1.8px),
+    radial-gradient(circle at 90% 72%, rgba(255, 255, 255, 0.24) 0 1.1px, transparent 1.6px),
+    linear-gradient(180deg, rgba(224, 242, 254, 0.08) 0%, rgba(10, 19, 36, 0) 42%);
+  border-color: rgba(186, 230, 253, 0.26);
+  border-top-color: rgba(240, 249, 255, 0.65);
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.28),
+    inset 0 14px 22px -16px rgba(186, 230, 253, 0.45),
+    0 12px 28px -12px rgba(0, 0, 0, 0.55);
+}
+
+html.christmas[data-dashboard-route="true"] table thead {
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.18), rgba(21, 128, 61, 0.16));
+  border-bottom-color: rgba(250, 204, 21, 0.26);
+}
+
+html.christmas[data-dashboard-route="true"] table tbody tr:hover {
+  background-color: rgba(225, 29, 72, 0.14);
+}
+
+html.christmas[data-dashboard-route="true"] input:focus,
+html.christmas[data-dashboard-route="true"] textarea:focus {
+  box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.25), 0 0 12px rgba(125, 211, 252, 0.2);
+}
+
+html.christmas[data-dashboard-route="true"] [role="dialog"] {
+  background: rgba(10, 19, 36, 0.95);
+  border-color: rgba(250, 204, 21, 0.32);
+  box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.85), 0 0 26px -10px rgba(225, 29, 72, 0.28);
+}
+
+html.christmas[data-dashboard-route="true"] .splash-overlay {
+  background:
+    radial-gradient(circle at 22% 20%, rgba(250, 204, 21, 0.14), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(225, 29, 72, 0.18), transparent 45%),
+    linear-gradient(145deg, #060d1c 0%, #140f24 55%, #071915 100%);
+}

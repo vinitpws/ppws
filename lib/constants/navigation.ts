@@ -130,7 +130,7 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
           "/admin/bajaj-proposal",
         ],
       },
-      { title: "Renew Policy", href: "/admin/policy/renew" },
+      { title: "Renew Policy", href: "/admin/policy/renew", matchPrefix: true },
       { title: "Create Manual Policy", href: "/admin/new-policy/create" },
     ],
   },

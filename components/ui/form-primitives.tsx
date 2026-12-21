@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { AlertCircle, type LucideIcon } from "lucide-react";
-import { DualRingLoader } from "@/components/ui/dual-ring-loader";
+import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 
 export function FormFieldLabel({
   htmlFor,
@@ -48,17 +48,7 @@ export function FormLoadingOverlay({
   visible: boolean;
   message: string;
 }) {
-  if (!visible) return null;
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-white/35 backdrop-blur-lg p-4"
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-    >
-      <DualRingLoader size="lg" text={message} showLogo />
-    </div>
-  );
+  return <BrandLoaderOverlay open={visible} text={message} />;
 }
 
 export function FormSectionCard({

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import { Loader2 } from "lucide-react";
 
 interface LoaderProps {
@@ -30,9 +31,5 @@ export function Loader({ size = "md", text, className }: LoaderProps) {
 }
 
 export function FullPageLoader({ text = "Loading workspace..." }: { text?: string }) {
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--background)]/80 backdrop-blur-xs">
-      <Loader size="lg" text={text} />
-    </div>
-  );
+  return <BrandLoaderOverlay open text={text} />;
 }

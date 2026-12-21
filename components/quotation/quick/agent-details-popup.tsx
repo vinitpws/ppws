@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
 import { FormFieldError, FormFieldLabel } from "@/components/ui/form-primitives";
 import { isValidEmail, sanitizeDigits } from "@/lib/regex";
@@ -311,9 +312,7 @@ export function AgentDetailsPopup({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="w-full min-w-0">
                   <FormFieldLabel required={false}>Phone Number</FormFieldLabel>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
+                  <MobileNumberInput
                     maxLength={10}
                     value={agentDetails.phone || agentDetails.mobile || ""}
                     onChange={(e) => {
@@ -328,11 +327,8 @@ export function AgentDetailsPopup({
                       }
                     }}
                     placeholder="10-digit mobile"
-                    leftIcon={
-                      <Phone className="h-4 w-4 text-[var(--text-muted)]" />
-                    }
                     error={errors.phone}
-                    className="h-10 rounded-lg bg-[var(--surface)]"
+                    className="h-10 bg-[var(--surface)]"
                   />
                   <FormFieldError message={errors.phone} />
                 </div>

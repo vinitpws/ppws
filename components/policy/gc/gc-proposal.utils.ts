@@ -483,8 +483,15 @@ export function mapProposalApiToRecord(
 ): GcProposalRecord {
   const root = rawInput?.data ?? rawInput ?? {};
   const d = Array.isArray(root) ? root[0] || {} : root;
-  const proposer = d?.proposer || d?.policy_details || d?.customer || d;
-  const quote = d?.quotation || d?.quotation_details || {};
+  const proposer =
+    d?.proposer ||
+    d?.Proposal_details ||
+    d?.proposal_details ||
+    d?.policy_details ||
+    d?.customer ||
+    d;
+  const quote =
+    d?.quotation || d?.Quotation_details || d?.quotation_details || {};
 
   const clampedStep =
     parseGcProposalViewStep(
@@ -505,28 +512,6 @@ export function mapProposalApiToRecord(
     .trim()
     .toUpperCase();
 
-  const firstName = String(
-    proposer?.first_name || quote?.first_name || ""
-  )
-    .trim()
-    .toUpperCase();
-  const middleName = String(
-    proposer?.middle_name || quote?.middle_name || ""
-  )
-    .trim()
-    .toUpperCase();
-  const lastName = String(
-    proposer?.last_name || quote?.last_name || ""
-  )
-    .trim()
-    .toUpperCase();
-
-  const defaultNewGroupName = [firstName, middleName, lastName]
-    .filter(Boolean)
-    .join(" ")
-    .trim()
-    .toUpperCase();
-
   const rawMembersForId: any[] = Array.isArray(d?.members)
     ? d.members
     : Array.isArray(d?.policy_members)
@@ -538,6 +523,56 @@ export function mapProposalApiToRecord(
   const proposerMember =
     rawMembersForId.find((m) => m?.is_proposer || m?.is_head) ||
     rawMembersForId[0];
+
+  let firstName = String(
+    proposer?.first_name || proposerMember?.first_name || quote?.first_name || ""
+  )
+    .trim()
+    .toUpperCase();
+  let middleName = String(
+    proposer?.middle_name ||
+      proposerMember?.middle_name ||
+      quote?.middle_name ||
+      ""
+  )
+    .trim()
+    .toUpperCase();
+  let lastName = String(
+    proposer?.last_name || proposerMember?.last_name || quote?.last_name || ""
+  )
+    .trim()
+    .toUpperCase();
+
+  if (!firstName) {
+    const rawFullName = String(
+      d?.customer_name ||
+        proposer?.customer_name ||
+        proposer?.full_name ||
+        proposerMember?.member_name ||
+        proposerMember?.full_name ||
+        quote?.customer_name ||
+        quote?.full_name ||
+        ""
+    )
+      .trim()
+      .toUpperCase();
+    if (rawFullName) {
+      const nameParts = rawFullName.split(/\s+/).filter(Boolean);
+      firstName = nameParts[0] || "";
+      if (nameParts.length === 2) {
+        lastName = lastName || nameParts[1] || "";
+      } else if (nameParts.length >= 3) {
+        middleName = middleName || nameParts.slice(1, -1).join(" ");
+        lastName = lastName || nameParts[nameParts.length - 1] || "";
+      }
+    }
+  }
+
+  const defaultNewGroupName = [firstName, middleName, lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim()
+    .toUpperCase();
 
   const step1: GcStep1ProposerValues = {
     client_member_uuid: String(
@@ -560,15 +595,18 @@ export function mapProposalApiToRecord(
     )
       .trim()
       .toUpperCase(),
-    plan_type: String(
-      proposer?.plan_type ||
-        d?.plan_type ||
-        d?.family_type ||
-        quote?.family_type ||
-        "FLOATER"
-    )
-      .trim()
-      .toUpperCase(),
+    plan_type: (() => {
+      const p = String(
+        proposer?.plan_type ||
+          d?.plan_type ||
+          d?.family_type ||
+          quote?.family_type ||
+          "FLOATER"
+      )
+        .trim()
+        .toUpperCase();
+      return p === "FAMILY" ? "FLOATER" : p;
+    })(),
     first_name: firstName,
     middle_name: middleName,
     last_name: lastName,
@@ -576,6 +614,10 @@ export function mapProposalApiToRecord(
       proposer?.mobile_number ||
         proposer?.mobile ||
         d?.mobile_number ||
+        d?.mobile ||
+        proposerMember?.mobile_number ||
+        proposerMember?.mobile ||
+        quote?.mobile_number ||
         quote?.mobile ||
         ""
     )
@@ -589,7 +631,9 @@ export function mapProposalApiToRecord(
         d?.email_address ||
         d?.email ||
         proposerMember?.email ||
+        quote?.email_address ||
         quote?.email ||
+        quote?.email_id ||
         ""
     ).trim(),
     rm_uuid: String(
@@ -602,21 +646,33 @@ export function mapProposalApiToRecord(
       proposer?.risk_manager || d?.risk_manager || ""
     ).trim(),
     pincode: String(
-      proposer?.pincode || d?.pincode || quote?.pincode || ""
+      proposer?.pincode ||
+        d?.pincode ||
+        proposerMember?.pincode ||
+        quote?.pincode ||
+        d?.home_pincode ||
+        ""
     )
       .replace(/\D/g, "")
       .slice(0, 6),
-    gender: normalizeGenderCode(proposer?.gender || d?.gender),
+    gender: normalizeGenderCode(
+      proposer?.gender || d?.gender || proposerMember?.gender || quote?.gender
+    ),
     dob: parseAnyDateToParts(
       proposer?.dob ||
         proposer?.date_of_birth ||
         d?.dob ||
         d?.date_of_birth ||
         proposerMember?.date_of_birth ||
-        proposerMember?.dob
+        proposerMember?.dob ||
+        quote?.dob ||
+        quote?.date_of_birth
     ),
     marital_status: normalizeMaritalCode(
-      proposer?.marital_status || d?.marital_status
+      proposer?.marital_status ||
+        d?.marital_status ||
+        proposerMember?.marital_status ||
+        quote?.marital_status
     ),
     anniversary_date: parseAnyDateToParts(
       proposer?.anniversary_date || d?.anniversary_date

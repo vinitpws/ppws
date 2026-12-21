@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -321,30 +322,31 @@ export function PplFilterDrawer({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <DrawerField>
                 <DrawerLabel>From Date</DrawerLabel>
-                <Input
-                  type="date"
+                <DatePicker
                   value={draft.from_date}
-                  onChange={(e) =>
+                  onChange={(from_date) =>
                     setDraft((prev) => ({
                       ...prev,
                       datePreset: "custom",
-                      from_date: e.target.value,
+                      from_date,
                     }))
                   }
+                  className="h-10"
                 />
               </DrawerField>
               <DrawerField>
                 <DrawerLabel>To Date</DrawerLabel>
-                <Input
-                  type="date"
+                <DatePicker
                   value={draft.to_date}
-                  onChange={(e) =>
+                  minDate={draft.from_date || undefined}
+                  onChange={(to_date) =>
                     setDraft((prev) => ({
                       ...prev,
                       datePreset: "custom",
-                      to_date: e.target.value,
+                      to_date,
                     }))
                   }
+                  className="h-10"
                 />
               </DrawerField>
             </div>

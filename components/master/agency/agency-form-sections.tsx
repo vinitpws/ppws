@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -35,27 +36,15 @@ function IndianPhoneField({
   onChange: (digits: string) => void;
 }) {
   return (
-    <div className="flex items-stretch">
-      <span
-        className={cn(
-          "inline-flex items-center rounded-l-lg border border-r-0 bg-[var(--surface-secondary)] px-3 text-xs font-semibold text-[var(--text-primary)] select-none",
-          error ? "border-[var(--error)]" : "border-[var(--input-border)]"
-        )}
-      >
-        +91
-      </span>
-      <Input
-        id={id}
-        type="tel"
-        inputMode="numeric"
-        maxLength={10}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 10))}
-        error={error}
-        className="h-11 rounded-l-none"
-      />
-    </div>
+    <MobileNumberInput
+      id={id}
+      maxLength={10}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 10))}
+      error={error}
+      className="h-11"
+    />
   );
 }
 

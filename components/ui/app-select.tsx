@@ -49,6 +49,17 @@ export function AppSelect({
   size = "default",
   className,
 }: AppSelectProps) {
+  const uniqueOptions = React.useMemo(() => {
+    const seen = new Set<string>();
+    const result: AppSelectOption[] = [];
+    for (const opt of options) {
+      if (seen.has(opt.value)) continue;
+      seen.add(opt.value);
+      result.push(opt);
+    }
+    return result;
+  }, [options]);
+
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
@@ -75,12 +86,12 @@ export function AppSelect({
         searchPlaceholder={searchPlaceholder}
         className="max-h-72"
       >
-        {options.length === 0 ? (
+        {uniqueOptions.length === 0 ? (
           <div className="px-3 py-4 text-center text-xs text-[var(--text-muted)]">
             No options available
           </div>
         ) : (
-          options.map((opt) => (
+          uniqueOptions.map((opt) => (
             <SelectItem
               key={opt.value}
               value={opt.value}

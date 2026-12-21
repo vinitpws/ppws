@@ -1442,21 +1442,46 @@ export function mapBajajProposalApiToRecord(
   const leadMember =
     rawMembers.find((m) => m?.is_head || m?.relation === "SELF") || rawMembers[0];
 
-  const firstName = String(
+  let firstName = String(
     proposer?.first_name || leadMember?.first_name || quote?.first_name || ""
   )
     .trim()
     .toUpperCase();
-  const middleName = String(
+  let middleName = String(
     proposer?.middle_name || leadMember?.middle_name || quote?.middle_name || ""
   )
     .trim()
     .toUpperCase();
-  const lastName = String(
+  let lastName = String(
     proposer?.last_name || leadMember?.last_name || quote?.last_name || ""
   )
     .trim()
     .toUpperCase();
+
+  if (!firstName) {
+    const rawFullName = String(
+      d?.customer_name ||
+        proposer?.customer_name ||
+        proposer?.full_name ||
+        leadMember?.member_name ||
+        leadMember?.full_name ||
+        quote?.customer_name ||
+        quote?.full_name ||
+        ""
+    )
+      .trim()
+      .toUpperCase();
+    if (rawFullName) {
+      const nameParts = rawFullName.split(/\s+/).filter(Boolean);
+      firstName = nameParts[0] || "";
+      if (nameParts.length === 2) {
+        lastName = lastName || nameParts[1] || "";
+      } else if (nameParts.length >= 3) {
+        middleName = middleName || nameParts.slice(1, -1).join(" ");
+        lastName = lastName || nameParts[nameParts.length - 1] || "";
+      }
+    }
+  }
 
   const savedGroupUuid = String(
     d?.group_uuid || proposer?.group_uuid || ""
@@ -1476,7 +1501,11 @@ export function mapBajajProposalApiToRecord(
     .join(" ");
 
   const rawGender = String(
-    proposer?.gender || leadMember?.gender || d?.gender || ""
+    proposer?.gender ||
+      leadMember?.gender ||
+      d?.gender ||
+      quote?.gender ||
+      ""
   )
     .trim()
     .toUpperCase();
@@ -1489,7 +1518,11 @@ export function mapBajajProposalApiToRecord(
         : "";
 
   const rawMarital = String(
-    proposer?.marital_status || d?.marital_status || ""
+    proposer?.marital_status ||
+      d?.marital_status ||
+      leadMember?.marital_status ||
+      quote?.marital_status ||
+      ""
   )
     .trim()
     .toUpperCase();
@@ -1525,15 +1558,18 @@ export function mapBajajProposalApiToRecord(
       ).trim();
       return b.toLowerCase() === "renew" ? "renew" : b.toUpperCase();
     })(),
-    plan_type: String(
-      proposer?.plan_type ||
-        d?.plan_type ||
-        d?.family_type ||
-        quote?.family_type ||
-        "FAMILY"
-    )
-      .trim()
-      .toUpperCase(),
+    plan_type: (() => {
+      const p = String(
+        proposer?.plan_type ||
+          d?.plan_type ||
+          d?.family_type ||
+          quote?.family_type ||
+          "FAMILY"
+      )
+        .trim()
+        .toUpperCase();
+      return p === "FLOATER" ? "FAMILY" : p;
+    })(),
     first_name: firstName,
     middle_name: middleName,
     last_name: lastName,
@@ -1546,6 +1582,10 @@ export function mapBajajProposalApiToRecord(
       proposer?.mobile_number ||
         proposer?.mobile ||
         d?.mobile_number ||
+        d?.mobile ||
+        leadMember?.mobile_number ||
+        leadMember?.mobile ||
+        quote?.mobile_number ||
         quote?.mobile ||
         ""
     )
@@ -1553,10 +1593,15 @@ export function mapBajajProposalApiToRecord(
       .slice(-10),
     company_email: String(
       proposer?.office_email ||
+        proposer?.email_address ||
         proposer?.email ||
         d?.office_email ||
+        d?.email_address ||
         d?.email ||
+        leadMember?.email ||
+        quote?.email_address ||
         quote?.email ||
+        quote?.email_id ||
         ""
     ).trim(),
     risk_manager_uuid: String(
@@ -1566,13 +1611,25 @@ export function mapBajajProposalApiToRecord(
       proposer?.risk_manager || d?.risk_manager || ""
     ).trim(),
     pincode: String(
-      proposer?.pincode || d?.pincode || quote?.pincode || ""
+      proposer?.pincode ||
+        d?.pincode ||
+        leadMember?.pincode ||
+        quote?.pincode ||
+        d?.home_pincode ||
+        ""
     )
       .replace(/\D/g, "")
       .slice(0, 6),
     gender,
     dob: parseBajajDateParts(
-      proposer?.dob || d?.dob || leadMember?.dob || leadMember?.date_of_birth
+      proposer?.dob ||
+        proposer?.date_of_birth ||
+        d?.dob ||
+        d?.date_of_birth ||
+        leadMember?.dob ||
+        leadMember?.date_of_birth ||
+        quote?.dob ||
+        quote?.date_of_birth
     ),
     marital_status: maritalStatus,
     anniversary_date: parseBajajDateParts(

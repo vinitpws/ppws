@@ -127,6 +127,14 @@ export function QuotationDetailClient() {
   };
 
   const handleStartProposal = async () => {
+    if (quotation.is_policy_start && quotation.policy_uuid) {
+      const target =
+        quotation.company_type === "BAJAJ"
+          ? `/admin/bajaj-proposal/${quotation.policy_uuid}?step=1`
+          : `/admin/generali-central-proposal/${quotation.policy_uuid}?step=1`;
+      router.push(target);
+      return;
+    }
     try {
       const result = await createPolicyMutation.mutateAsync({
         quotation_uuid: quotation.uuid,
@@ -135,8 +143,8 @@ export function QuotationDetailClient() {
       toast.success("Proposal started successfully.");
       const target =
         quotation.company_type === "BAJAJ"
-          ? `/admin/bajaj-proposal/${result.policy_uuid}`
-          : `/admin/generali-central-proposal/${result.policy_uuid}`;
+          ? `/admin/bajaj-proposal/${result.policy_uuid}?step=1`
+          : `/admin/generali-central-proposal/${result.policy_uuid}?step=1`;
       router.push(target);
     } catch (err: any) {
       toast.error(err?.message || "Failed to start proposal.");
@@ -393,6 +401,43 @@ export function QuotationDetailClient() {
           quotation={quotation}
           createdByName={createdByName}
         />
+
+        {/* Bottom-Right Action Footer */}
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-5 shadow-2xs">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => router.push("/admin/quotations")}
+            className="h-9 px-3.5 text-xs gap-1.5"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Quotations
+          </Button>
+
+          <Button
+            type="button"
+            size="default"
+            isLoading={createPolicyMutation.isPending}
+            onClick={() => void handleStartProposal()}
+            className={cn(
+              "h-10 px-5 text-xs sm:text-sm gap-2 font-semibold border shadow-xs sm:ml-auto",
+              palette.buttonBg
+            )}
+          >
+            {quotation.is_policy_start ? (
+              <>
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>Open Policy Proposal</span>
+              </>
+            ) : (
+              <>
+                <span>Process To Proposal</span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </>
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -42,8 +42,13 @@ export function DualRingLoader({
     >
       {/* Subtle Aqua Halo */}
       <div
-        className="relative flex items-center justify-center rounded-full shadow-[0_0_70px_18px_rgba(20,184,166,0.22)]"
-        style={{ width: ring + 16, height: ring + 16 }}
+        className="relative flex items-center justify-center rounded-full"
+        style={{
+          width: ring + 16,
+          height: ring + 16,
+          background:
+            "radial-gradient(circle, rgba(20,184,166,0.18) 0%, rgba(20,184,166,0) 70%)",
+        }}
       >
         <div
           className="dual-ring-container"
@@ -91,7 +96,7 @@ export function DualRingLoader({
             <p
               className={cn(
                 "text-sm font-semibold tracking-tight",
-                darkSurface ? "text-white" : "text-[#173F5F]"
+                darkSurface ? "text-white" : "text-[var(--text-primary)]"
               )}
             >
               {text}
@@ -101,7 +106,7 @@ export function DualRingLoader({
             <p
               className={cn(
                 "text-xs",
-                darkSurface ? "text-sky-100/85" : "text-[#475569]"
+                darkSurface ? "text-sky-100/85" : "text-[var(--text-secondary)]"
               )}
             >
               {subtext}
@@ -132,7 +137,7 @@ export function BrandLoaderOverlay({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-white/35 backdrop-blur-lg p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--background)]/35 backdrop-blur-sm p-4"
     >
       <DualRingLoader
         size="lg"

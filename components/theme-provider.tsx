@@ -2,6 +2,11 @@
 
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
+import { usePathname } from "next/navigation"
+
+function isDashboardPath(pathname: string | null | undefined): boolean {
+  return pathname === "/dashboard" || Boolean(pathname?.startsWith("/dashboard/"))
+}
 
 function ThemeProvider({
   children,
@@ -17,10 +22,23 @@ function ThemeProvider({
       disableTransitionOnChange
       {...props}
     >
+      <DashboardThemeRouteSync />
       <ThemeHotkey />
       {children}
     </NextThemesProvider>
   )
+}
+
+function DashboardThemeRouteSync() {
+  const pathname = usePathname()
+
+  React.useEffect(() => {
+    document.documentElement.dataset.dashboardRoute = isDashboardPath(pathname)
+      ? "true"
+      : "false"
+  }, [pathname])
+
+  return null
 }
 
 function isTypingTarget(target: EventTarget | null) {

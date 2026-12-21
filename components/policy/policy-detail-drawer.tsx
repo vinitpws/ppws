@@ -316,6 +316,30 @@ export function PolicyDetailDrawer({
               <Link
                 href={(() => {
                   const isBajaj = policy.company_type === "BAJAJ";
+                  const isGcRenew =
+                    !isBajaj &&
+                    (policy.business_type || "").toLowerCase().includes("renew");
+
+                  if (isGcRenew) {
+                    const rawStep = String(policy.step || "").trim();
+                    const renewStep = policy.policy_number
+                      ? policy.is_manual
+                        ? 5
+                        : 4
+                      : rawStep === "4.1" && policy.is_manual
+                        ? "4.1"
+                        : Math.max(
+                            1,
+                            Math.min(
+                              policy.is_manual ? 5 : 4,
+                              Number(rawStep) || 1
+                            )
+                          );
+                    return `/admin/policy/renew/gc/${policy.uuid}?step=${renewStep}${
+                      policy.is_manual ? "&manual=true" : ""
+                    }`;
+                  }
+
                   const basePath = isBajaj
                     ? `/admin/bajaj-proposal/${policy.uuid}`
                     : policy.is_manual

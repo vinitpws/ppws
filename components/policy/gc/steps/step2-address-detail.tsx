@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   FormFieldError,
@@ -537,9 +538,7 @@ export function Step2AddressDetail({
               <FormFieldLabel required={false}>
                 Reference Mobile Number (Optional)
               </FormFieldLabel>
-              <Input
-                type="tel"
-                inputMode="numeric"
+              <MobileNumberInput
                 maxLength={10}
                 value={values.reference_mobile}
                 onChange={(e) => {

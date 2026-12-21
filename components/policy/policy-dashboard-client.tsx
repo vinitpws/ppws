@@ -123,6 +123,30 @@ export function PolicyDashboardClient() {
           return;
         }
 
+        const isGcRenew = (policy.business_type || "")
+          .toLowerCase()
+          .includes("renew");
+
+        if (isGcRenew) {
+          const rawStep = String(policy.step || "").trim();
+          const renewStep = policy.policy_number
+            ? policy.is_manual
+              ? 5
+              : 4
+            : rawStep === "4.1" && policy.is_manual
+              ? "4.1"
+              : Math.max(
+                  1,
+                  Math.min(policy.is_manual ? 5 : 4, Number(rawStep) || 1)
+                );
+          router.push(
+            `/admin/policy/renew/gc/${policy.uuid}?step=${renewStep}${
+              policy.is_manual ? "&manual=true" : ""
+            }`
+          );
+          return;
+        }
+
         const proposal = await queryClient.fetchQuery({
           queryKey: ["gc-proposal", policy.uuid],
           queryFn: () => getGcProposalById(policy.uuid),
