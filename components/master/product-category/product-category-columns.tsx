@@ -17,6 +17,7 @@ export const PRODUCT_CATEGORY_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
+    { id: "sr_no", label: "Sr. No.", defaultVisible: true },
     {
       id: "product_category_name",
       label: "Product Category Name",
@@ -33,12 +34,16 @@ export const PRODUCT_CATEGORY_INITIAL_VISIBILITY: Record<string, boolean> =
   }, {});
 
 export function getProductCategoryColumns({
+  pageIndex = 0,
+  pageSize = 10,
   pendingStatusId,
   onStatusToggle,
   onPreview,
   onEdit,
   onPrefetch,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   pendingStatusId: string | null;
   onStatusToggle: (
     category: ProductCategoryItem,
@@ -49,6 +54,15 @@ export function getProductCategoryColumns({
   onPrefetch: (uuid: string) => void;
 }): ColumnDef<DataTableFeatures, ProductCategoryItem, any>[] {
   return [
+    {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
     {
       id: "product_category_name",
       accessorKey: "product_category_name",

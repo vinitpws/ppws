@@ -264,13 +264,22 @@ export function BranchDashboardClient() {
   const columns = useMemo(
     () =>
       getBranchColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         pendingStatusId,
         onStatusToggle: (b, s) => void handleStatusToggle(b, s),
         onPreview: setPreviewTarget,
         onEdit: handleEditBranch,
         onPrefetch: handlePrefetchBranch,
       }),
-    [pendingStatusId, handleStatusToggle, handleEditBranch, handlePrefetchBranch]
+    [
+      pagination.pageIndex,
+      pagination.pageSize,
+      pendingStatusId,
+      handleStatusToggle,
+      handleEditBranch,
+      handlePrefetchBranch,
+    ]
   );
 
   const table = useTable({

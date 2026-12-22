@@ -303,6 +303,8 @@ export function RiskManagerDashboardClient() {
   const columns = useMemo(
     () =>
       getManagerColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         entityLabel: "Risk Manager",
         pendingStatusId,
         pendingDownloadId,
@@ -313,6 +315,8 @@ export function RiskManagerDashboardClient() {
         onPrefetch: handlePrefetch,
       }),
     [
+      pagination.pageIndex,
+      pagination.pageSize,
       pendingStatusId,
       pendingDownloadId,
       handleStatusToggle,

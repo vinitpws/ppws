@@ -297,6 +297,8 @@ export function LeaderDashboardClient() {
   const columns = useMemo(
     () =>
       getLeaderColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         pendingStatusId,
         pendingDownloadId,
         onStatusToggle: (l, s) => void handleStatusToggle(l, s),
@@ -306,6 +308,8 @@ export function LeaderDashboardClient() {
         onPrefetch: handlePrefetchLeader,
       }),
     [
+      pagination.pageIndex,
+      pagination.pageSize,
       pendingStatusId,
       pendingDownloadId,
       handleStatusToggle,

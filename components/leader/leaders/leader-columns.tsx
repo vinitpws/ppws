@@ -20,6 +20,7 @@ export const LEADER_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
+  { id: "sr_no", label: "Sr. No.", defaultVisible: true },
   { id: "full_name", label: "Leader", defaultVisible: true },
   { id: "emp_code", label: "Emp Code", defaultVisible: true },
   { id: "contact", label: "Contact", defaultVisible: true },
@@ -43,6 +44,8 @@ export const LEADER_INITIAL_VISIBILITY: Record<string, boolean> =
   }, {});
 
 export function getLeaderColumns({
+  pageIndex = 0,
+  pageSize = 10,
   pendingStatusId,
   pendingDownloadId,
   onStatusToggle,
@@ -51,6 +54,8 @@ export function getLeaderColumns({
   onDownloadPdf,
   onPrefetch,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   pendingStatusId: string | null;
   pendingDownloadId?: string | null;
   onStatusToggle: (leader: LeaderItem, nextStatus: LeaderEntityStatus) => void;
@@ -60,6 +65,15 @@ export function getLeaderColumns({
   onPrefetch: (uuid: string) => void;
 }): ColumnDef<DataTableFeatures, LeaderItem, any>[] {
   return [
+    {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
     {
       id: "full_name",
       accessorKey: "full_name",

@@ -263,6 +263,8 @@ export function CompanyDashboardClient() {
   const columns = useMemo(
     () =>
       getCompanyColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         pendingStatusId,
         onStatusToggle: (c, s) => void handleStatusToggle(c, s),
         onPreview: setPreviewTarget,
@@ -270,6 +272,8 @@ export function CompanyDashboardClient() {
         onPrefetch: handlePrefetchCompany,
       }),
     [
+      pagination.pageIndex,
+      pagination.pageSize,
       pendingStatusId,
       handleStatusToggle,
       handleEditCompany,

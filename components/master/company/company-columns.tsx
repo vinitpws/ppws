@@ -18,6 +18,7 @@ export const COMPANY_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
+    { id: "sr_no", label: "Sr. No.", defaultVisible: true },
     { id: "company_logo", label: "Company Logo", defaultVisible: true },
     { id: "insurance_company_name", label: "Company Name", defaultVisible: true },
     { id: "helpline_no", label: "Helpline Number", defaultVisible: true },
@@ -79,12 +80,16 @@ export function CompanyLogoBox({
 }
 
 export function getCompanyColumns({
+  pageIndex = 0,
+  pageSize = 10,
   pendingStatusId,
   onStatusToggle,
   onPreview,
   onEdit,
   onPrefetch,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   pendingStatusId: string | null;
   onStatusToggle: (company: CompanyItem, nextStatus: CompanyStatus) => void;
   onPreview: (company: CompanyItem) => void;
@@ -92,6 +97,15 @@ export function getCompanyColumns({
   onPrefetch: (uuid: string) => void;
 }): ColumnDef<DataTableFeatures, CompanyItem, any>[] {
   return [
+    {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
     {
       id: "company_logo",
       header: "Company Logo",

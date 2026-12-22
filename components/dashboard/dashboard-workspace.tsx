@@ -473,6 +473,7 @@ export function DashboardWorkspace() {
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
+                    <TableHead>Sr. No.</TableHead>
                     <TableHead>Policy Number</TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>Plan / Product</TableHead>
@@ -484,7 +485,7 @@ export function DashboardWorkspace() {
                 <TableBody>
                   {filteredPolicies.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="py-10 text-center">
+                      <TableCell colSpan={7} className="py-10 text-center">
                         <p className="text-sm font-semibold text-[var(--text-primary)]">
                           No matching policies found
                         </p>
@@ -506,8 +507,11 @@ export function DashboardWorkspace() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredPolicies.map((row) => (
+                    filteredPolicies.map((row, idx) => (
                       <TableRow key={row.policyNo}>
+                        <TableCell className="text-xs font-medium text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+                          {idx + 1}
+                        </TableCell>
                         <TableCell className="font-mono text-xs font-semibold text-[var(--primary)] whitespace-nowrap">
                           {row.policyNo}
                         </TableCell>

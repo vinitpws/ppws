@@ -222,13 +222,22 @@ export function ProductCategoryDashboardClient() {
   const columns = useMemo(
     () =>
       getProductCategoryColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         pendingStatusId,
         onStatusToggle: (c, s) => void handleStatusToggle(c, s),
         onPreview: setPreviewTarget,
         onEdit: handleEdit,
         onPrefetch: handlePrefetch,
       }),
-    [pendingStatusId, handleStatusToggle, handleEdit, handlePrefetch]
+    [
+      pagination.pageIndex,
+      pagination.pageSize,
+      pendingStatusId,
+      handleStatusToggle,
+      handleEdit,
+      handlePrefetch,
+    ]
   );
 
   const table = useTable({

@@ -16,7 +16,8 @@ export const QUOTATION_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
-    { id: "unique_code", label: "Quotation #", defaultVisible: true },
+    { id: "sr_no", label: "Sr. No.", defaultVisible: true },
+    { id: "unique_code", label: "Quotation ", defaultVisible: true },
     { id: "created_at", label: "Date", defaultVisible: true },
     { id: "full_name", label: "Contact Name", defaultVisible: true },
     { id: "mobile", label: "Mobile", defaultVisible: true },
@@ -48,11 +49,20 @@ export function getQuotationColumns({
 }): ColumnDef<DataTableFeatures, QuotationItem, any>[] {
   return [
     {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {row.index + 1}
+        </span>
+      ),
+    },
+    {
       id: "unique_code",
       accessorKey: "unique_code",
       header: ({ column }) => (
         <SortableHeader
-          label="Quotation #"
+          label="Quotation"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         />
       ),

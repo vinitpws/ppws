@@ -22,6 +22,7 @@ export const MANAGER_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
+  { id: "sr_no", label: "Sr. No.", defaultVisible: true },
   { id: "full_name", label: "Name", defaultVisible: true },
   { id: "emp_code", label: "Emp Code", defaultVisible: true },
   { id: "department", label: "Designation", defaultVisible: true },
@@ -45,6 +46,8 @@ export const MANAGER_INITIAL_VISIBILITY: Record<string, boolean> =
   }, {});
 
 export function getManagerColumns({
+  pageIndex = 0,
+  pageSize = 10,
   entityLabel,
   pendingStatusId,
   pendingDownloadId,
@@ -57,6 +60,8 @@ export function getManagerColumns({
   onDownloadPdf,
   onPrefetch,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   entityLabel: "Risk Manager" | "Sales Manager";
   pendingStatusId: string | null;
   pendingDownloadId?: string | null;
@@ -107,6 +112,15 @@ export function getManagerColumns({
   }
 
   cols.push(
+    {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
     {
       id: "full_name",
       accessorKey: "full_name",

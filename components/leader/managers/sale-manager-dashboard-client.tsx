@@ -125,6 +125,7 @@ function RiskManagersUnderSaleManager({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-secondary)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
               <tr>
+                <th className="px-3 py-2 font-semibold">Sr. No.</th>
                 <th className="px-3 py-2 font-semibold">Risk Manager</th>
                 <th className="px-3 py-2 font-semibold">Emp Code</th>
                 <th className="px-3 py-2 font-semibold">Designation</th>
@@ -135,11 +136,14 @@ function RiskManagersUnderSaleManager({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-light)]">
-              {items.map((rm) => (
+              {items.map((rm, idx) => (
                 <tr
                   key={rm.uuid}
                   className="hover:bg-[var(--table-row-hover)] transition-colors"
                 >
+                  <td className="px-3 py-2 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+                    {idx + 1}
+                  </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <ProfileAvatar
@@ -447,6 +451,8 @@ export function SaleManagerDashboardClient() {
   const columns = useMemo(
     () =>
       getManagerColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         entityLabel: "Sales Manager",
         pendingStatusId,
         pendingDownloadId,
@@ -460,6 +466,8 @@ export function SaleManagerDashboardClient() {
         onPrefetch: handlePrefetch,
       }),
     [
+      pagination.pageIndex,
+      pagination.pageSize,
       pendingStatusId,
       pendingDownloadId,
       expandedIds,

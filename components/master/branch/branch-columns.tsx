@@ -17,6 +17,7 @@ export const BRANCH_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
+    { id: "sr_no", label: "Sr. No.", defaultVisible: true },
     { id: "name", label: "Branch Name", defaultVisible: true },
     { id: "branch_code", label: "Branch Code", defaultVisible: true },
     { id: "helpline_number", label: "Helpline Number", defaultVisible: true },
@@ -42,12 +43,16 @@ export const BRANCH_INITIAL_VISIBILITY: Record<string, boolean> =
   }, {});
 
 export function getBranchColumns({
+  pageIndex = 0,
+  pageSize = 10,
   pendingStatusId,
   onStatusToggle,
   onPreview,
   onEdit,
   onPrefetch,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   pendingStatusId: string | null;
   onStatusToggle: (branch: BranchItem, nextStatus: BranchStatus) => void;
   onPreview: (branch: BranchItem) => void;
@@ -55,6 +60,15 @@ export function getBranchColumns({
   onPrefetch: (uuid: string) => void;
 }): ColumnDef<DataTableFeatures, BranchItem, any>[] {
   return [
+    {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
     {
       id: "name",
       accessorKey: "name",

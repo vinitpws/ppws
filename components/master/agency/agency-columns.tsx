@@ -17,6 +17,7 @@ export const AGENCY_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
+    { id: "sr_no", label: "Sr. No.", defaultVisible: true },
     { id: "company_name", label: "Company", defaultVisible: true },
     { id: "agency_name", label: "Agency Name", defaultVisible: true },
     { id: "agency_code", label: "Code", defaultVisible: true },
@@ -65,12 +66,16 @@ export const AGENCY_INITIAL_VISIBILITY: Record<string, boolean> =
   }, {});
 
 export function getAgencyColumns({
+  pageIndex = 0,
+  pageSize = 10,
   pendingStatusId,
   onStatusToggle,
   onPreview,
   onEdit,
   onPrefetch,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   pendingStatusId: string | null;
   onStatusToggle: (agency: AgencyItem, nextStatus: AgencyStatus) => void;
   onPreview: (agency: AgencyItem) => void;
@@ -78,6 +83,15 @@ export function getAgencyColumns({
   onPrefetch: (uuid: string) => void;
 }): ColumnDef<DataTableFeatures, AgencyItem, any>[] {
   return [
+    {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
     {
       id: "company_name",
       accessorKey: "company_name",

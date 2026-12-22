@@ -158,7 +158,7 @@ export function QuotationDashboardClient() {
     downloadCsvFile(
       `quotations-${new Date().toISOString().slice(0, 10)}.csv`,
       [
-        "Quotation #",
+        "Quotation",
         "Date",
         "Contact Name",
         "Mobile",
@@ -190,7 +190,7 @@ export function QuotationDashboardClient() {
       subtitle: `Generated on ${new Date().toLocaleString()} | Total quotations: ${allItems.length}`,
       headers: [
         "#",
-        "Quotation #",
+        "Quotation",
         "Date",
         "Contact Name",
         "Mobile",

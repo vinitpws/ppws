@@ -280,13 +280,22 @@ export function AgencyDashboardClient() {
   const columns = useMemo(
     () =>
       getAgencyColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         pendingStatusId,
         onStatusToggle: (a, s) => void handleStatusToggle(a, s),
         onPreview: setPreviewTarget,
         onEdit: handleEditAgency,
         onPrefetch: handlePrefetchAgency,
       }),
-    [pendingStatusId, handleStatusToggle, handleEditAgency, handlePrefetchAgency]
+    [
+      pagination.pageIndex,
+      pagination.pageSize,
+      pendingStatusId,
+      handleStatusToggle,
+      handleEditAgency,
+      handlePrefetchAgency,
+    ]
   );
 
   const table = useTable({

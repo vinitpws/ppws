@@ -16,6 +16,7 @@ export const PRODUCT_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
+    { id: "sr_no", label: "Sr. No.", defaultVisible: true },
     { id: "product_name", label: "Product Name", defaultVisible: true },
     { id: "insurance_company_name", label: "Company Name", defaultVisible: true },
     {
@@ -36,12 +37,16 @@ export const PRODUCT_INITIAL_VISIBILITY: Record<string, boolean> =
   }, {});
 
 export function getProductColumns({
+  pageIndex = 0,
+  pageSize = 10,
   pendingStatusId,
   onStatusToggle,
   onPreview,
   onEdit,
   onPrefetch,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   pendingStatusId: string | null;
   onStatusToggle: (product: ProductItem, nextStatus: MasterStatus) => void;
   onPreview: (product: ProductItem) => void;
@@ -49,6 +54,15 @@ export function getProductColumns({
   onPrefetch: (uuid: string) => void;
 }): ColumnDef<DataTableFeatures, ProductItem, any>[] {
   return [
+    {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
     {
       id: "product_name",
       accessorKey: "product_name",

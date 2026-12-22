@@ -16,6 +16,7 @@ export const SUB_PRODUCT_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
+    { id: "sr_no", label: "Sr. No.", defaultVisible: true },
     { id: "sub_product_name", label: "Sub Product", defaultVisible: true },
     { id: "product_name", label: "Product Name", defaultVisible: true },
     { id: "insurance_company_name", label: "Company Name", defaultVisible: true },
@@ -81,12 +82,16 @@ function textCol(
 }
 
 export function getSubProductColumns({
+  pageIndex = 0,
+  pageSize = 10,
   pendingStatusId,
   onStatusToggle,
   onPreview,
   onEdit,
   onPrefetch,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   pendingStatusId: string | null;
   onStatusToggle: (item: SubProductItem, nextStatus: MasterStatus) => void;
   onPreview: (item: SubProductItem) => void;
@@ -94,6 +99,15 @@ export function getSubProductColumns({
   onPrefetch: (uuid: string) => void;
 }): ColumnDef<DataTableFeatures, SubProductItem, any>[] {
   return [
+    {
+      id: "sr_no",
+      header: "Sr. No.",
+      cell: ({ row }) => (
+        <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+          {pageIndex * pageSize + row.index + 1}
+        </span>
+      ),
+    },
     {
       id: "sub_product_name",
       accessorKey: "sub_product_name",

@@ -249,13 +249,22 @@ export function SubProductDashboardClient() {
   const columns = useMemo(
     () =>
       getSubProductColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         pendingStatusId,
         onStatusToggle: (item, s) => void handleStatusToggle(item, s),
         onPreview: setPreviewTarget,
         onEdit: handleEdit,
         onPrefetch: handlePrefetch,
       }),
-    [pendingStatusId, handleStatusToggle, handleEdit, handlePrefetch]
+    [
+      pagination.pageIndex,
+      pagination.pageSize,
+      pendingStatusId,
+      handleStatusToggle,
+      handleEdit,
+      handlePrefetch,
+    ]
   );
 
   const table = useTable({
