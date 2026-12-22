@@ -793,13 +793,6 @@ input:focus-visible {
       linear-gradient(145deg, #050816 0%, #0B1028 50%, #110B2E 100%);
   }
 
-  .cyberpunk .splash-overlay {
-    background:
-      radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.16), transparent 45%),
-      radial-gradient(circle at 80% 80%, rgba(255, 42, 133, 0.16), transparent 45%),
-      linear-gradient(145deg, #050816 0%, #0B1028 50%, #110B2E 100%);
-  }
-
   /* Floating gradient orbs */
   .splash-orb {
     position: absolute;
@@ -846,18 +839,6 @@ input:focus-visible {
 
   .dark .splash-orb-3 {
     background: radial-gradient(circle, #176B64, transparent);
-  }
-
-  .cyberpunk .splash-orb-1 {
-    background: radial-gradient(circle, #00F0FF, transparent);
-  }
-
-  .cyberpunk .splash-orb-2 {
-    background: radial-gradient(circle, #FF2A85, transparent);
-  }
-
-  .cyberpunk .splash-orb-3 {
-    background: radial-gradient(circle, #8B5CF6, transparent);
   }
 
   .cyberpunk .splash-orb-1 {
@@ -935,10 +916,6 @@ input:focus-visible {
     background: conic-gradient(from 0deg, #00F0FF, #FF2A85, #8B5CF6, #00F0FF);
   }
 
-  .cyberpunk .splash-logo-ring::before {
-    background: conic-gradient(from 0deg, #00F0FF, #FF2A85, #8B5CF6, #00F0FF);
-  }
-
   .splash-logo-ring::after {
     content: '';
     position: absolute;
@@ -949,10 +926,6 @@ input:focus-visible {
 
   .dark .splash-logo-ring::after {
     background: #0B111A;
-  }
-
-  .cyberpunk .splash-logo-ring::after {
-    background: #0B1028;
   }
 
   .cyberpunk .splash-logo-ring::after {
@@ -977,10 +950,6 @@ input:focus-visible {
 
   .dark .splash-icon-bg {
     color: #3B82F6;
-  }
-
-  .cyberpunk .splash-icon-bg {
-    color: #00F0FF;
   }
 
   .cyberpunk .splash-icon-bg {
@@ -1061,10 +1030,6 @@ input:focus-visible {
     text-shadow: 0 0 18px rgba(0, 240, 255, 0.55), 0 0 32px rgba(255, 42, 133, 0.35);
   }
 
-  .cyberpunk .splash-title-text {
-    text-shadow: 0 0 18px rgba(0, 240, 255, 0.55), 0 0 32px rgba(255, 42, 133, 0.35);
-  }
-
   .splash-title-badge {
     font-family: var(--font-poppins), system-ui, sans-serif;
     font-size: 0.65rem;
@@ -1081,13 +1046,6 @@ input:focus-visible {
     color: #93C5FD;
     background: rgba(59, 130, 246, 0.15);
     border-color: rgba(59, 130, 246, 0.3);
-  }
-
-  .cyberpunk .splash-title-badge {
-    color: #00F0FF;
-    background: rgba(0, 240, 255, 0.14);
-    border-color: rgba(0, 240, 255, 0.45);
-    box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
   }
 
   .cyberpunk .splash-title-badge {
@@ -1129,11 +1087,6 @@ input:focus-visible {
   .dark .splash-progress-bar {
     background: linear-gradient(90deg, #238F83, #3B82F6);
     box-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
-  }
-
-  .cyberpunk .splash-progress-bar {
-    background: linear-gradient(90deg, #00F0FF, #FF2A85);
-    box-shadow: 0 0 16px rgba(0, 240, 255, 0.65);
   }
 
   .cyberpunk .splash-progress-bar {
