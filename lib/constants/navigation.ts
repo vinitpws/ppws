@@ -3,7 +3,7 @@ import {
   Database,
   ReceiptText,
   ShieldCheck,
-  BadgePercent,
+  BarChart3,
   UsersRound,
   UserCog,
   KeyRound,
@@ -136,12 +136,21 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
   },
   {
     title: "Commission",
-    icon: BadgePercent,
+    icon: BarChart3,
     children: [
-      { title: "Commission Master", href: "/admin/master/commission" },
-      { title: "Recovery", href: "/commission/recovery" },
-      { title: "Commission Reports", href: "/commission/reports" },
-      { title: "Payouts", href: "/commission/payouts" },
+      {
+        title: "Commission Master",
+        href: "/admin/master/commission",
+        matchPrefix: true,
+        activePathPrefixes: ["/admin/master/commission", "/commission/master"],
+      },
+      { title: "Recovery", href: "/commission/recovery", matchPrefix: true },
+      {
+        title: "Commission Reports",
+        href: "/commission/reports",
+        matchPrefix: true,
+      },
+      { title: "Payouts", href: "/commission/payouts", matchPrefix: true },
     ],
   },
   {

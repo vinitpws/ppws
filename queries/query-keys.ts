@@ -56,9 +56,17 @@ export const QUERY_KEYS = {
     GROUPS: ["policy", "groups"],
   },
   COMMISSION: {
-    LIST: ["commission", "list"],
-    RECEIVABLE: ["commission", "receivable"],
-    RECOVERY_LIST: ["commission", "recovery-list"],
+    ALL: ["commission"] as const,
+    LIST: (params?: Record<string, any>) => ["commission", "list", params] as const,
+    DETAIL: (id: string) => ["commission", "detail", id] as const,
+    RECEIVABLE: ["commission", "receivable"] as const,
+    RECOVERY_ALL: ["commission", "recovery"] as const,
+    RECOVERY_LIST: (params?: Record<string, any>) =>
+      ["commission", "recovery", "list", params] as const,
+    RECOVERY_DETAIL: (id: string) =>
+      ["commission", "recovery", "detail", id] as const,
+    EMPLOYEES: (employeeType: string) =>
+      ["commission", "recovery", "employees", employeeType] as const,
   },
   LEADER: {
     ALL: ["leader"] as const,
