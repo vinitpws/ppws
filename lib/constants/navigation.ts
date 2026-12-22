@@ -4,7 +4,7 @@ import {
   ReceiptText,
   ShieldCheck,
   BadgePercent,
-  Award,
+  UsersRound,
   UserCog,
   KeyRound,
   Smartphone,
@@ -146,11 +146,49 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
   },
   {
     title: "Leader",
-    icon: Award,
+    icon: UsersRound,
     children: [
-      { title: "Leaders", href: "/admin/leader" },
-      { title: "Risk Manager", href: "/admin/risk-manager" },
-      { title: "Sales Manager", href: "/admin/sale_manager" },
+      {
+        title: "Leaders",
+        href: "/admin/leader",
+        matchPrefix: true,
+      },
+      {
+        title: "Risk Manager",
+        href: "/admin/risk-manager",
+        matchPrefix: true,
+      },
+      {
+        title: "Sales Manager",
+        href: "/admin/sale_manager",
+        matchPrefix: true,
+        activePathPrefixes: ["/admin/sale_manager", "/leader/sale_manager"],
+      },
+      {
+        title: "Leaders Master",
+        href: "/admin/leader-master",
+        matchPrefix: true,
+      },
+      {
+        title: "Leaders Expense",
+        href: "/admin/leader-expense",
+        matchPrefix: true,
+      },
+      {
+        title: "Leaders Commission",
+        href: "/admin/leader-commission",
+        matchPrefix: true,
+      },
+      {
+        title: "Leaders Rankings",
+        href: "/admin/leader-ranking",
+        matchPrefix: true,
+      },
+      {
+        title: "Area Sales Manager",
+        href: "/leader/area-sales-manager",
+        matchPrefix: true,
+      },
     ],
   },
   {

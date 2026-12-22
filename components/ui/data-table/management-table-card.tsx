@@ -30,6 +30,8 @@ interface ManagementTableCardProps {
   onPageSizeChange: (size: number) => void;
   onRowClick?: (originalRow: any) => void;
   getRowClassName?: (originalRow: any) => string;
+  isRowExpanded?: (originalRow: any) => boolean;
+  renderSubComponent?: (originalRow: any) => React.ReactNode;
   renderMobileCard?: (originalRow: any, index: number) => React.ReactNode;
   errorTitle: string;
   emptyTitle: string;
@@ -55,6 +57,8 @@ export function ManagementTableCard({
   onPageSizeChange,
   onRowClick,
   getRowClassName,
+  isRowExpanded,
+  renderSubComponent,
   renderMobileCard,
   errorTitle,
   emptyTitle,
@@ -153,8 +157,8 @@ export function ManagementTableCard({
       <div
         className={
           renderMobileCard
-            ? "hidden md:block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-10 [&_th]:px-3 [&_td]:px-3 2xl:[&_th]:h-11 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
-            : "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-10 [&_th]:px-3 [&_td]:px-3 2xl:[&_th]:h-11 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
+            ? "hidden md:block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-12 [&_th]:px-3.5 [&_td]:px-3.5 2xl:[&_th]:h-12 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
+            : "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-12 [&_th]:px-3.5 [&_td]:px-3.5 2xl:[&_th]:h-12 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
         }
       >
         <Table
@@ -215,33 +219,46 @@ export function ManagementTableCard({
                 </TableCell>
               </TableRow>
             ) : rows.length > 0 ? (
-              rows.map((row: any) => (
-                <TableRow
-                  key={row.id}
-                  onClick={
-                    onRowClick ? () => onRowClick(row.original) : undefined
-                  }
-                  className={
-                    getRowClassName
-                      ? `transition-colors ${onRowClick ? "cursor-pointer" : ""} ${getRowClassName(row.original)}`
-                      : onRowClick
-                        ? "cursor-pointer transition-colors hover:bg-[var(--table-row-hover)]"
-                        : "transition-colors hover:bg-[var(--table-row-hover)]"
-                  }
-                >
-                  {(typeof row.getVisibleCells === "function"
-                    ? row.getVisibleCells()
-                    : row.getAllCells()
-                  ).map((cell: any) => (
-                    <TableCell
-                      key={cell.id}
-                      className="py-2.5 2xl:py-3.5 text-center"
+              rows.map((row: any) => {
+                const expanded = isRowExpanded
+                  ? Boolean(isRowExpanded(row.original))
+                  : false;
+                return (
+                  <React.Fragment key={row.id}>
+                    <TableRow
+                      onClick={
+                        onRowClick ? () => onRowClick(row.original) : undefined
+                      }
+                      className={
+                        getRowClassName
+                          ? `transition-colors ${onRowClick ? "cursor-pointer" : ""} ${getRowClassName(row.original)}`
+                          : onRowClick
+                            ? "cursor-pointer transition-colors hover:bg-[var(--table-row-hover)]"
+                            : "transition-colors hover:bg-[var(--table-row-hover)]"
+                      }
                     >
-                      <table.FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
+                      {(typeof row.getVisibleCells === "function"
+                        ? row.getVisibleCells()
+                        : row.getAllCells()
+                      ).map((cell: any) => (
+                        <TableCell
+                          key={cell.id}
+                          className="py-4 2xl:py-4.5 text-center"
+                        >
+                          <table.FlexRender cell={cell} />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                    {expanded && renderSubComponent && (
+                      <TableRow className="bg-[var(--background)]/70 hover:bg-[var(--background)]/70">
+                        <TableCell colSpan={colSpan} className="p-0 text-left">
+                          {renderSubComponent(row.original)}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </React.Fragment>
+                );
+              })
             ) : (
               <TableRow>
                 <TableCell colSpan={colSpan} className="h-48 text-center">

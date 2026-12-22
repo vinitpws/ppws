@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useTable,
-  type PaginationState,
   type SortingState,
 } from "@tanstack/react-table";
+import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -69,10 +69,8 @@ export function CompanyDashboardClient() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | CompanyStatus>("ACTIVE");
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  });
+  const { pagination, setPagination, isPaginationReady } =
+    usePersistedPagination("master_company", 10);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
@@ -95,12 +93,15 @@ export function CompanyDashboardClient() {
     return () => clearTimeout(timer);
   }, [searchInput, debouncedSearch]);
 
-  const companiesQuery = useCompaniesQuery({
-    page: pagination.pageIndex + 1,
-    page_size: pagination.pageSize,
-    status: statusFilter,
-    search: debouncedSearch,
-  });
+  const companiesQuery = useCompaniesQuery(
+    {
+      page: pagination.pageIndex + 1,
+      page_size: pagination.pageSize,
+      status: statusFilter,
+      search: debouncedSearch,
+    },
+    isPaginationReady
+  );
 
   const deactivateMutation = useDeactivateCompanyMutation();
   const activateMutation = useActivateCompanyMutation();

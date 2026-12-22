@@ -238,9 +238,10 @@ export async function activateBranchApi(
 /* TanStack React Query Hooks                                                  */
 /* -------------------------------------------------------------------------- */
 
-export function useBranchesQuery(params: BranchListParams) {
+export function useBranchesQuery(params: BranchListParams, enabled = true) {
   return useQuery({
     queryKey: QUERY_KEYS.MASTER.BRANCH_LIST(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: () =>
       getBranchApi(

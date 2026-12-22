@@ -48,7 +48,7 @@ export function DataTable<TData extends RowData>({
   rowCount,
   pagination,
   onPaginationChange,
-  pageSizeOptions = [10, 20, 50, 100],
+  pageSizeOptions = [10, 20, 50, 100, 250, 450, 500],
   isLoading = false,
   emptyTitle = "No records found",
   emptyDescription = "There is no data matching your criteria at this moment.",

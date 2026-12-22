@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTable, type PaginationState } from "@tanstack/react-table";
+import { useTable } from "@tanstack/react-table";
+import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -125,10 +126,8 @@ export function PplDashboardClient() {
     INITIAL_DRAWER_FILTERS
   );
   const [previewTarget, setPreviewTarget] = useState<PplProspect | null>(null);
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  });
+  const { pagination, setPagination, isPaginationReady } =
+    usePersistedPagination("ppl_dashboard", 10);
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
   >({});
@@ -155,15 +154,18 @@ export function PplDashboardClient() {
     Sell: 0,
   });
 
-  const listQuery = usePplListQuery({
-    page: pagination.pageIndex + 1,
-    per_page: pagination.pageSize,
-    prospect_status: selectedStage === "All" ? undefined : selectedStage,
-    search: debouncedSearch,
-    user_uuid: drawerFilters.user_uuid || undefined,
-    from_date: drawerFilters.from_date || undefined,
-    to_date: drawerFilters.to_date || undefined,
-  });
+  const listQuery = usePplListQuery(
+    {
+      page: pagination.pageIndex + 1,
+      per_page: pagination.pageSize,
+      prospect_status: selectedStage === "All" ? undefined : selectedStage,
+      search: debouncedSearch,
+      user_uuid: drawerFilters.user_uuid || undefined,
+      from_date: drawerFilters.from_date || undefined,
+      to_date: drawerFilters.to_date || undefined,
+    },
+    isPaginationReady
+  );
 
   useEffect(() => {
     if (listQuery.data?.counts && selectedStage === "All") {

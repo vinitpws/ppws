@@ -382,9 +382,13 @@ function invalidateSubProductQueries(
   });
 }
 
-export function useSubProductsQuery(params: SubProductListParams) {
+export function useSubProductsQuery(
+  params: SubProductListParams,
+  enabled = true
+) {
   return useQuery({
     queryKey: QUERY_KEYS.MASTER.SUB_PRODUCT_LIST(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: () =>
       getSubProducts(

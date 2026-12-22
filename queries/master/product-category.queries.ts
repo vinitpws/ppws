@@ -203,9 +203,13 @@ export async function activateProductCategory(
 /* TanStack React Query Hooks                                                  */
 /* -------------------------------------------------------------------------- */
 
-export function useProductCategoriesQuery(params: ProductCategoryListParams) {
+export function useProductCategoriesQuery(
+  params: ProductCategoryListParams,
+  enabled = true
+) {
   return useQuery({
     queryKey: QUERY_KEYS.MASTER.PRODUCT_CATEGORY_LIST(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: () =>
       getProductCategory(

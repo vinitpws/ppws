@@ -335,9 +335,10 @@ function normalizePplUser(raw: any): PplUserItem {
   };
 }
 
-export function usePplListQuery(params: PplListParams) {
+export function usePplListQuery(params: PplListParams, enabled = true) {
   return useQuery({
     queryKey: QUERY_KEYS.PPL.LIST(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<PplListResult> => {
       const queryParams: Record<string, string | number | boolean | undefined> =

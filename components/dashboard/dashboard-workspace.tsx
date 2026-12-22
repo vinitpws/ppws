@@ -39,6 +39,7 @@ import { searchSidebarModules } from "@/lib/constants/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { SystemRole } from "@/lib/constants/roles";
 import { cn } from "@/lib/utils";
+import { BajajCompetitionSection } from "@/components/dashboard/competition-card";
 
 const KPI_CARDS = [
   {
@@ -313,6 +314,9 @@ export function DashboardWorkspace() {
             );
           })}
         </div>
+
+        {/* Bajaj Competition Leaderboard (MISSION HONGKONG) */}
+        <BajajCompetitionSection />
 
         {/* Soft Pastel Info Blocks */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">

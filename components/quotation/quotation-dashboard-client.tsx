@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useTable,
-  type PaginationState,
   type SortingState,
 } from "@tanstack/react-table";
+import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -64,10 +64,8 @@ export function QuotationDashboardClient() {
     useState<QuotationStatusFilter>("ALL");
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  });
+  const { pagination, setPagination, isPaginationReady } =
+    usePersistedPagination("quotation_dashboard", 10);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
@@ -110,7 +108,7 @@ export function QuotationDashboardClient() {
       search: debouncedSearch,
       user_uuid: scopedUserUuid,
     },
-    meQuery.isSuccess
+    meQuery.isSuccess && isPaginationReady
   );
 
   const createPolicyMutation = useCreatePolicyMutation();

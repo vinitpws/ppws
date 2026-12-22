@@ -10,7 +10,10 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     <div className={cn("relative w-full overflow-auto", containerClassName)}>
       <table
         ref={ref}
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn(
+          "w-full caption-bottom font-[family-name:var(--font-poppins)] text-sm antialiased",
+          className
+        )}
         {...props}
       />
     </div>
@@ -25,7 +28,7 @@ const TableHeader = React.forwardRef<
   <thead
     ref={ref}
     className={cn(
-      "border-b border-[var(--border)] bg-[var(--surface-secondary)] [&_tr]:border-b-0",
+      "border-b border-[var(--border)] bg-[var(--surface-secondary)]/90 [&_tr]:border-b-0",
       className
     )}
     {...props}
@@ -39,7 +42,10 @@ const TableBody = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <tbody
     ref={ref}
-    className={cn("bg-[var(--surface)] [&_tr:last-child]:border-0", className)}
+    className={cn(
+      "divide-y divide-[var(--border-light)] bg-[var(--surface)] [&_tr:last-child]:border-0",
+      className
+    )}
     {...props}
   />
 ));
@@ -67,7 +73,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b border-[var(--border)] transition-colors duration-150 hover:bg-[var(--table-row-hover)] data-[state=selected]:bg-[var(--section-teal)]",
+      "border-b border-[var(--border-light)] transition-colors duration-150 odd:bg-[var(--surface)] even:bg-[var(--background)]/35 hover:bg-[var(--table-row-hover)] data-[state=selected]:bg-[var(--section-teal)]",
       className
     )}
     {...props}
@@ -82,7 +88,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-11 px-4 text-center align-middle font-semibold text-xs text-[var(--text-primary)] tracking-wide uppercase [&:has([role=checkbox])]:pr-0",
+      "h-12 px-4 text-center align-middle font-[family-name:var(--font-poppins)] font-semibold text-[11.5px] text-[var(--text-primary)] tracking-[0.04em] uppercase whitespace-nowrap [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}
@@ -97,7 +103,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "p-4 align-middle text-[13px] font-normal text-[var(--text-body)] [&:has([role=checkbox])]:pr-0",
+      "px-4 py-4 align-middle font-[family-name:var(--font-poppins)] text-[13px] font-normal text-[var(--text-body)] [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}

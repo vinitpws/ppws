@@ -3,6 +3,7 @@ export const LEADER_ENDPOINTS = {
   LEADER_DATA: "/leader/global-dropdown",
   ROLES: "/leader/role",
   RISK_MANAGERS: "/riskmanager",
+  REPORTING_HEAD_DROPDOWN: "/riskmanager/reporting_head_dropdown",
   STATES: "/riskmanager/dropdown/states",
   CITIES: "/riskmanager/dropdown/:id",
   RISK_MANAGERS_LIST: "/riskmanager/list_risk_managers",

@@ -296,9 +296,10 @@ export async function uploadCompanyLogoApi(
 /* TanStack React Query Hooks                                                  */
 /* -------------------------------------------------------------------------- */
 
-export function useCompaniesQuery(params: CompanyListParams) {
+export function useCompaniesQuery(params: CompanyListParams, enabled = true) {
   return useQuery({
     queryKey: QUERY_KEYS.MASTER.COMPANY_LIST(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: () =>
       getCompanies(

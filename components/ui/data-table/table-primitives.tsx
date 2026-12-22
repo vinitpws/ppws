@@ -11,8 +11,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  ArrowUpDown,
   Columns3,
+  Download,
   Eye,
   Loader2,
   type LucideIcon,
@@ -86,29 +86,23 @@ export function TagBadge({
 }
 
 /**
- * Centered sortable column header button for TanStack Table columns.
+ * Clean centered column header label (sorting arrow removed across all tables).
  */
 export function SortableHeader({
   label,
-  onClick,
 }: {
   label: string;
-  onClick: () => void;
+  onClick?: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="mx-auto inline-flex items-center justify-center gap-1.5 font-semibold hover:text-[var(--teal-dark)] cursor-pointer"
-    >
-      <span>{label}</span>
-      <ArrowUpDown className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-    </button>
+    <span className="mx-auto inline-flex items-center justify-center font-[family-name:var(--font-poppins)] font-semibold text-[11.5px] tracking-[0.04em] text-[var(--text-primary)] select-none">
+      {label}
+    </span>
   );
 }
 
 /**
- * Interactive ACTIVE / DEACTIVE status toggle pill with Switch inside table cell.
+ * Interactive ACTIVE / DEACTIVE status toggle pill with sleek Switch & indicator dot.
  */
 export function StatusToggleCell({
   status,
@@ -125,13 +119,13 @@ export function StatusToggleCell({
     <div
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-2.5 py-1 transition-all",
+        "inline-flex items-center justify-center gap-2.5 px-1 py-0.5 font-[family-name:var(--font-poppins)] transition-opacity",
         isActive
-          ? "border-emerald-200 bg-emerald-50/80 text-[#16845B] dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-          : "border-rose-200 bg-rose-50/80 text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300",
+          ? "text-emerald-700 dark:text-emerald-300"
+          : "text-rose-700 dark:text-rose-300",
         isBusy && "opacity-60"
       )}
-      title={isActive ? "Click to deactivate" : "Click to activate"}
+      title={isActive ? "Active — click to deactivate" : "Deactive — click to activate"}
     >
       {isBusy ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
@@ -143,20 +137,33 @@ export function StatusToggleCell({
           onCheckedChange={(checked) =>
             onToggle(checked ? "ACTIVE" : "DEACTIVE")
           }
+          className={cn(
+            isActive
+              ? "data-[state=checked]:bg-emerald-600 dark:data-[state=checked]:bg-emerald-500"
+              : "data-[state=unchecked]:bg-rose-200 dark:data-[state=unchecked]:bg-rose-900/70"
+          )}
           aria-label={`Status ${status}`}
         />
       )}
-      <span
+      <button
+        type="button"
+        disabled={isBusy}
         onClick={() => {
           if (!isBusy) onToggle(isActive ? "DEACTIVE" : "ACTIVE");
         }}
         className={cn(
-          "text-[11px] font-medium tracking-wide min-w-[54px] text-left select-none",
+          "inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide min-w-[58px] text-left select-none",
           isBusy ? "cursor-not-allowed" : "cursor-pointer"
         )}
       >
-        {status}
-      </span>
+        <span
+          className={cn(
+            "h-2 w-2 rounded-full shrink-0",
+            isActive ? "bg-emerald-500" : "bg-rose-500"
+          )}
+        />
+        <span>{isActive ? "Active" : "Deactive"}</span>
+      </button>
     </div>
   );
 }
@@ -168,14 +175,20 @@ export function TableActionButtons({
   onPreview,
   onEdit,
   onEditHover,
+  onDownloadPdf,
+  isDownloadingPdf = false,
   previewLabel = "Preview",
   editLabel = "Edit",
+  downloadLabel = "PDF",
 }: {
   onPreview?: () => void;
   onEdit?: () => void;
   onEditHover?: () => void;
+  onDownloadPdf?: () => void;
+  isDownloadingPdf?: boolean;
   previewLabel?: string;
   editLabel?: string;
+  downloadLabel?: string;
 }) {
   return (
     <div
@@ -207,6 +220,24 @@ export function TableActionButtons({
         >
           <Pencil className="h-3.5 w-3.5" />
           <span>{editLabel}</span>
+        </Button>
+      )}
+      {onDownloadPdf && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isDownloadingPdf}
+          onClick={onDownloadPdf}
+          title="Download Official Profile PDF"
+          className="h-8 gap-1.5 rounded-lg border-[var(--teal)]/40 bg-[var(--section-teal)]/50 px-2.5 text-xs font-semibold text-[var(--teal-dark)] hover:bg-[var(--section-teal)]"
+        >
+          {isDownloadingPdf ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Download className="h-3.5 w-3.5" />
+          )}
+          <span>{downloadLabel}</span>
         </Button>
       )}
     </div>

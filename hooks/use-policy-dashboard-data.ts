@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { PaginationState, SortingState } from "@tanstack/react-table";
+import type { SortingState } from "@tanstack/react-table";
+import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
 import { useQuotationMeQuery } from "@/queries/quotation/quotation.queries";
 import { useQuotationCompaniesQuery } from "@/queries/quotation/quick-quotation.queries";
 import {
@@ -67,10 +68,8 @@ export function usePolicyDashboardData() {
   );
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  });
+  const { pagination, setPagination, isPaginationReady } =
+    usePersistedPagination("policy_dashboard", 10);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
@@ -202,7 +201,7 @@ export function usePolicyDashboardData() {
       field_name: activeSort?.id || undefined,
       order_type: activeSort ? (activeSort.desc ? "desc" : "asc") : undefined,
     },
-    meQuery.isSuccess
+    meQuery.isSuccess && isPaginationReady
   );
 
   const deactiveMutation = useDeactivePolicyMutation();

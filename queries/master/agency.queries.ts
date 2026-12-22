@@ -273,9 +273,10 @@ export async function activateAgencyApi(
 /* TanStack React Query Hooks                                                  */
 /* -------------------------------------------------------------------------- */
 
-export function useAgenciesQuery(params: AgencyListParams) {
+export function useAgenciesQuery(params: AgencyListParams, enabled = true) {
   return useQuery({
     queryKey: QUERY_KEYS.MASTER.AGENCY_LIST(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: () =>
       getAgencies(

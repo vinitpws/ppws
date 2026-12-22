@@ -38,11 +38,17 @@ export function DataTablePagination({
   canNextPage,
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [10, 20, 50, 100, 500],
+  pageSizeOptions = [10, 20, 50, 100, 250, 450, 500],
   isLoading = false,
 }: DataTablePaginationProps) {
   const currentPage = pageIndex + 1;
   const safePageCount = Math.max(pageCount, 1);
+
+  const normalizedOptions = React.useMemo(() => {
+    const set = new Set<number>(pageSizeOptions);
+    if (pageSize > 0) set.add(pageSize);
+    return Array.from(set).sort((a, b) => a - b);
+  }, [pageSizeOptions, pageSize]);
 
   const startRecord =
     totalItems !== undefined
@@ -57,7 +63,7 @@ export function DataTablePagination({
       : null;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 px-3.5 py-2.5 sm:px-4 sm:py-3 border-t border-[var(--border)] bg-[var(--surface-secondary)]/55 text-xs">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 px-3.5 py-2.5 sm:px-4 sm:py-3 border-t border-[var(--border)] bg-[var(--surface-secondary)]/60 font-[family-name:var(--font-poppins)] text-xs">
       {/* Left: Summary Count */}
       <div className="text-[var(--text-secondary)] font-medium text-center sm:text-left">
         {totalItems !== undefined ? (
@@ -110,7 +116,7 @@ export function DataTablePagination({
                 <SelectValue placeholder={String(pageSize)} />
               </SelectTrigger>
               <SelectContent align="end" className="min-w-[5rem] w-auto">
-                {pageSizeOptions.map((size) => (
+                {normalizedOptions.map((size) => (
                   <SelectItem key={size} value={String(size)}>
                     {size}
                   </SelectItem>

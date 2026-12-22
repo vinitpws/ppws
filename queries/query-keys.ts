@@ -61,10 +61,27 @@ export const QUERY_KEYS = {
     RECOVERY_LIST: ["commission", "recovery-list"],
   },
   LEADER: {
-    LIST: ["leader", "list"],
-    ROLES: ["leader", "roles"],
-    RISK_MANAGERS: ["leader", "risk-managers"],
-    SALES_MANAGERS: ["leader", "sales-managers"],
+    ALL: ["leader"] as const,
+    LIST: (params?: Record<string, any>) => ["leader", "list", params] as const,
+    DETAIL: (id: string) => ["leader", "detail", id] as const,
+    ROLES: ["leader", "roles"] as const,
+    GLOBAL_DROPDOWN: (role?: string) =>
+      ["leader", "global-dropdown", role || "ALL"] as const,
+    RISK_MANAGERS: ["leader", "risk-managers"] as const,
+    RISK_MANAGERS_LIST: (params?: Record<string, any>) =>
+      ["leader", "risk-managers", "list", params] as const,
+    RISK_MANAGER_DETAIL: (id: string) =>
+      ["leader", "risk-managers", "detail", id] as const,
+    SALES_MANAGERS: ["leader", "sales-managers"] as const,
+    SALES_MANAGERS_LIST: (params?: Record<string, any>) =>
+      ["leader", "sales-managers", "list", params] as const,
+    SALES_MANAGER_DETAIL: (id: string) =>
+      ["leader", "sales-managers", "detail", id] as const,
+    RM_UNDER_SM: (smUuid: string) =>
+      ["leader", "sales-managers", "risk-managers", smUuid] as const,
+    REPORTING_HEADS: ["leader", "reporting-heads"] as const,
+    STATES: ["states"] as const,
+    CITIES: (stateId: string | number) => ["cities", String(stateId)] as const,
   },
   PPL: {
     LIST: (params?: Record<string, any>) => ["ppl", "list", params],

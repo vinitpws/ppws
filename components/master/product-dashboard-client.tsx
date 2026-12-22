@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useTable,
-  type PaginationState,
   type SortingState,
 } from "@tanstack/react-table";
+import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -67,10 +67,8 @@ export function ProductDashboardClient() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | MasterStatus>(
     "ACTIVE"
   );
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  });
+  const { pagination, setPagination, isPaginationReady } =
+    usePersistedPagination("master_product", 10);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
@@ -93,12 +91,15 @@ export function ProductDashboardClient() {
     return () => clearTimeout(timer);
   }, [searchInput, debouncedSearch]);
 
-  const productsQuery = useProductsQuery({
-    page: pagination.pageIndex + 1,
-    per_page: pagination.pageSize,
-    status: statusFilter,
-    search: debouncedSearch,
-  });
+  const productsQuery = useProductsQuery(
+    {
+      page: pagination.pageIndex + 1,
+      per_page: pagination.pageSize,
+      status: statusFilter,
+      search: debouncedSearch,
+    },
+    isPaginationReady
+  );
 
   const deactivateMutation = useDeactivateProductMutation();
   const activateMutation = useActivateProductMutation();

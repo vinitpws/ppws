@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useTable,
-  type PaginationState,
   type SortingState,
 } from "@tanstack/react-table";
+import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -71,10 +71,8 @@ export function AgencyDashboardClient() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | AgencyStatus>(
     "ACTIVE"
   );
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  });
+  const { pagination, setPagination, isPaginationReady } =
+    usePersistedPagination("master_agency", 10);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
@@ -98,14 +96,17 @@ export function AgencyDashboardClient() {
   }, [searchInput, debouncedSearch]);
 
   const activeSort = sorting[0];
-  const agenciesQuery = useAgenciesQuery({
-    page: pagination.pageIndex + 1,
-    per_page: pagination.pageSize,
-    status: statusFilter,
-    search: debouncedSearch,
-    field_name: activeSort?.id || undefined,
-    order_type: activeSort ? (activeSort.desc ? "desc" : "asc") : undefined,
-  });
+  const agenciesQuery = useAgenciesQuery(
+    {
+      page: pagination.pageIndex + 1,
+      per_page: pagination.pageSize,
+      status: statusFilter,
+      search: debouncedSearch,
+      field_name: activeSort?.id || undefined,
+      order_type: activeSort ? (activeSort.desc ? "desc" : "asc") : undefined,
+    },
+    isPaginationReady
+  );
 
   const deactivateMutation = useDeactivateAgencyMutation();
   const activateMutation = useActivateAgencyMutation();

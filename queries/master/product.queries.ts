@@ -222,9 +222,10 @@ export async function activateProduct(
 /* TanStack React Query Hooks                                                  */
 /* -------------------------------------------------------------------------- */
 
-export function useProductsQuery(params: ProductListParams) {
+export function useProductsQuery(params: ProductListParams, enabled = true) {
   return useQuery({
     queryKey: QUERY_KEYS.MASTER.PRODUCT_LIST(params),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: () =>
       getProducts(params.page, params.per_page, params.status, params.search),
