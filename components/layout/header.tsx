@@ -27,28 +27,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import {
-  Menu,
-  Sun,
-  Moon,
-  Zap,
-  Snowflake,
-  Wind,
-  Check,
-  Search,
-  PanelLeftClose,
-  PanelLeft,
-  X,
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 import { NotificationPopover } from "./notification-popover";
 import { UserProfileDropdown } from "./user-profile-dropdown";
 import { ModuleSearch } from "./module-search";
@@ -57,7 +35,6 @@ import { AutoFillHeaderButton } from "./auto-fill-button";
 export function Header() {
   const pathname = usePathname();
   const { isCollapsed, toggleCollapse, openMobile } = useSidebar();
-  const { theme, resolvedTheme, setTheme } = useTheme();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -198,7 +175,6 @@ export function Header() {
             )}
           </button>
 
-          {/* Theme Switcher: Light / Dark / Cyberpunk / Christmas / Sankranti */}
           {/* Theme Switcher: Light / Dark / Cyberpunk / Christmas / Sankranti */}
           {mounted && (
             <DropdownMenu>

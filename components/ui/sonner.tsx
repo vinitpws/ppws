@@ -88,21 +88,6 @@ export function Toaster({ ...props }: ToasterProps) {
             : isDark
               ? "!border-amber-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-amber-400"
               : "!border-amber-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-amber-600",
-          success: isCyberpunk
-            ? "!border-[#00FFA3]/50 !bg-[#0C1029] !text-[#F0F9FF] [&_[data-icon]]:!text-[#00FFA3]"
-            : isDark
-              ? "!border-emerald-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-emerald-400"
-              : "!border-emerald-400/50 !bg-white !text-slate-900 [&_[data-icon]]:!text-emerald-600",
-          error: isCyberpunk
-            ? "!border-[#FF2A85]/60 !bg-[#0C1029] !text-[#F0F9FF] [&_[data-icon]]:!text-[#FF2E63]"
-            : isDark
-              ? "!border-rose-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-rose-400"
-              : "!border-rose-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-rose-600",
-          warning: isCyberpunk
-            ? "!border-[#FFE600]/55 !bg-[#0C1029] !text-[#F0F9FF] [&_[data-icon]]:!text-[#FFE600]"
-            : isDark
-              ? "!border-amber-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-amber-400"
-              : "!border-amber-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-amber-600",
           info: isDark
             ? "!border-sky-500/40 !bg-slate-900 !text-slate-100 [&_[data-icon]]:!text-sky-400"
             : "!border-sky-300/80 !bg-white !text-slate-900 [&_[data-icon]]:!text-sky-600",
