@@ -7,7 +7,6 @@ import {
 } from "@/utils/zone.utils";
 import { calculateExternalMedicalAidAmount } from "@/utils/external-medical-aid";
 import {
-  buildMemberPedArray,
   buildMemberPedPayload,
   createEmptyMedicalDeclaration,
   createEmptyPedPayload,
@@ -837,7 +836,6 @@ export function buildBajajStep4Payload({
       : applyPlan9CompulsoryRidersToFlags(rawFlags, isPlan9, effectiveSi);
     const effectiveMc = isFloater ? policyMedicalConditions : m.medical_conditions;
     const bajajPed = buildMemberPedPayload(m);
-    const pedArray = buildMemberPedArray(m);
     const cleanHasPed: "Y" | "N" = m.is_proposer_only
       ? "N"
       : m.has_pre_existing_disease === "Y"
@@ -923,7 +921,7 @@ export function buildBajajStep4Payload({
       has_pre_existing_disease: cleanHasPed,
       pre_existing_disease_details:
         cleanHasPed === "Y" ? m.pre_existing_disease_details || "" : "",
-      ped: pedArray,
+      ped: bajajPed,
       medical_questions: cleanHasPed === "Y" ? m.medical_questions : {},
       ...(memberPlan9Payload ? { plan_9: memberPlan9Payload } : {}),
       bajaj_json_members: {

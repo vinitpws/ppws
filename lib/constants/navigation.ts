@@ -202,7 +202,7 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
   },
   {
     title: "Employee Mgmt.",
-    icon: UserCog,
+    icon: Users,
     children: [{ title: "Employee", href: "/employee", matchPrefix: true }],
   },
   {

@@ -6,7 +6,8 @@ export type LeaderGender = "MALE" | "FEMALE" | "OTHER" | "";
 export type ManagerMaritalStatus = "M" | "U" | "";
 export type ManagerGender = "M" | "F" | "O" | "";
 export type ManagerSupervisorType = "LEADER" | "SALES-MANAGER";
-export type ManagerVariant = "risk_manager" | "sales_manager";
+export type ManagerRoleType = "LEADER" | "SALES-MANAGER" | "EMPLOYEE";
+export type ManagerVariant = "risk_manager" | "sales_manager" | "employee";
 
 export interface S3FileValue {
   url: string;
@@ -234,7 +235,7 @@ export interface ManagerItem {
   doj_year: string;
   reporting_head: string;
   reporting_head_name: string;
-  role_type: ManagerSupervisorType;
+  role_type: ManagerRoleType;
   leader_role: ManagerSupervisorType;
   leader_uuid: string;
   leader_name: string;
@@ -277,6 +278,9 @@ export interface ManagerListParams {
   per_page: number;
   status?: LeaderEntityStatus | "ALL";
   search?: string;
+  branch?: string;
+  department?: string;
+  role?: string;
 }
 
 export interface ManagerListResult {
@@ -319,7 +323,7 @@ export interface ManagerFormValues {
   department: string;
   reporting_head: string;
   leader_role: ManagerSupervisorType;
-  role_type: ManagerSupervisorType;
+  role_type: ManagerRoleType;
   leader_uuid: string;
   leader_name: string;
   agreement_file_url: string;

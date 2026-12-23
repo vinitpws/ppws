@@ -85,6 +85,7 @@ export function ManagerStep1Professional({
   }, [citiesQuery.data, values.city]);
 
   const isSalesManager = variant === "sales_manager";
+  const isEmployee = variant === "employee";
 
   return (
     <div className="space-y-4">
@@ -252,7 +253,10 @@ export function ManagerStep1Professional({
             </div>
 
             <div>
-              <FormFieldLabel htmlFor="mgr-marital_status" required={false}>
+              <FormFieldLabel
+                htmlFor="mgr-marital_status"
+                required={isEmployee}
+              >
                 Marital Status
               </FormFieldLabel>
               <AppSelect

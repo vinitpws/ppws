@@ -62,7 +62,7 @@ export function getManagerColumns({
 }: {
   pageIndex?: number;
   pageSize?: number;
-  entityLabel: "Risk Manager" | "Sales Manager";
+  entityLabel: "Risk Manager" | "Sales Manager" | "Employee";
   pendingStatusId: string | null;
   pendingDownloadId?: string | null;
   expandable?: boolean;
@@ -134,7 +134,12 @@ export function getManagerColumns({
         <div className="flex items-center gap-2.5 text-left min-w-[180px]">
           <ProfileAvatar
             src={row.original.profile_photo_url}
-            name={row.original.full_name}
+            name={
+              entityLabel === "Employee" &&
+              (!row.original.full_name || row.original.full_name === "—")
+                ? "EM"
+                : row.original.full_name
+            }
           />
           <div className="min-w-0">
             <p className="font-semibold text-[var(--text-primary)] truncate">
@@ -160,7 +165,7 @@ export function getManagerColumns({
     {
       id: "department",
       accessorKey: "department",
-      header: "Designation",
+      header: entityLabel === "Employee" ? "Department" : "Designation",
       cell: ({ row }) => (
         <span className="text-xs font-medium text-[var(--text-body)]">
           {row.original.department || "—"}

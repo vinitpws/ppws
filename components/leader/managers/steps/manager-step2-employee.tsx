@@ -21,11 +21,16 @@ import {
   useLeadersByRoleQuery,
   useReportingHeadDropdownQuery,
 } from "@/queries/leader/leader.queries";
-import type { ManagerFormValues, ManagerSupervisorType } from "@/types/leader";
+import type {
+  ManagerFormValues,
+  ManagerSupervisorType,
+  ManagerVariant,
+} from "@/types/leader";
 import { Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ManagerStep2Props {
+  variant?: ManagerVariant;
   values: ManagerFormValues;
   errors: ManagerFormErrors;
   updateField: <K extends keyof ManagerFormValues>(
@@ -36,6 +41,7 @@ interface ManagerStep2Props {
 }
 
 export function ManagerStep2Employee({
+  variant,
   values,
   errors,
   updateField,
@@ -45,7 +51,8 @@ export function ManagerStep2Employee({
   const rolesQuery = useLeaderRolesQuery();
   const reportingHeadQuery = useReportingHeadDropdownQuery();
   const supervisorRole: ManagerSupervisorType =
-    values.leader_role || values.role_type || "LEADER";
+    values.leader_role ||
+    (values.role_type === "SALES-MANAGER" ? "SALES-MANAGER" : "LEADER");
   const supervisorsQuery = useLeadersByRoleQuery(supervisorRole);
 
   const [preview, setPreview] = useState<{ url: string; title: string } | null>(
@@ -107,7 +114,9 @@ export function ManagerStep2Employee({
   const handleSupervisorTypeChange = (nextRole: ManagerSupervisorType) => {
     if (nextRole === supervisorRole) return;
     updateField("leader_role", nextRole);
-    updateField("role_type", nextRole);
+    if (variant !== "employee") {
+      updateField("role_type", nextRole);
+    }
     updateField("leader_uuid", "");
     updateField("leader_name", "");
   };

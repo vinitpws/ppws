@@ -42,8 +42,17 @@ export function ManagerDetailClient({ variant }: { variant: ManagerVariant }) {
   const id = typeof params?.id === "string" ? params.id : "";
 
   const isSaleManager = variant === "sales_manager";
-  const basePath = isSaleManager ? "/admin/sale_manager" : "/admin/risk-manager";
-  const entityTitle = isSaleManager ? "Sales Manager" : "Risk Manager";
+  const isEmployee = variant === "employee";
+  const basePath = isEmployee
+    ? "/employee"
+    : isSaleManager
+      ? "/admin/sale_manager"
+      : "/admin/risk-manager";
+  const entityTitle = isEmployee
+    ? "Employee"
+    : isSaleManager
+      ? "Sales Manager"
+      : "Risk Manager";
 
   const detailQuery = useManagerDetailQuery(id, variant);
   const item = detailQuery.data;
@@ -107,7 +116,9 @@ export function ManagerDetailClient({ variant }: { variant: ManagerVariant }) {
   }
 
   const supervisorLabel =
-    item.role_type === "SALES-MANAGER" ? "Sales Manager Name" : "Leader Name";
+    item.leader_role === "SALES-MANAGER" || item.role_type === "SALES-MANAGER"
+      ? "Sales Manager Name"
+      : "Leader Name";
 
   const fullAddress = [
     item.address,
@@ -196,52 +207,57 @@ export function ManagerDetailClient({ variant }: { variant: ManagerVariant }) {
         description={`Official employee dossier, hierarchy mapping, KYC documents, and bank details.`}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
-          { label: "Leader", href: "/admin/leader" },
+          {
+            label: isEmployee ? "Employee Mgmt." : "Leader",
+            href: isEmployee ? "/employee" : "/admin/leader",
+          },
           { label: entityTitle, href: basePath },
           { label: item.full_name },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={() => router.push(basePath)}
-              className="gap-1.5"
+              className="gap-1.5 self-start sm:self-auto"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4 shrink-0" />
               Back
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void handleCopyInfo()}
-              className="gap-1.5"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              Copy Info
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => downloadManagerProfilePdf(item, entityTitle)}
-              className="gap-1.5 border-[var(--teal)]/40 text-[var(--teal-dark)] hover:bg-[var(--section-teal)]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Download PDF
-            </Button>
-            <Button
-              type="button"
-              variant="teal"
-              size="sm"
-              onClick={() => router.push(`${basePath}/update/${item.uuid}`)}
-              className="gap-1.5"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              Edit
-            </Button>
+            <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleCopyInfo()}
+                className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap"
+              >
+                <Copy className="h-3.5 w-3.5 shrink-0" />
+                Copy Info
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => downloadManagerProfilePdf(item, entityTitle)}
+                className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap border-[var(--teal)]/40 text-[var(--teal-dark)] hover:bg-[var(--section-teal)]"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                Download PDF
+              </Button>
+              <Button
+                type="button"
+                variant="teal"
+                size="sm"
+                onClick={() => router.push(`${basePath}/update/${item.uuid}`)}
+                className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap"
+              >
+                <Pencil className="h-3.5 w-3.5 shrink-0" />
+                Edit
+              </Button>
+            </div>
           </div>
         }
       />

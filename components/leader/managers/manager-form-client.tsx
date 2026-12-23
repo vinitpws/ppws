@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,9 +21,25 @@ import {
   validateManagerStep,
 } from "@/components/leader/managers/manager-validation";
 import {
+  createSampleManagerDocFile,
+  getManagerStep1AutoFillValues,
+  getManagerStep2AutoFillValues,
+  getManagerStep3AutoFillTextValues,
+  getManagerStep4AutoFillTextValues,
+  useRegisterAutoFill,
+} from "@/helpers/auto-fill.helper";
+import {
+  getCitiesByStateApi,
+  getLeaderRolesApi,
+  getLeadersByRoleApi,
+  getReportingHeadDropdownApi,
+  getStatesDropdownApi,
+  uploadLeaderS3File,
   useManagerDetailQuery,
   useSaveManagerStepMutation,
 } from "@/queries/leader/leader.queries";
+import { getBranchApi } from "@/queries/master/branch.queries";
+import { QUERY_KEYS } from "@/queries/query-keys";
 import type { ManagerFormValues, ManagerVariant } from "@/types/leader";
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,13 +51,23 @@ interface ManagerFormClientProps {
 
 export function ManagerFormClient({ variant, mode }: ManagerFormClientProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const params = useParams<{ id?: string }>();
   const recordId =
     mode !== "create" && typeof params?.id === "string" ? params.id : "";
 
   const isSalesManager = variant === "sales_manager";
-  const basePath = isSalesManager ? "/admin/sale_manager" : "/admin/risk-manager";
-  const entityTitle = isSalesManager ? "Sales Manager" : "Risk Manager";
+  const isEmployee = variant === "employee";
+  const basePath = isEmployee
+    ? "/employee"
+    : isSalesManager
+      ? "/admin/sale_manager"
+      : "/admin/risk-manager";
+  const entityTitle = isEmployee
+    ? "Employee"
+    : isSalesManager
+      ? "Sales Manager"
+      : "Risk Manager";
 
   const detailQuery = useManagerDetailQuery(recordId, variant);
   const saveStepMutation = useSaveManagerStepMutation(variant);
@@ -60,10 +87,18 @@ export function ManagerFormClient({ variant, mode }: ManagerFormClientProps) {
     if (mode === "create" || !detailQuery.data) return;
     if (hydratedId === detailQuery.data.uuid) return;
     const item = detailQuery.data;
-    setValues(hydrateManagerForm(item, variant));
+    const hydrated = hydrateManagerForm(item, variant);
+    const savedStep = Math.min(4, Math.max(1, item.step || 1));
+
+    // When resuming onboarding before Step 2 is completed, avoid prefilling
+    // backend default role so the user explicitly chooses roles in Step 2.
+    if (mode === "resume" && savedStep < 2) {
+      hydrated.role = [];
+    }
+
+    setValues(hydrated);
     setEntityUuid(item.uuid);
 
-    const savedStep = Math.min(4, Math.max(1, item.step || 1));
     if (mode === "resume") {
       const nextStep = Math.min(savedStep + 1, 4);
       setCurrentStep(nextStep);
@@ -91,6 +126,190 @@ export function ManagerFormClient({ variant, mode }: ManagerFormClientProps) {
   const handleBusyCountChange = useCallback((delta: number) => {
     setBusyUploads((c) => Math.max(0, c + delta));
   }, []);
+
+  useRegisterAutoFill({
+    id: `manager-form-${variant}-step-${currentStep}`,
+    label: `${entityTitle} Step ${currentStep}`,
+    onFill: async () => {
+      if (currentStep === 1) {
+        const states = await queryClient.fetchQuery({
+          queryKey: QUERY_KEYS.LEADER.STATES,
+          queryFn: getStatesDropdownApi,
+          staleTime: 10 * 60 * 1000,
+        });
+        const preferredStateId =
+          states.find((s) => s.name.toUpperCase().includes("GUJARAT"))?.id ||
+          states[0]?.id ||
+          values.state;
+        const cities = preferredStateId
+          ? await queryClient.fetchQuery({
+              queryKey: QUERY_KEYS.LEADER.CITIES(preferredStateId),
+              queryFn: () => getCitiesByStateApi(preferredStateId),
+              staleTime: 10 * 60 * 1000,
+            })
+          : [];
+
+        setValues((prev) =>
+          getManagerStep1AutoFillValues({
+            current: prev,
+            variant,
+            states,
+            cities,
+            preferredStateId,
+          })
+        );
+        setErrors({});
+        toast.success(`${entityTitle} Step 1 details auto-filled.`);
+        return;
+      }
+
+      if (currentStep === 2) {
+        const supRole =
+          values.leader_role ||
+          (variant === "sales_manager" ? "SALES-MANAGER" : "LEADER");
+        const [branches, roles, reportingHeads, supervisors] =
+          await Promise.all([
+            queryClient.fetchQuery({
+              queryKey: ["leader", "branches-dropdown"],
+              staleTime: 10 * 60 * 1000,
+              queryFn: async () => {
+                const res = await getBranchApi(1, 500, "ACTIVE");
+                return res.items.map((b) => ({
+                  uuid: b.uuid,
+                  name: b.name,
+                  code: b.branch_code,
+                  label: b.branch_code
+                    ? `${b.name} (${b.branch_code})`
+                    : b.name,
+                  value: b.uuid,
+                }));
+              },
+            }),
+            queryClient.fetchQuery({
+              queryKey: QUERY_KEYS.LEADER.ROLES,
+              queryFn: getLeaderRolesApi,
+              staleTime: 10 * 60 * 1000,
+            }),
+            queryClient.fetchQuery({
+              queryKey: QUERY_KEYS.LEADER.REPORTING_HEADS,
+              queryFn: getReportingHeadDropdownApi,
+              staleTime: 10 * 60 * 1000,
+            }),
+            queryClient.fetchQuery({
+              queryKey: QUERY_KEYS.LEADER.GLOBAL_DROPDOWN(supRole),
+              queryFn: () => getLeadersByRoleApi(supRole),
+              staleTime: 5 * 60 * 1000,
+            }),
+          ]);
+
+        setValues((prev) =>
+          getManagerStep2AutoFillValues({
+            current: prev,
+            variant,
+            branches,
+            roles,
+            reportingHeads,
+            supervisors,
+            supervisorRole: supRole,
+          })
+        );
+        setErrors({});
+        toast.success(`${entityTitle} Step 2 details auto-filled.`);
+        return;
+      }
+
+      if (currentStep === 3) {
+        let nextValues = getManagerStep3AutoFillTextValues(values);
+        try {
+          handleBusyCountChange(1);
+          const [profileRes, frontRes, backRes, panRes] = await Promise.all([
+            nextValues.profile_photo_uuid
+              ? Promise.resolve({
+                  uuid: nextValues.profile_photo_uuid,
+                  url: nextValues.profile_photo_url,
+                })
+              : uploadLeaderS3File(
+                  createSampleManagerDocFile("sample-profile.png"),
+                  "document"
+                ),
+            nextValues.aadhar_front_uuid
+              ? Promise.resolve({
+                  uuid: nextValues.aadhar_front_uuid,
+                  url: nextValues.aadhar_front_url,
+                })
+              : uploadLeaderS3File(
+                  createSampleManagerDocFile("sample-aadhaar-front.png"),
+                  "document"
+                ),
+            nextValues.aadhar_back_uuid
+              ? Promise.resolve({
+                  uuid: nextValues.aadhar_back_uuid,
+                  url: nextValues.aadhar_back_url,
+                })
+              : uploadLeaderS3File(
+                  createSampleManagerDocFile("sample-aadhaar-back.png"),
+                  "document"
+                ),
+            nextValues.pancard_uuid
+              ? Promise.resolve({
+                  uuid: nextValues.pancard_uuid,
+                  url: nextValues.pancard_url,
+                })
+              : uploadLeaderS3File(
+                  createSampleManagerDocFile("sample-pan-card.png"),
+                  "document"
+                ),
+          ]);
+          nextValues = {
+            ...nextValues,
+            profile_photo_uuid: profileRes.uuid,
+            profile_photo_url: profileRes.url,
+            aadhar_front_uuid: frontRes.uuid,
+            aadhar_front_url: frontRes.url,
+            aadhar_back_uuid: backRes.uuid,
+            aadhar_back_url: backRes.url,
+            pancard_uuid: panRes.uuid,
+            pancard_url: panRes.url,
+          };
+        } catch {
+          // Keep text KYC fields even if sample upload fails
+        } finally {
+          handleBusyCountChange(-1);
+        }
+
+        setValues(nextValues);
+        setErrors({});
+        toast.success(`${entityTitle} Step 3 KYC documents auto-filled.`);
+        return;
+      }
+
+      if (currentStep === 4) {
+        let nextValues = getManagerStep4AutoFillTextValues(values);
+        if (!nextValues.cancel_cheque_uuid) {
+          try {
+            handleBusyCountChange(1);
+            const chequeRes = await uploadLeaderS3File(
+              createSampleManagerDocFile("sample-cancel-cheque.png"),
+              "document"
+            );
+            nextValues = {
+              ...nextValues,
+              cancel_cheque_uuid: chequeRes.uuid,
+              cancel_cheque_url: chequeRes.url,
+            };
+          } catch {
+            // Keep text bank fields even if sample upload fails
+          } finally {
+            handleBusyCountChange(-1);
+          }
+        }
+
+        setValues(nextValues);
+        setErrors({});
+        toast.success(`${entityTitle} Step 4 bank details auto-filled.`);
+      }
+    },
+  });
 
   const handleNextOrSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,7 +421,10 @@ export function ManagerFormClient({ variant, mode }: ManagerFormClientProps) {
         description={`Complete all 4 onboarding steps for ${entityTitle}.`}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
-          { label: "Leader", href: "/admin/leader" },
+          {
+            label: isEmployee ? "Employee Mgmt." : "Leader",
+            href: isEmployee ? "/employee" : "/admin/leader",
+          },
           { label: entityTitle, href: basePath },
           {
             label:
@@ -218,7 +440,13 @@ export function ManagerFormClient({ variant, mode }: ManagerFormClientProps) {
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => setConfirmBackOpen(true)}
+            onClick={() => {
+              if (mode === "update") {
+                router.push(basePath);
+              } else {
+                setConfirmBackOpen(true);
+              }
+            }}
             className="gap-1.5"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -253,6 +481,7 @@ export function ManagerFormClient({ variant, mode }: ManagerFormClientProps) {
 
         {currentStep === 2 && (
           <ManagerStep2Employee
+            variant={variant}
             values={values}
             errors={errors}
             updateField={updateField}

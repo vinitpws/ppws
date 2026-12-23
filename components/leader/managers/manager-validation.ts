@@ -2,6 +2,7 @@ import { z } from "zod";
 import type {
   ManagerFormValues,
   ManagerItem,
+  ManagerRoleType,
   ManagerSupervisorType,
   ManagerVariant,
 } from "@/types/leader";
@@ -11,6 +12,12 @@ export function createInitialManagerForm(
 ): ManagerFormValues {
   const defaultSupervisorRole: ManagerSupervisorType =
     variant === "sales_manager" ? "SALES-MANAGER" : "LEADER";
+  const defaultRoleType: ManagerRoleType =
+    variant === "employee"
+      ? "EMPLOYEE"
+      : variant === "sales_manager"
+        ? "SALES-MANAGER"
+        : "LEADER";
 
   return {
     first_name: "",
@@ -29,7 +36,7 @@ export function createInitialManagerForm(
     dob_day: "",
     dob_month: "",
     dob_year: "",
-    marital_status: "",
+    marital_status: variant === "employee" ? "M" : "",
     gender: "",
 
     emp_status: "ACTIVE",
@@ -42,7 +49,7 @@ export function createInitialManagerForm(
     department: "",
     reporting_head: "",
     leader_role: defaultSupervisorRole,
-    role_type: defaultSupervisorRole,
+    role_type: defaultRoleType,
     leader_uuid: "",
     leader_name: "",
     agreement_file_url: "",
@@ -85,13 +92,22 @@ export function getManagerStep1Schema(variant: ManagerVariant) {
           .trim()
           .min(1, "Personal mobile is required")
           .regex(/^[6-9]\d{9}$/, "Enter valid 10-digit Indian mobile starting 6-9")
-      : z
-          .string()
-          .trim()
-          .refine(
-            (val) => !val || /^[6-9]\d{9}$/.test(val),
-            "Enter valid 10-digit Indian mobile starting 6-9"
-          );
+      : variant === "employee"
+        ? z.string().trim().optional().or(z.literal(""))
+        : z
+            .string()
+            .trim()
+            .refine(
+              (val) => !val || /^[6-9]\d{9}$/.test(val),
+              "Enter valid 10-digit Indian mobile starting 6-9"
+            );
+
+  const maritalStatusSchema =
+    variant === "employee"
+      ? z.enum(["M", "U"], {
+          message: "Marital status is required",
+        })
+      : z.enum(["M", "U", ""]).optional();
 
   return z.object({
     first_name: z.string().trim().min(1, "First name is required"),
@@ -128,7 +144,7 @@ export function getManagerStep1Schema(variant: ManagerVariant) {
       .trim()
       .min(1, "DOB year is required")
       .regex(/^\d{4}$/, "Enter 4-digit year"),
-    marital_status: z.enum(["M", "U", ""]).optional(),
+    marital_status: maritalStatusSchema,
     gender: z.enum(["M", "F", "O"], {
       message: "Gender is required",
     }),
@@ -274,7 +290,13 @@ export function hydrateManagerForm(
 ): ManagerFormValues {
   const defaultSup: ManagerSupervisorType =
     variant === "sales_manager" ? "SALES-MANAGER" : "LEADER";
-  const supRole = item.role_type || item.leader_role || defaultSup;
+  const supRole: ManagerSupervisorType = item.leader_role || defaultSup;
+  const resolvedRoleType: ManagerRoleType =
+    variant === "employee"
+      ? "EMPLOYEE"
+      : item.role_type === "EMPLOYEE"
+        ? supRole
+        : item.role_type || supRole;
 
   return {
     first_name: item.first_name,
@@ -293,7 +315,7 @@ export function hydrateManagerForm(
     dob_day: item.dob_day,
     dob_month: item.dob_month,
     dob_year: item.dob_year,
-    marital_status: item.marital_status,
+    marital_status: item.marital_status || (variant === "employee" ? "M" : ""),
     gender: item.gender,
 
     emp_status: item.emp_status,
@@ -306,7 +328,7 @@ export function hydrateManagerForm(
     department: item.department,
     reporting_head: item.reporting_head,
     leader_role: supRole,
-    role_type: supRole,
+    role_type: resolvedRoleType,
     leader_uuid: item.leader_uuid,
     leader_name: item.leader_name,
     agreement_file_url: item.agreement_file_url,
@@ -354,7 +376,11 @@ export function buildManagerStepPayload(
     return {
       ...values,
       ...base,
-      ...(variant === "sales_manager" ? { role_type: "SALES-MANAGER" } : {}),
+      ...(variant === "sales_manager"
+        ? { role_type: "SALES-MANAGER" }
+        : variant === "employee"
+          ? { role_type: values.role_type || "EMPLOYEE" }
+          : {}),
       first_name: values.first_name.trim(),
       middle_name: values.middle_name.trim(),
       last_name: values.last_name.trim(),
@@ -377,9 +403,11 @@ export function buildManagerStepPayload(
   if (step === 2) {
     const date_of_joining = `${values.doj_year}-${values.doj_month.padStart(2, "0")}-${values.doj_day.padStart(2, "0")}`;
     const effectiveRoleType =
-      values.role_type ||
-      values.leader_role ||
-      (variant === "sales_manager" ? "SALES-MANAGER" : "LEADER");
+      variant === "employee"
+        ? values.role_type || values.leader_role || "EMPLOYEE"
+        : values.role_type ||
+          values.leader_role ||
+          (variant === "sales_manager" ? "SALES-MANAGER" : "LEADER");
     return {
       ...values,
       ...base,
@@ -408,7 +436,9 @@ export function buildManagerStepPayload(
       ...base,
       ...(variant === "sales_manager"
         ? { role_type: values.role_type || "SALES-MANAGER" }
-        : {}),
+        : variant === "employee"
+          ? { role_type: values.role_type || "EMPLOYEE" }
+          : {}),
       aadhar_no: values.aadhar_no.trim(),
       pan_no: values.pan_no.trim().toUpperCase(),
       driving_license_no: values.driving_license_no.trim() || undefined,

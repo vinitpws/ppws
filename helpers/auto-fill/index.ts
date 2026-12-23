@@ -8,3 +8,4 @@ export * from "./sub-product.autofill";
 export * from "./quick-quotation.autofill";
 export * from "./full-quotation.autofill";
 export * from "./policy-proposal.autofill";
+export * from "./manager.autofill";

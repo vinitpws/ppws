@@ -91,6 +91,12 @@ export const QUERY_KEYS = {
     STATES: ["states"] as const,
     CITIES: (stateId: string | number) => ["cities", String(stateId)] as const,
   },
+  EMPLOYEE: {
+    ALL: ["employees"] as const,
+    LIST: (params?: Record<string, any>) =>
+      ["employees", "list", params] as const,
+    DETAIL: (id: string) => ["employees", "detail", id] as const,
+  },
   PPL: {
     LIST: (params?: Record<string, any>) => ["ppl", "list", params],
     COUNTS: (params?: Record<string, any>) => ["ppl", "counts", params],

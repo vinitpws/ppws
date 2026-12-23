@@ -863,47 +863,50 @@ export function BajajStep4Summary({
         <button
           type="button"
           onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-          className="flex w-full items-center justify-between gap-2.5 sm:gap-3 bg-[var(--background)] px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-colors hover:bg-[var(--surface-secondary)] cursor-pointer"
+          className="flex w-full items-center justify-between gap-2.5 sm:gap-3 bg-[var(--background)] px-3.5 py-3 sm:px-4 sm:py-3.5 text-left transition-colors hover:bg-[var(--surface-secondary)] cursor-pointer"
         >
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-              <span
-                className={cn(
-                  "flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full text-[11px] sm:text-xs font-bold text-white shadow-2xs",
-                  options.isProposerCard
-                    ? "bg-amber-600"
-                    : "bg-gradient-to-br from-[#0277BD] to-[#01579B]"
-                )}
-              >
-                {options.badgeLabel}
-              </span>
-              <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
-                {fullName}
-              </span>
-              {effectiveIsProposerOnly ? (
-                <TagBadge tone="warning">PROPOSER ONLY</TagBadge>
-              ) : (
-                member.relation && (
-                  <TagBadge tone="blue">{member.relation}</TagBadge>
-                )
+          <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <span
+              className={cn(
+                "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-2xs",
+                options.isProposerCard
+                  ? "bg-amber-600"
+                  : "bg-gradient-to-br from-[#0277BD] to-[#01579B]"
               )}
-              {isHead && <TagBadge tone="success">Head Member</TagBadge>}
-              {memberNonStp && <TagBadge tone="warning">Non-STP</TagBadge>}
-              {hasErrors && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--error)]">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  Incomplete
-                </span>
-              )}
-            </div>
+            >
+              {options.badgeLabel}
+            </span>
 
-            <p className="text-[11px] text-[var(--text-secondary)] pl-8 sm:pl-9 truncate">
-              DOB: {dobDisplay || "—"} {age !== "—" ? `(${age} yrs)` : ""} •{" "}
-              Gender: {member.gender || "—"}
-              {member.gross_income
-                ? ` • Income: ₹${Number(member.gross_income).toLocaleString("en-IN")}`
-                : ""}
-            </p>
+            <div className="flex flex-col gap-1 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate max-w-full">
+                  {fullName}
+                </span>
+                {effectiveIsProposerOnly ? (
+                  <TagBadge tone="warning">PROPOSER ONLY</TagBadge>
+                ) : (
+                  member.relation && (
+                    <TagBadge tone="blue">{member.relation}</TagBadge>
+                  )
+                )}
+                {isHead && <TagBadge tone="success">Head Member</TagBadge>}
+                {memberNonStp && <TagBadge tone="warning">Non-STP</TagBadge>}
+                {hasErrors && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--error)]">
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    Incomplete
+                  </span>
+                )}
+              </div>
+
+              <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
+                DOB: {dobDisplay || "—"} {age !== "—" ? `(${age} yrs)` : ""} •{" "}
+                Gender: {member.gender || "—"}
+                {member.gross_income
+                  ? ` • Income: ₹${Number(member.gross_income).toLocaleString("en-IN")}`
+                  : ""}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -1538,45 +1541,50 @@ export function BajajStep4Summary({
   return (
     <div className="animate-fadeIn flex flex-col justify-between min-h-[500px] space-y-4 sm:space-y-6">
       {/* Section A: Header & Summary Pills */}
-      <Card className="border-[var(--border)] border-t-4 border-t-[#0277BD] bg-[var(--surface)] shadow-2xs">
-        <CardHeader className="border-b border-[var(--border)] bg-gradient-to-r from-[#EAF3FA]/65 to-transparent px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 dark:from-sky-950/25">
-          <div className="space-y-0.5">
-            <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-extrabold text-[#0277BD] dark:text-sky-300">
-              <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] border border-[#BFDBFE] text-[#0277BD] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300">
-                <Users className="h-4 w-4" />
-              </span>
-              4. Member Details &amp; Document Uploads
-            </CardTitle>
-            <p className="text-xs text-[var(--text-secondary)] pl-9 sm:pl-10">
-              Review member demographics, upload Aadhaar &amp; PAN documents, and toggle medical riders.
-            </p>
+      <Card className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
+        <CardHeader className="border-b border-[var(--border)] bg-gradient-to-r from-[#EAF3FA]/70 via-[#EAF3FA]/30 to-transparent px-4 py-4 sm:px-6 sm:py-4.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 dark:from-sky-950/30 dark:via-sky-950/10">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] border border-[#BFDBFE] text-[#0277BD] shadow-2xs dark:border-sky-800/60 dark:bg-sky-950/45 dark:text-sky-300">
+              <Users className="h-4.5 w-4.5" />
+            </span>
+            <div className="space-y-0.5 min-w-0">
+              <CardTitle className="text-sm sm:text-base font-extrabold tracking-tight text-[#0277BD] dark:text-sky-300">
+                4. Member Details &amp; Document Uploads
+              </CardTitle>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                Review member demographics, upload Aadhaar &amp; PAN documents, and toggle medical riders.
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2 pl-9 lg:pl-0">
-            {!selfCovered && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                1 Proposer (Not Insured)
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center xl:justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {!selfCovered && (
+                <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  1 Proposer (Not Insured)
+                </span>
+              )}
+              <span className="inline-flex flex-1 sm:flex-initial h-9 items-center justify-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EAF3FA] px-3 text-xs font-bold text-[#0277BD] whitespace-nowrap dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300">
+                {insuredCount} Insured Member(s)
               </span>
-            )}
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EAF3FA] px-2.5 py-0.5 text-[11px] font-bold text-[#0277BD] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300">
-              {insuredCount} Insured Member(s)
-            </span>
-            <label className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none">
-              <Checkbox
-                checked={selfCovered}
-                onCheckedChange={(c) => handleToggleSelfCovered(Boolean(c))}
-              />
-              <span>Self Covered</span>
-            </label>
+              <label className="inline-flex flex-1 sm:flex-initial h-9 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text-primary)] shadow-2xs transition-colors hover:bg-[var(--surface-secondary)] cursor-pointer select-none whitespace-nowrap">
+                <Checkbox
+                  checked={selfCovered}
+                  onCheckedChange={(c) => handleToggleSelfCovered(Boolean(c))}
+                />
+                <span>Self Covered</span>
+              </label>
+            </div>
+
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleAddMember}
-              className="gap-1.5 border-[#BFDBFE] bg-[#EAF3FA]/40 text-[#0277BD] hover:bg-[#EAF3FA] dark:border-sky-800/60 dark:text-sky-300"
+              className="w-full sm:w-auto h-9 rounded-xl gap-1.5 border-[#0277BD]/30 bg-[var(--surface)] px-3.5 text-xs font-semibold text-[#0277BD] shadow-2xs hover:bg-[#EAF3FA] hover:border-[#0277BD]/55 dark:border-sky-800/60 dark:text-sky-300 dark:hover:bg-sky-950/35"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 shrink-0" />
               Add Member
             </Button>
           </div>

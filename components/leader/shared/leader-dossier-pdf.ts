@@ -18,7 +18,7 @@ function isPdf(url?: string): boolean {
 }
 
 interface LetterheadDossierData {
-  entityTitle: "Leader" | "Risk Manager" | "Sales Manager";
+  entityTitle: "Leader" | "Risk Manager" | "Sales Manager" | "Employee";
   full_name: string;
   first_name: string;
   middle_name: string;
@@ -619,14 +619,16 @@ export function downloadLeaderProfilePdf(item: LeaderItem): void {
 }
 
 /**
- * Generates Prime Wealthcare Company Letterhead PDF for Risk Manager & Sales Manager.
+ * Generates Prime Wealthcare Company Letterhead PDF for Risk Manager, Sales Manager & Employee.
  */
 export function downloadManagerProfilePdf(
   item: ManagerItem,
-  entityTitle: "Risk Manager" | "Sales Manager"
+  entityTitle: "Risk Manager" | "Sales Manager" | "Employee"
 ): void {
   const supervisorLabel =
-    item.role_type === "SALES-MANAGER" ? "Sales Manager Name" : "Leader Name";
+    item.leader_role === "SALES-MANAGER" || item.role_type === "SALES-MANAGER"
+      ? "Sales Manager Name"
+      : "Leader Name";
   const maritalLabel =
     item.marital_status === "M"
       ? "MARRIED"

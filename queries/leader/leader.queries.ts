@@ -20,7 +20,9 @@ import type {
   ManagerItem,
   ManagerListParams,
   ManagerListResult,
+  ManagerRoleType,
   ManagerSupervisorType,
+  ManagerVariant,
   ReportingHeadOption,
   S3FileValue,
   StateOption,
@@ -653,11 +655,21 @@ export function normalizeManager(inputRaw: any): ManagerItem {
           ? "O"
           : "";
 
-  const rawSupRole = String(
+  const rawRoleType = String(
     raw?.role_type || raw?.leader_role || "LEADER"
   ).toUpperCase();
-  const role_type: ManagerSupervisorType =
-    rawSupRole.includes("SALES") ? "SALES-MANAGER" : "LEADER";
+  const role_type: ManagerRoleType = rawRoleType.includes("EMPLOYEE")
+    ? "EMPLOYEE"
+    : rawRoleType.includes("SALES")
+      ? "SALES-MANAGER"
+      : "LEADER";
+
+  const rawLeaderRole = String(
+    raw?.leader_role || raw?.role_type || "LEADER"
+  ).toUpperCase();
+  const leader_role: ManagerSupervisorType = rawLeaderRole.includes("SALES")
+    ? "SALES-MANAGER"
+    : "LEADER";
 
   const status = normalizeStatus(raw?.status ?? raw?.emp_status);
 
@@ -746,7 +758,7 @@ export function normalizeManager(inputRaw: any): ManagerItem {
         ""
     ).trim(),
     role_type,
-    leader_role: role_type,
+    leader_role,
     leader_uuid: String(raw?.leader_uuid || raw?.supervisor_uuid || "").trim(),
     leader_name: String(
       raw?.leader_name || raw?.sales_manager_name || raw?.supervisor_name || ""
@@ -1154,6 +1166,82 @@ export async function getRiskManagerDetailsApi(
 
 export const getSaleManagerDetailsApi = getRiskManagerDetailsApi;
 
+export async function listEmployeeApi(
+  params: ManagerListParams
+): Promise<ManagerListResult> {
+  const res = await apiClient.get<any>(LEADER_ENDPOINTS.RISK_MANAGERS_LIST, {
+    params: {
+      page: params.page,
+      per_page: params.per_page,
+      search: params.search?.trim() || undefined,
+      status:
+        params.status && params.status !== "ALL" ? params.status : undefined,
+      role:
+        params.role && params.role !== "ALL" ? params.role : "employee",
+      ...(params.branch && params.branch !== "ALL"
+        ? { branch: params.branch }
+        : {}),
+      ...(params.department && params.department !== "ALL"
+        ? { department: params.department }
+        : {}),
+    },
+  });
+
+  if (!res.success) {
+    throw new Error(res.message || "Failed to load employees.");
+  }
+
+  const payload = res.data;
+  const rawItems = extractArray(payload);
+  const { total, totalPages } = extractPaginationMeta(
+    res,
+    payload,
+    rawItems.length,
+    params.per_page
+  );
+
+  return {
+    items: rawItems.map(normalizeManager),
+    total,
+    page: params.page,
+    perPage: params.per_page,
+    totalPages,
+  };
+}
+
+export async function createEmployeeApi(payload: Record<string, any>) {
+  const finalPayload = {
+    ...payload,
+    ...(payload?.step !== undefined ? { step: Number(payload.step) } : {}),
+    role_type: payload.role_type || "EMPLOYEE",
+  };
+  const res = await apiClient.post<any>(
+    LEADER_ENDPOINTS.RISK_MANAGERS,
+    finalPayload
+  );
+  if (!res.success) {
+    const err = new Error(
+      res.message || "Failed to save employee."
+    ) as Error & { fieldErrors?: Record<string, unknown> };
+    err.fieldErrors = res.errors;
+    throw err;
+  }
+  const raw = res.data?.data ?? res.data;
+  const uuid = String(
+    raw?.uuid ??
+      res.data?.uuid ??
+      raw?.employee_uuid ??
+      raw?.risk_manager_uuid ??
+      raw?.id ??
+      payload?.uuid ??
+      ""
+  ).trim();
+  return { data: raw, uuid, message: res.message };
+}
+
+export const getEmployeeDetailsApi = getRiskManagerDetailsApi;
+export const statusUpdateEmployeeApi = statusUpdateManagerApi;
+
 export async function statusUpdateManagerApi(
   id: string,
   payload: { status: LeaderEntityStatus }
@@ -1374,29 +1462,43 @@ export function useSaleManagersListQuery(
   });
 }
 
+export function useEmployeesListQuery(
+  params: ManagerListParams,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: QUERY_KEYS.EMPLOYEE.LIST(params),
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: () => listEmployeeApi(params),
+  });
+}
+
 export function useManagerDetailQuery(
   uuid: string,
-  variant: "risk_manager" | "sales_manager"
+  variant: ManagerVariant
 ) {
   return useQuery({
     queryKey:
       variant === "sales_manager"
         ? QUERY_KEYS.LEADER.SALES_MANAGER_DETAIL(uuid)
-        : QUERY_KEYS.LEADER.RISK_MANAGER_DETAIL(uuid),
+        : variant === "employee"
+          ? QUERY_KEYS.EMPLOYEE.DETAIL(uuid)
+          : QUERY_KEYS.LEADER.RISK_MANAGER_DETAIL(uuid),
     enabled: Boolean(uuid),
     queryFn: () => getRiskManagerDetailsApi(uuid),
   });
 }
 
-export function useSaveManagerStepMutation(
-  variant: "risk_manager" | "sales_manager"
-) {
+export function useSaveManagerStepMutation(variant: ManagerVariant) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: Record<string, any>) =>
       variant === "sales_manager"
         ? createSaleManagerApi(payload)
-        : createRiskManagerApi(payload),
+        : variant === "employee"
+          ? createEmployeeApi(payload)
+          : createRiskManagerApi(payload),
     onSuccess: (_data, vars) => {
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.LEADER.RISK_MANAGERS,
@@ -1404,12 +1506,17 @@ export function useSaveManagerStepMutation(
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.LEADER.SALES_MANAGERS,
       });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.EMPLOYEE.ALL,
+      });
       if (vars?.uuid) {
         void queryClient.invalidateQueries({
           queryKey:
             variant === "sales_manager"
               ? QUERY_KEYS.LEADER.SALES_MANAGER_DETAIL(String(vars.uuid))
-              : QUERY_KEYS.LEADER.RISK_MANAGER_DETAIL(String(vars.uuid)),
+              : variant === "employee"
+                ? QUERY_KEYS.EMPLOYEE.DETAIL(String(vars.uuid))
+                : QUERY_KEYS.LEADER.RISK_MANAGER_DETAIL(String(vars.uuid)),
         });
       }
     },
@@ -1427,6 +1534,9 @@ export function useManagerStatusUpdateMutation() {
       });
       void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.LEADER.SALES_MANAGERS,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.EMPLOYEE.ALL,
       });
     },
   });
