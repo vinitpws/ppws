@@ -33,31 +33,31 @@ export default function DashboardLayout({
         {/* Top Fixed Header */}
         <Header />
 
-        {/* Primary Page Landmark */}
+        {/* Primary Scrollable Workspace Content */}
         <main
           id="main-content"
           aria-label="Workspace content"
-          className="flex flex-1 flex-col min-h-0 overflow-y-auto overscroll-contain"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
         >
-          <div className="flex-1 min-w-0">{children}</div>
-
-          {/* Semantic Footer inside scroll container so mobile & 13" laptops keep full viewport height */}
-          <footer className="mt-auto shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-3.5 sm:px-5 2xl:px-6 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-0.5 sm:gap-3">
-            <p className="text-center sm:text-left text-[11px] sm:text-xs text-[var(--text-secondary)] leading-tight">
-              &copy; {new Date().getFullYear()}{" "}
-              <span className="font-semibold text-[var(--text-primary)]">
-                Prime Wealth Solutions Pvt. Ltd.
-              </span>
-              <span className="hidden sm:inline text-[var(--text-muted)]">
-                {" "}All rights reserved.
-              </span>
-            </p>
-            <p className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] text-[var(--text-muted)] leading-tight">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#176B64]" />
-              <span>Insurance &amp; Financial Services Portal</span>
-            </p>
-          </footer>
+          {children}
         </main>
+
+        {/* Fixed Bottom Footer (stays pinned outside scrollable content) */}
+        <footer className="shrink-0 z-10 border-t border-[var(--border)] bg-[var(--surface)] px-3.5 sm:px-5 2xl:px-6 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-0.5 sm:gap-3">
+          <p className="text-center sm:text-left text-[11px] sm:text-xs text-[var(--text-secondary)] leading-tight">
+            &copy; {new Date().getFullYear()}{" "}
+            <span className="font-semibold text-[var(--text-primary)]">
+              Prime Wealth Solutions Pvt. Ltd.
+            </span>
+            <span className="hidden sm:inline text-[var(--text-muted)]">
+              {" "}All rights reserved.
+            </span>
+          </p>
+          <p className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] text-[var(--text-muted)] leading-tight">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#176B64]" />
+            <span>Insurance &amp; Financial Services Portal</span>
+          </p>
+        </footer>
 
         {/* PWA Mobile Install Banner */}
         <PwaInstallBanner />

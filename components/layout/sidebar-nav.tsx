@@ -159,9 +159,16 @@ export function SidebarNav({
                   )}
                 />
                 {!isCollapsed && (
-                  <span className="truncate flex-1 tracking-tight">
-                    {item.title}
-                  </span>
+                  <>
+                    <span className="truncate flex-1 tracking-tight">
+                      {item.title}
+                    </span>
+                    {item.badge !== undefined && (
+                      <span className="shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[8.5px] leading-none font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
+                        {item.badge}
+                      </span>
+                    )}
+                  </>
                 )}
               </Link>
             );
@@ -198,6 +205,11 @@ export function SidebarNav({
                     <span className="truncate flex-1 tracking-tight">
                       {item.title}
                     </span>
+                    {item.badge !== undefined && (
+                      <span className="shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[8.5px] leading-none font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
+                        {item.badge}
+                      </span>
+                    )}
                     <ChevronDown
                       className={cn(
                         "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
@@ -247,7 +259,7 @@ export function SidebarNav({
                         />
                         <span
                           className={cn(
-                            "truncate transition-colors duration-150",
+                            "truncate flex-1 transition-colors duration-150",
                             isSubActive
                               ? "font-bold text-[var(--teal-dark)] dark:text-[var(--teal)]"
                               : "font-medium text-[var(--text-body)] group-hover/sub:text-[var(--teal-dark)]"
@@ -255,6 +267,11 @@ export function SidebarNav({
                         >
                           {sub.title}
                         </span>
+                        {sub.badge && (
+                          <span className="ml-2 shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
+                            {sub.badge}
+                          </span>
+                        )}
                       </Link>
                     );
                   })}
@@ -321,6 +338,11 @@ export function SidebarNav({
                         />
                         <span className="truncate">{sub.title}</span>
                       </span>
+                      {sub.badge && (
+                        <span className="shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
+                          {sub.badge}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}

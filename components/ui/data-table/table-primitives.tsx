@@ -274,6 +274,15 @@ export function SummaryMetricCard({
         ? "text-[var(--success)]"
         : "text-[var(--text-primary)]";
 
+  const isStringVal = typeof value === "string";
+  const valueSizeClass = !isStringVal
+    ? "text-xl sm:text-2xl"
+    : value.length > 14
+      ? "text-sm sm:text-base"
+      : value.length > 8
+        ? "text-base sm:text-lg"
+        : "text-xl sm:text-2xl";
+
   return (
     <Card
       className={cn(
@@ -281,12 +290,19 @@ export function SummaryMetricCard({
         className
       )}
     >
-      <CardContent className="p-3.5 sm:p-4 flex items-center justify-between gap-2">
-        <div className="min-w-0">
+      <CardContent className="p-3.5 sm:p-4 flex items-center justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
           <p className="text-[10.5px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] truncate">
             {label}
           </p>
-          <p className={cn("mt-1 sm:mt-1.5 text-xl sm:text-2xl font-bold tabular-nums", valueColor)}>
+          <p
+            className={cn(
+              "mt-1 sm:mt-1.5 font-bold tabular-nums truncate",
+              valueSizeClass,
+              valueColor
+            )}
+            title={isStringVal ? value : undefined}
+          >
             {typeof value === "number" ? value.toLocaleString("en-IN") : value}
           </p>
         </div>

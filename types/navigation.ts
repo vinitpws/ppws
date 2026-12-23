@@ -4,6 +4,7 @@ import { LucideIcon } from "lucide-react";
 export interface NavSubItem {
   title: string;
   href: string;
+  badge?: string;
   allowedRoles?: SystemRoleType[];
   matchPrefix?: boolean;
   activePathPrefixes?: string[];

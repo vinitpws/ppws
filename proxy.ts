@@ -37,6 +37,8 @@ export default function proxy(request: NextRequest) {
     pathname.includes("opengraph-image");
 
   const isPublicQuickQuoteRoute =
+    pathname === "/app-download" ||
+    pathname.startsWith("/app-download/") ||
     pathname === "/quick-quotations" ||
     pathname.startsWith("/quick-quotations/") ||
     pathname === "/payupayment" ||
@@ -80,7 +82,11 @@ export default function proxy(request: NextRequest) {
         pathname === "/admin/master/product" ||
         pathname.startsWith("/admin/master/product/") ||
         pathname === "/admin/master/sub-product" ||
-        pathname.startsWith("/admin/master/sub-product/")) &&
+        pathname.startsWith("/admin/master/sub-product/") ||
+        pathname === "/admin/release-management" ||
+        pathname.startsWith("/admin/release-management/") ||
+        pathname === "/admin/apk-management" ||
+        pathname.startsWith("/admin/apk-management/")) &&
       role !== SystemRole.ADMIN
     ) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
