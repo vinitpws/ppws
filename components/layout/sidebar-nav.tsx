@@ -125,107 +125,134 @@ export function SidebarNav({
 
   return (
     <>
-      <nav aria-label="Main navigation" className="space-y-1.5 2xl:space-y-2.5">
-        {visibleItems.map((item) => {
+      <nav aria-label="Main navigation" className="space-y-1.5 2xl:space-y-2">
+        {visibleItems.map((item, index) => {
           const Icon = item.icon;
           const hasChildren = Boolean(item.children && item.children.length > 0);
           const isActive = isParentMenuActive(pathname, item);
           const isExpanded = Boolean(expandedMenus[item.title]);
+          const prevItem = index > 0 ? visibleItems[index - 1] : null;
+          const showComingSoonDivider =
+            !isCollapsed &&
+            item.badge !== undefined &&
+            (!prevItem || prevItem.badge === undefined);
 
           if (!hasChildren && item.href) {
             return (
-              <Link
-                key={item.title}
-                href={item.href}
-                onClick={onItemClick}
-                onMouseEnter={(e) => handleOpenFlyout(item, e.currentTarget)}
-                onMouseLeave={scheduleCloseFlyout}
-                className={cn(
-                  "group relative flex items-center rounded-lg transition-colors duration-150 select-none cursor-pointer",
-                  isCollapsed
-                    ? "justify-center p-2.5"
-                    : "gap-3 px-3 py-2 2xl:gap-3.5 2xl:px-3.5 2xl:py-2.5 text-[13.5px] 2xl:text-sm",
-                  isActive
-                    ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--teal-dark)]"
-                    : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "h-5 w-5 shrink-0 transition-colors",
-                    isActive
-                      ? "text-[var(--teal-dark)]"
-                      : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
-                  )}
-                />
-                {!isCollapsed && (
-                  <>
-                    <span className="truncate flex-1 tracking-tight">
-                      {item.title}
+              <React.Fragment key={item.title}>
+                {showComingSoonDivider && (
+                  <div className="pt-3 pb-1 px-2">
+                    <div className="border-t border-[var(--border-light)] mb-2.5" />
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      Coming Soon
                     </span>
-                    {item.badge !== undefined && (
-                      <span className="shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[8.5px] leading-none font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
-                        {item.badge}
-                      </span>
-                    )}
-                  </>
+                  </div>
                 )}
-              </Link>
+                <Link
+                  href={item.href}
+                  onClick={onItemClick}
+                  onMouseEnter={(e) => handleOpenFlyout(item, e.currentTarget)}
+                  onMouseLeave={scheduleCloseFlyout}
+                  className={cn(
+                    "group relative flex items-center rounded-lg transition-colors duration-150 select-none cursor-pointer",
+                    isCollapsed
+                      ? "justify-center p-2.5"
+                      : "gap-3 px-3.5 py-2.5 2xl:gap-3.5 text-[13.5px] 2xl:text-sm",
+                    isActive
+                      ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0.5 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-[var(--teal-dark)]"
+                      : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]",
+                    !isActive && item.badge !== undefined && "opacity-85 hover:opacity-100"
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-5 w-5 shrink-0 transition-colors",
+                      isActive
+                        ? "text-[var(--teal-dark)]"
+                        : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
+                    )}
+                  />
+                  {!isCollapsed && (
+                    <>
+                      <span className="truncate flex-1 tracking-tight">
+                        {item.title}
+                      </span>
+                      {item.badge !== undefined && (
+                        <span className="ml-2 shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[8.5px] leading-none font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
+                          {item.badge}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </Link>
+              </React.Fragment>
             );
           }
 
           return (
-            <div key={item.title} className="space-y-1">
-              <button
-                type="button"
-                onClick={() => !isCollapsed && toggleMenu(item.title)}
-                onMouseEnter={(e) => handleOpenFlyout(item, e.currentTarget)}
-                onMouseLeave={scheduleCloseFlyout}
-                aria-expanded={!isCollapsed ? isExpanded : undefined}
-                className={cn(
-                  "group relative flex w-full items-center rounded-lg transition-colors duration-150 select-none cursor-pointer text-left",
-                  isCollapsed
-                    ? "justify-center p-2.5"
-                    : "gap-3 px-3 py-2 2xl:gap-3.5 2xl:px-3.5 2xl:py-2.5 text-[13.5px] 2xl:text-sm",
-                  isActive
-                    ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[var(--teal-dark)]"
-                    : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
-                )}
-              >
-                <Icon
+            <React.Fragment key={item.title}>
+              {showComingSoonDivider && (
+                <div className="pt-3 pb-1 px-2">
+                  <div className="border-t border-[var(--border-light)] mb-2.5" />
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Coming Soon
+                  </span>
+                </div>
+              )}
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => !isCollapsed && toggleMenu(item.title)}
+                  onMouseEnter={(e) => handleOpenFlyout(item, e.currentTarget)}
+                  onMouseLeave={scheduleCloseFlyout}
+                  aria-expanded={!isCollapsed ? isExpanded : undefined}
                   className={cn(
-                    "h-5 w-5 shrink-0 transition-colors",
+                    "group relative flex w-full items-center rounded-lg transition-colors duration-150 select-none cursor-pointer text-left",
+                    isCollapsed
+                      ? "justify-center p-2.5"
+                      : "gap-3 px-3.5 py-2.5 2xl:gap-3.5 text-[13.5px] 2xl:text-sm",
                     isActive
-                      ? "text-[var(--teal-dark)]"
-                      : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
+                      ? "bg-[var(--teal-light)] text-[var(--teal-dark)] font-semibold before:absolute before:left-0.5 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-[var(--teal-dark)]"
+                      : "text-[var(--text-primary)] font-medium hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]",
+                    !isActive && item.badge !== undefined && "opacity-85 hover:opacity-100"
                   )}
-                />
-                {!isCollapsed && (
-                  <>
-                    <span className="truncate flex-1 tracking-tight">
-                      {item.title}
-                    </span>
-                    {item.badge !== undefined && (
-                      <span className="shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[8.5px] leading-none font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
-                        {item.badge}
-                      </span>
+                >
+                  <Icon
+                    className={cn(
+                      "h-5 w-5 shrink-0 transition-colors",
+                      isActive
+                        ? "text-[var(--teal-dark)]"
+                        : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
                     )}
-                    <ChevronDown
-                      className={cn(
-                        "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
-                        isExpanded ? "rotate-180" : "rotate-0",
-                        isActive
-                          ? "text-[var(--teal-dark)]"
-                          : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
-                      )}
-                    />
-                  </>
-                )}
-              </button>
+                  />
+                  {!isCollapsed && (
+                    <>
+                      <span className="truncate flex-1 tracking-tight">
+                        {item.title}
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {item.badge !== undefined && (
+                          <span className="shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[8.5px] leading-none font-bold uppercase tracking-wider text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
+                            {item.badge}
+                          </span>
+                        )}
+                        <ChevronDown
+                          className={cn(
+                            "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
+                            isExpanded ? "rotate-180" : "rotate-0",
+                            isActive
+                              ? "text-[var(--teal-dark)]"
+                              : "text-[var(--text-secondary)] group-hover:text-[var(--teal-dark)]"
+                          )}
+                        />
+                      </div>
+                    </>
+                  )}
+                </button>
 
-              {/* Expanded Submenu List with Curved Tree Branch Connectors */}
-              {!isCollapsed && isExpanded && item.children && (
-                <div className="relative ml-6 mt-0.5 mb-1">
+                {/* Expanded Submenu List with Curved Tree Branch Connectors */}
+                {!isCollapsed && isExpanded && item.children && (
+                  <div className="relative ml-6 mt-1 mb-1.5 space-y-0.5">
                   {item.children.map((sub, idx) => {
                     const isSubActive = isRouteActive(
                       pathname,
@@ -277,7 +304,8 @@ export function SidebarNav({
                   })}
                 </div>
               )}
-            </div>
+              </div>
+            </React.Fragment>
           );
         })}
       </nav>

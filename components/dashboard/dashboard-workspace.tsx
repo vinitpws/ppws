@@ -40,6 +40,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { SystemRole } from "@/lib/constants/roles";
 import { cn } from "@/lib/utils";
 import { BajajCompetitionSection } from "@/components/dashboard/competition-card";
+import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination";
 
 const KPI_CARDS = [
   {
@@ -77,7 +78,8 @@ const RECENT_POLICIES = [
     policyNo: "PWC-HL-2026-0841",
     customer: "Aarav Mehta",
     product: "Prime Health Shield Family",
-    advisor: "Rohan Shah (Leader)",
+    advisor: "Rohan Shah",
+    advisorRole: "Leader",
     premium: 28400,
     status: "Active",
     statusTone: "success",
@@ -86,7 +88,8 @@ const RECENT_POLICIES = [
     policyNo: "PWC-TR-2026-0842",
     customer: "Priya Deshmukh",
     product: "Wealth Protector Term Plan",
-    advisor: "Neha Kulkarni (Sales Mgr)",
+    advisor: "Neha Kulkarni",
+    advisorRole: "Sales Mgr",
     premium: 42000,
     status: "Renewal Due",
     statusTone: "warning",
@@ -95,7 +98,8 @@ const RECENT_POLICIES = [
     policyNo: "PWC-MT-2026-0843",
     customer: "Vikram Patel",
     product: "Comprehensive Motor Secure",
-    advisor: "Karan Joshi (Agent)",
+    advisor: "Karan Joshi",
+    advisorRole: "Agent",
     premium: 16850,
     status: "Active",
     statusTone: "success",
@@ -104,7 +108,8 @@ const RECENT_POLICIES = [
     policyNo: "PWC-UL-2026-0844",
     customer: "Sneha Nair",
     product: "Prime Future Wealth ULIP",
-    advisor: "Ananya Verma (Risk Mgr)",
+    advisor: "Ananya Verma",
+    advisorRole: "Risk Mgr",
     premium: 75000,
     status: "Underwriting",
     statusTone: "info",
@@ -113,8 +118,59 @@ const RECENT_POLICIES = [
     policyNo: "PWC-HL-2026-0845",
     customer: "Rajesh Sharma",
     product: "Senior Care Medical Guard",
-    advisor: "Rohan Shah (Leader)",
+    advisor: "Rohan Shah",
+    advisorRole: "Leader",
     premium: 34900,
+    status: "Active",
+    statusTone: "success",
+  },
+  {
+    policyNo: "PWC-HL-2026-0846",
+    customer: "Meera Iyer",
+    product: "My Health Care Floater",
+    advisor: "Neha Kulkarni",
+    advisorRole: "Sales Mgr",
+    premium: 31200,
+    status: "Active",
+    statusTone: "success",
+  },
+  {
+    policyNo: "PWC-TR-2026-0847",
+    customer: "Siddharth Rao",
+    product: "FG Health Absolute Plan",
+    advisor: "Karan Joshi",
+    advisorRole: "Agent",
+    premium: 24500,
+    status: "Renewal Due",
+    statusTone: "warning",
+  },
+  {
+    policyNo: "PWC-HL-2026-0848",
+    customer: "Kavita Bansal",
+    product: "Prime Super Top-Up",
+    advisor: "Ananya Verma",
+    advisorRole: "Risk Mgr",
+    premium: 14750,
+    status: "Active",
+    statusTone: "success",
+  },
+  {
+    policyNo: "PWC-UL-2026-0849",
+    customer: "Arjun Malhotra",
+    product: "Guaranteed Wealth Builder",
+    advisor: "Rohan Shah",
+    advisorRole: "Leader",
+    premium: 62000,
+    status: "Underwriting",
+    statusTone: "info",
+  },
+  {
+    policyNo: "PWC-MT-2026-0850",
+    customer: "Divya Kapoor",
+    product: "Zero-Dep Auto Protect",
+    advisor: "Karan Joshi",
+    advisorRole: "Agent",
+    premium: 19300,
     status: "Active",
     statusTone: "success",
   },
@@ -135,6 +191,8 @@ export function DashboardWorkspace() {
   const [dashboardSearch, setDashboardSearch] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<(typeof STATUS_FILTERS)[number]>("All");
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState(5);
 
   const matchingModules = useMemo(() => {
     if (!dashboardSearch.trim()) return [];
@@ -153,10 +211,19 @@ export function DashboardWorkspace() {
         row.customer.toLowerCase().includes(q) ||
         row.product.toLowerCase().includes(q) ||
         row.advisor.toLowerCase().includes(q) ||
+        row.advisorRole.toLowerCase().includes(q) ||
         row.status.toLowerCase().includes(q)
       );
     });
   }, [dashboardSearch, statusFilter]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredPolicies.length / pageSize));
+  const safePageIndex = Math.min(pageIndex, pageCount - 1);
+
+  const paginatedPolicies = useMemo(() => {
+    const start = safePageIndex * pageSize;
+    return filteredPolicies.slice(start, start + pageSize);
+  }, [filteredPolicies, safePageIndex, pageSize]);
 
   return (
     <div className="flex flex-col min-h-full">
@@ -210,14 +277,20 @@ export function DashboardWorkspace() {
                 <Input
                   type="text"
                   value={dashboardSearch}
-                  onChange={(e) => setDashboardSearch(e.target.value)}
+                  onChange={(e) => {
+                    setDashboardSearch(e.target.value);
+                    setPageIndex(0);
+                  }}
                   placeholder="Search policies, customers, advisors, or modules..."
                   leftIcon={<Search className="h-4 w-4 text-[var(--text-muted)]" />}
                   rightIcon={
                     dashboardSearch ? (
                       <button
                         type="button"
-                        onClick={() => setDashboardSearch("")}
+                        onClick={() => {
+                          setDashboardSearch("");
+                          setPageIndex(0);
+                        }}
                         aria-label="Clear dashboard search"
                         className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                       >
@@ -236,7 +309,10 @@ export function DashboardWorkspace() {
                     <button
                       key={status}
                       type="button"
-                      onClick={() => setStatusFilter(status)}
+                      onClick={() => {
+                        setStatusFilter(status);
+                        setPageIndex(0);
+                      }}
                       className={cn(
                         "shrink-0 whitespace-nowrap min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-colors cursor-pointer",
                         active
@@ -367,23 +443,22 @@ export function DashboardWorkspace() {
           </div>
         </div>
 
-        {/* Recent Policy & Underwriting Activity (Mobile Cards + Desktop/MacBook Table) */}
-        <Card className="border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-[var(--border)] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6">
-            <div>
+        {/* Recent Policy & Underwriting Activity (Mobile Cards + Desktop/MacBook Table + Pagination) */}
+        <Card className="border border-[var(--border)] bg-[var(--surface)] overflow-hidden rounded-xl shadow-xs">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-4 sm:px-6 sm:py-4.5">
+            <div className="space-y-1">
               <CardTitle className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                 Recent Policy Activity
               </CardTitle>
-              <CardDescription className="text-xs">
-                Showing {filteredPolicies.length} of {RECENT_POLICIES.length}{" "}
-                recent policies across Prime Wealth Care.
+              <CardDescription className="text-xs text-[var(--text-secondary)]">
+                Latest policy issuances, renewals, and underwriting updates across Prime Wealth Care.
               </CardDescription>
             </div>
-            <Link href="/admin/policy" className="w-full sm:w-auto">
+            <Link href="/admin/policy" className="w-full sm:w-auto shrink-0">
               <Button
                 variant="secondary"
                 size="sm"
-                className="w-full sm:w-auto gap-1.5 justify-center"
+                className="w-full sm:w-auto gap-1.5 justify-center px-3.5"
               >
                 All Policies
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -393,7 +468,7 @@ export function DashboardWorkspace() {
           <CardContent className="p-0">
             {/* Mobile-First Card List */}
             <div className="block md:hidden divide-y divide-[var(--border-light)]">
-              {filteredPolicies.length === 0 ? (
+              {paginatedPolicies.length === 0 ? (
                 <div className="px-4 py-10 text-center">
                   <p className="text-sm font-semibold text-[var(--text-primary)]">
                     No matching policies found
@@ -408,6 +483,7 @@ export function DashboardWorkspace() {
                     onClick={() => {
                       setDashboardSearch("");
                       setStatusFilter("All");
+                      setPageIndex(0);
                     }}
                     className="mt-3"
                   >
@@ -415,8 +491,8 @@ export function DashboardWorkspace() {
                   </Button>
                 </div>
               ) : (
-                filteredPolicies.map((row) => (
-                  <div key={row.policyNo} className="p-3.5 space-y-2">
+                paginatedPolicies.map((row) => (
+                  <div key={row.policyNo} className="p-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold text-[var(--primary)] truncate">
                         {row.policyNo}
@@ -446,8 +522,8 @@ export function DashboardWorkspace() {
                       </span>
                     </div>
 
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div className="min-w-0">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
                           {row.customer}
                         </p>
@@ -461,7 +537,7 @@ export function DashboardWorkspace() {
                     </div>
 
                     <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                      Advisor: {row.advisor}
+                      Advisor: {row.advisor} ({row.advisorRole})
                     </p>
                   </div>
                 ))
@@ -469,23 +545,23 @@ export function DashboardWorkspace() {
             </div>
 
             {/* 13" MacBook & Desktop Table */}
-            <div className="hidden md:block [&_th]:px-3 [&_th]:h-10 [&_td]:px-3 [&_td]:py-2.5 [&_th]:text-left 2xl:[&_th]:px-4 2xl:[&_th]:h-11 2xl:[&_td]:px-4 2xl:[&_td]:py-3.5">
+            <div className="hidden md:block [&_th]:h-12 [&_th]:px-4 [&_td]:px-4 [&_td]:py-3.5 first:[&_th]:pl-6 first:[&_td]:pl-6 last:[&_th]:pr-6 last:[&_td]:pr-6">
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead>Sr. No.</TableHead>
-                    <TableHead>Policy Number</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Plan / Product</TableHead>
-                    <TableHead>Advisor</TableHead>
-                    <TableHead>Annual Premium</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="w-16 text-left">Sr. No.</TableHead>
+                    <TableHead className="text-left">Policy Number</TableHead>
+                    <TableHead className="text-left">Customer</TableHead>
+                    <TableHead className="text-left">Plan / Product</TableHead>
+                    <TableHead className="text-left">Advisor</TableHead>
+                    <TableHead className="text-right">Annual Premium</TableHead>
+                    <TableHead className="text-left">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredPolicies.length === 0 ? (
+                  {paginatedPolicies.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="py-10 text-center">
+                      <TableCell colSpan={7} className="py-12 text-center">
                         <p className="text-sm font-semibold text-[var(--text-primary)]">
                           No matching policies found
                         </p>
@@ -499,6 +575,7 @@ export function DashboardWorkspace() {
                           onClick={() => {
                             setDashboardSearch("");
                             setStatusFilter("All");
+                            setPageIndex(0);
                           }}
                           className="mt-3"
                         >
@@ -507,28 +584,37 @@ export function DashboardWorkspace() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredPolicies.map((row, idx) => (
+                    paginatedPolicies.map((row, idx) => (
                       <TableRow key={row.policyNo}>
                         <TableCell className="text-xs font-medium text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
-                          {idx + 1}
+                          {safePageIndex * pageSize + idx + 1}
                         </TableCell>
                         <TableCell className="font-mono text-xs font-semibold text-[var(--primary)] whitespace-nowrap">
                           {row.policyNo}
                         </TableCell>
-                        <TableCell className="font-medium text-[var(--text-primary)] whitespace-nowrap">
+                        <TableCell className="font-semibold text-[var(--text-primary)] whitespace-nowrap">
                           {row.customer}
                         </TableCell>
-                        <TableCell>{row.product}</TableCell>
-                        <TableCell className="text-xs text-[var(--text-secondary)]">
-                          {row.advisor}
+                        <TableCell className="text-[13px] text-[var(--text-body)] whitespace-nowrap">
+                          {row.product}
                         </TableCell>
-                        <TableCell className="font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                        <TableCell className="whitespace-nowrap">
+                          <div className="flex flex-col leading-tight">
+                            <span className="text-[13px] font-medium text-[var(--text-primary)]">
+                              {row.advisor}
+                            </span>
+                            <span className="text-[11px] text-[var(--text-secondary)]">
+                              {row.advisorRole}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                           {formatCurrency(row.premium)}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           <span
                             className={cn(
-                              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
                               row.statusTone === "success" &&
                                 "bg-[var(--section-teal)] text-[var(--success)]",
                               row.statusTone === "warning" &&
@@ -556,6 +642,21 @@ export function DashboardWorkspace() {
                 </TableBody>
               </Table>
             </div>
+
+            <DataTablePagination
+              pageIndex={safePageIndex}
+              pageSize={pageSize}
+              pageCount={pageCount}
+              totalItems={filteredPolicies.length}
+              canPreviousPage={safePageIndex > 0}
+              canNextPage={safePageIndex + 1 < pageCount}
+              onPageChange={(newPage) => setPageIndex(newPage)}
+              onPageSizeChange={(newSize) => {
+                setPageSize(newSize);
+                setPageIndex(0);
+              }}
+              pageSizeOptions={[5, 10, 20, 50]}
+            />
           </CardContent>
         </Card>
       </div>

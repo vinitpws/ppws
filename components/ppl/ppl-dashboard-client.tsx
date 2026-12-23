@@ -349,9 +349,9 @@ export function PplDashboardClient() {
         }
       />
 
-      <div className="p-3.5 sm:p-5 2xl:p-6 space-y-3.5 sm:space-y-5">
+      <div className="p-4 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
         {/* Stage Filter Strip: Single-row swipeable pills on mobile, 4/7-col grid on tablet/MacBook */}
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-2 sm:gap-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 lg:grid-cols-7 sm:overflow-visible sm:pb-0">
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 sm:gap-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 lg:grid-cols-7 sm:overflow-visible sm:pb-0">
           {STAGE_CARDS.map((card) => {
             const isSelected = selectedStage === card.key;
             const StageIcon = card.icon;
@@ -528,6 +528,7 @@ export function PplDashboardClient() {
             setPagination({ pageIndex: 0, pageSize: newSize })
           }
           onRowClick={(row) => handleRowNavigate(row)}
+          tableWrapperClassName="[&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-3.5 xl:[&_th]:px-3 xl:[&_td]:px-3 2xl:[&_th]:px-4 2xl:[&_td]:px-4 first:[&_th]:pl-4 first:[&_td]:pl-4 last:[&_th]:pr-4 last:[&_td]:pr-4"
           renderMobileCard={(row: PplProspect) => {
             const lower = row.prospect_status.toLowerCase();
             const statusTone =

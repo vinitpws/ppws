@@ -56,14 +56,14 @@ export function MobileSidebar() {
       />
 
       {/* Drawer */}
-      <aside className="fixed inset-y-0 left-0 w-[290px] max-w-[85vw] bg-[var(--surface)] shadow-2xl flex flex-col border-r border-[var(--border)] animate-in slide-in-from-left duration-200">
+      <aside className="fixed inset-y-0 left-0 w-[296px] max-w-[85vw] bg-[var(--surface)] shadow-2xl flex flex-col border-r border-[var(--border)] animate-in slide-in-from-left duration-200">
         {/* Brand Header */}
-        <div className="relative flex h-14 shrink-0 items-center justify-center border-b border-[var(--border)] bg-[var(--surface)] px-12">
+        <div className="relative flex h-16 shrink-0 items-center justify-center border-b border-[var(--border)] bg-[var(--surface)] pl-4 pr-14 py-2.5">
           <SidebarBrand onNavigate={closeMobile} />
           <button
             type="button"
             onClick={closeMobile}
-            className="absolute right-3 text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-secondary)] cursor-pointer shrink-0 transition-colors"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-2 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-secondary)] cursor-pointer shrink-0 transition-colors"
             aria-label="Close navigation menu"
           >
             <X className="h-4 w-4" />
@@ -76,13 +76,18 @@ export function MobileSidebar() {
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--background)] px-4 py-3 flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
-            Prime Wealth Care
-          </span>
-          <span className="text-[10px] font-medium text-[var(--text-secondary)] truncate">
-            {ROLE_LABELS[currentRole]}
-          </span>
+        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] p-3.5">
+          <div className="rounded-xl bg-[var(--background)] px-3.5 py-2.5 border border-[var(--border)] flex items-center justify-between gap-2 shadow-2xs">
+            <div className="min-w-0">
+              <p className="text-[11.5px] font-semibold text-[var(--text-primary)] leading-tight truncate">
+                Prime Wealth Care
+              </p>
+              <p className="text-[10.5px] text-[var(--text-secondary)] leading-tight mt-0.5 truncate">
+                {ROLE_LABELS[currentRole]}
+              </p>
+            </div>
+            <span className="h-2 w-2 rounded-full bg-[var(--success)] shrink-0" />
+          </div>
         </div>
       </aside>
     </div>

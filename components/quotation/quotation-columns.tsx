@@ -21,7 +21,7 @@ export const QUOTATION_COLUMN_DEFS: {
     { id: "created_at", label: "Date", defaultVisible: true },
     { id: "full_name", label: "Contact Name", defaultVisible: true },
     { id: "mobile", label: "Mobile", defaultVisible: true },
-    { id: "product_name", label: "Product", defaultVisible: true },
+    { id: "product_name", label: "Product / Plan", defaultVisible: true },
     { id: "company_name", label: "Company", defaultVisible: true },
     { id: "sum_insured", label: "Sum Insured", defaultVisible: true },
     { id: "duration", label: "Duration", defaultVisible: true },
@@ -97,7 +97,10 @@ export function getQuotationColumns({
         />
       ),
       cell: ({ row }) => (
-        <span className="font-medium text-[var(--text-primary)]">
+        <span
+          className="block max-w-[165px] mx-auto truncate text-xs font-medium text-[var(--text-primary)]"
+          title={row.original.full_name}
+        >
           {row.original.full_name}
         </span>
       ),
@@ -107,7 +110,7 @@ export function getQuotationColumns({
       accessorKey: "mobile",
       header: "Mobile",
       cell: ({ row }) => (
-        <span className="font-mono text-xs text-[var(--text-primary)] whitespace-nowrap">
+        <span className="font-mono text-xs text-[var(--text-primary)] whitespace-nowrap tabular-nums">
           {row.original.mobile}
         </span>
       ),
@@ -115,15 +118,43 @@ export function getQuotationColumns({
     {
       id: "product_name",
       accessorKey: "product_name",
-      header: "Product",
-      cell: ({ row }) =>
-        row.original.product_name ? (
-          <span className="text-xs text-[var(--text-primary)]">
-            {row.original.product_name}
-          </span>
-        ) : (
-          <span className="text-xs italic text-[var(--text-muted)]">N/A</span>
-        ),
+      header: "Product / Plan",
+      cell: ({ row }) => {
+        const productName = row.original.product_name?.trim() || "";
+        const rawPlan = (
+          row.original.plan_name ||
+          row.original.sub_product_name ||
+          ""
+        ).trim();
+        const hasPlan =
+          Boolean(rawPlan) &&
+          rawPlan !== "—" &&
+          rawPlan.toUpperCase() !== "N/A" &&
+          rawPlan.toLowerCase() !== productName.toLowerCase();
+
+        return (
+          <div className="min-w-[170px] max-w-[215px] mx-auto text-center space-y-0.5">
+            {productName ? (
+              <p
+                className="truncate text-xs font-medium text-[var(--text-primary)]"
+                title={productName}
+              >
+                {productName}
+              </p>
+            ) : (
+              <p className="text-xs italic text-[var(--text-muted)]">N/A</p>
+            )}
+            {hasPlan && (
+              <p
+                className="truncate text-[11px] font-medium text-[var(--teal-dark)]"
+                title={rawPlan}
+              >
+                Plan: {rawPlan}
+              </p>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: "company_name",

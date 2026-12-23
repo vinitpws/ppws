@@ -9,6 +9,7 @@ import { authAtom } from "@/stores/auth-atom";
 import {
   saveAuthTokens,
   saveSession,
+  saveLoginCredentials,
   clearSession,
   normalizeUserProfile,
   updateStoredUser,
@@ -285,8 +286,9 @@ export function useLoginMutation() {
       clearSession();
       throw new Error(meRes.message || "Failed to load user profile");
     },
-    onSuccess: ({ accessToken, refreshToken, user }) => {
+    onSuccess: ({ accessToken, refreshToken, user }, variables) => {
       saveSession(accessToken, refreshToken, user);
+      saveLoginCredentials(variables.email, variables.password);
       setAuth({
         user,
         token: accessToken,

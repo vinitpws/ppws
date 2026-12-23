@@ -11,7 +11,13 @@ const STORAGE_KEYS = {
   TOKEN: "pws_access_token",
   REFRESH_TOKEN: "pws_refresh_token",
   USER: "pws_user_profile",
+  SAVED_CREDENTIALS: "pws_saved_credentials",
 } as const;
+
+export interface SavedLoginCredentials {
+  email: string;
+  password: string;
+}
 
 function resolveSystemRole(rawUser: any): SystemRoleType {
   const candidate =
@@ -222,4 +228,35 @@ export function getStoredUser(): UserProfile | null {
     return null;
   }
   return null;
+}
+
+/**
+ * Persist email and password in localStorage so the login form can autofill them on return.
+ */
+export function saveLoginCredentials(email: string, password: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const payload: SavedLoginCredentials = { email, password };
+    localStorage.setItem(STORAGE_KEYS.SAVED_CREDENTIALS, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+/**
+ * Retrieve previously saved login credentials from localStorage.
+ */
+export function getSavedLoginCredentials(): SavedLoginCredentials | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SAVED_CREDENTIALS);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedLoginCredentials>;
+    if (typeof parsed?.email === "string" && typeof parsed?.password === "string") {
+      return { email: parsed.email, password: parsed.password };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }

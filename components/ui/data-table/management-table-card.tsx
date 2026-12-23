@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination";
+import { cn } from "@/lib/utils";
 import { Inbox } from "lucide-react";
 
 interface ManagementTableCardProps {
@@ -36,6 +37,7 @@ interface ManagementTableCardProps {
   errorTitle: string;
   emptyTitle: string;
   emptyDescription: string;
+  tableWrapperClassName?: string;
 }
 
 /**
@@ -63,6 +65,7 @@ export function ManagementTableCard({
   errorTitle,
   emptyTitle,
   emptyDescription,
+  tableWrapperClassName,
 }: ManagementTableCardProps) {
   const rows: any[] = table.getRowModel().rows ?? [];
   const visibleCols: any[] = table.getVisibleLeafColumns() ?? [];
@@ -155,11 +158,12 @@ export function ManagementTableCard({
       )}
 
       <div
-        className={
+        className={cn(
           renderMobileCard
             ? "hidden md:block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-12 [&_th]:px-3.5 [&_td]:px-3.5 2xl:[&_th]:h-12 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
-            : "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-12 [&_th]:px-3.5 [&_td]:px-3.5 2xl:[&_th]:h-12 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
-        }
+            : "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-12 [&_th]:px-3.5 [&_td]:px-3.5 2xl:[&_th]:h-12 2xl:[&_th]:px-4 2xl:[&_td]:px-4",
+          tableWrapperClassName
+        )}
       >
         <Table
           containerClassName={

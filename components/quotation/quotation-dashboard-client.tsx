@@ -184,38 +184,76 @@ export function QuotationDashboardClient() {
   };
 
   const handleExportPdf = () => {
+    const escapeHtml = (value: string | number | null | undefined) =>
+      String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+    const formatSumInsured = (raw: string | number | null | undefined) => {
+      const num = Number(raw);
+      if (raw !== null && raw !== undefined && raw !== "" && !isNaN(num) && num > 0) {
+        return `₹${num.toLocaleString("en-IN")}`;
+      }
+      return raw ? String(raw) : "—";
+    };
+
+    const bajajCount = allItems.filter((r) => r.is_bajaj).length;
+    const generaliCount = allItems.length - bajajCount;
+    const statusLabel = statusFilter === "ALL" ? "All Statuses" : statusFilter;
+
     openPrintReportWindow({
-      title: "Quotation Dashboard - Prime Wealth Care",
-      heading: "Prime Wealth Care — Quotation Dashboard",
-      subtitle: `Generated on ${new Date().toLocaleString()} | Total quotations: ${allItems.length}`,
+      title: "Quotation Dashboard - Prime Wealthcare Solution",
+      heading: "Quotation Dashboard",
+      subtitle: `Total Quotations: ${allItems.length} • ${statusLabel}`,
+      summaryItems: [
+        { label: "Total Quotations", value: allItems.length },
+        { label: "Bajaj General", value: bajajCount },
+        { label: "Generali Central", value: generaliCount },
+        { label: "Status Filter", value: statusLabel },
+      ],
       headers: [
         "#",
         "Quotation",
         "Date",
         "Contact Name",
         "Mobile",
-        "Product",
+        "Product / Plan",
         "Company",
         "Sum Insured",
         "Duration",
       ],
       bodyRowsHtml: allItems
-        .map(
-          (r, idx) => `
+        .map((r, idx) => {
+          const productName = r.product_name?.trim() || "N/A";
+          const rawPlan = (r.plan_name || r.sub_product_name || "").trim();
+          const hasPlan =
+            Boolean(rawPlan) &&
+            rawPlan !== "—" &&
+            rawPlan.toUpperCase() !== "N/A" &&
+            rawPlan.toLowerCase() !== productName.toLowerCase();
+
+          return `
           <tr>
-            <td>${idx + 1}</td>
-            <td><strong>${r.unique_code}</strong></td>
-            <td>${formatQuotationDateEnIn(r.created_at)}</td>
-            <td>${r.full_name}</td>
-            <td>${r.mobile}</td>
-            <td>${r.product_name || "N/A"}</td>
-            <td>${r.is_bajaj ? "BAJAJ" : "GENERALI"}</td>
-            <td>${r.sum_insured}</td>
-            <td>${r.duration}</td>
-          </tr>`
-        )
+            <td class="nowrap text-center muted">${idx + 1}</td>
+            <td class="nowrap mono"><strong>${escapeHtml(r.unique_code || "—")}</strong></td>
+            <td class="nowrap">${escapeHtml(formatQuotationDateEnIn(r.created_at))}</td>
+            <td><strong>${escapeHtml(r.full_name || "—")}</strong></td>
+            <td class="nowrap mono">${escapeHtml(r.mobile || "—")}</td>
+            <td>
+              <div>${escapeHtml(productName)}</div>
+              ${hasPlan ? `<div class="muted">Plan: ${escapeHtml(rawPlan)}</div>` : ""}
+            </td>
+            <td class="nowrap"><span class="badge ${r.is_bajaj ? "badge-bajaj" : "badge-gc"}">${r.is_bajaj ? "BAJAJ" : "GENERALI"}</span></td>
+            <td class="nowrap text-right"><strong>${escapeHtml(formatSumInsured(r.sum_insured))}</strong></td>
+            <td class="nowrap">${escapeHtml(r.duration || "—")}</td>
+          </tr>`;
+        })
         .join(""),
       hasRows: allItems.length > 0,
+      footerNote: "Prime Wealthcare Solution • Quotation Dashboard Report",
     });
   };
 
@@ -437,6 +475,7 @@ export function QuotationDashboardClient() {
             setPagination({ pageIndex: 0, pageSize: newSize })
           }
           onRowClick={handleViewDetails}
+          tableWrapperClassName="[&_th]:px-2 [&_td]:px-2 [&_td]:py-3 xl:[&_th]:px-2.5 xl:[&_td]:px-2.5 2xl:[&_th]:px-3.5 2xl:[&_td]:px-3.5 first:[&_th]:pl-3.5 first:[&_td]:pl-3.5 last:[&_th]:pr-3.5 last:[&_td]:pr-3.5"
           renderMobileCard={(row: QuotationItem) => {
             const rawSum = row.sum_insured;
             const numSum = Number(rawSum);
@@ -445,6 +484,13 @@ export function QuotationDashboardClient() {
                 ? `₹${numSum.toLocaleString("en-IN")}`
                 : rawSum || "—";
             const isBusy = startingPolicyId === row.uuid;
+            const productName = row.product_name?.trim() || "N/A";
+            const rawPlan = (row.plan_name || row.sub_product_name || "").trim();
+            const hasPlan =
+              Boolean(rawPlan) &&
+              rawPlan !== "—" &&
+              rawPlan.toUpperCase() !== "N/A" &&
+              rawPlan.toLowerCase() !== productName.toLowerCase();
             return (
               <MobileRecordCard
                 onClick={() => handleViewDetails(row)}
@@ -471,7 +517,8 @@ export function QuotationDashboardClient() {
                 title={row.full_name}
                 subtitle={
                   <span>
-                    {row.mobile} • {row.product_name || "N/A"}
+                    {row.mobile} • {productName}
+                    {hasPlan ? ` (${rawPlan})` : ""}
                   </span>
                 }
                 metrics={[

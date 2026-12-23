@@ -50,7 +50,7 @@ export function SidebarBrand({
             <img
               src="/Final-logo.svg"
               alt="Prime Wealth Care"
-              className="h-11 2xl:h-13 w-auto max-w-[208px] 2xl:max-w-[236px] object-contain object-center select-none"
+              className="h-10 sm:h-11 2xl:h-12 w-auto max-w-[200px] 2xl:max-w-[232px] object-contain object-center select-none"
               onError={() => setLogoError(true)}
             />
           </div>

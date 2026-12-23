@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import {
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useLoginMutation } from "@/queries/auth/use-auth-query"
 import { getDeviceInfo } from "@/lib/device/device-detector"
+import { getSavedLoginCredentials } from "@/lib/auth/session"
 import { loginSchema, LoginFormData } from "@/lib/validators/auth.schema"
 import { validateWithZod } from "@/lib/validators/form-helper"
 
@@ -34,6 +35,20 @@ export function LoginForm() {
   const [logoError, setLogoError] = useState(false)
 
   const loginMutation = useLoginMutation()
+
+  useEffect(() => {
+    const saved = getSavedLoginCredentials()
+    if (!saved) return
+
+    setFormData((prev) => {
+      if (prev.email || prev.password) return prev
+      return {
+        ...prev,
+        email: saved.email,
+        password: saved.password,
+      }
+    })
+  }, [])
 
   const handleInputChange = (field: keyof LoginFormData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }))

@@ -37,7 +37,7 @@ export function getPplColumns({
       id: "sr_no",
       header: "Sr. No.",
       cell: ({ row }) => (
-        <span className="text-xs font-medium text-[var(--text-secondary)]">
+        <span className="inline-block min-w-[24px] text-center text-xs font-medium text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
           {pageIndex * pageSize + row.index + 1}
         </span>
       ),
@@ -47,12 +47,18 @@ export function getPplColumns({
       accessorKey: "name",
       header: "Prospect Name",
       cell: ({ row }) => (
-        <div className="min-w-[140px] text-center">
-          <p className="font-medium text-[var(--text-primary)]">
+        <div className="max-w-[175px] mx-auto text-center space-y-0.5">
+          <p
+            className="truncate text-[13px] font-semibold text-[var(--text-primary)]"
+            title={row.original.name}
+          >
             {row.original.name}
           </p>
           {row.original.city && (
-            <p className="text-[11px] font-normal text-[var(--text-secondary)]">
+            <p
+              className="truncate text-[11px] font-normal text-[var(--text-secondary)]"
+              title={row.original.city}
+            >
               {row.original.city}
             </p>
           )}
@@ -63,12 +69,15 @@ export function getPplColumns({
       id: "contact",
       header: "Mobile / Email",
       cell: ({ row }) => (
-        <div className="min-w-[155px] space-y-0.5 text-center">
-          <p className="text-xs font-normal text-[var(--text-primary)]">
+        <div className="space-y-0.5 text-center">
+          <p className="font-mono text-xs font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
             {row.original.mobile}
           </p>
           {row.original.email && row.original.email !== "—" && (
-            <p className="text-[11px] font-normal text-[var(--text-secondary)] truncate max-w-[190px] mx-auto">
+            <p
+              className="text-[11px] font-normal text-[var(--text-secondary)] truncate max-w-[155px] mx-auto"
+              title={row.original.email}
+            >
               {row.original.email}
             </p>
           )}
@@ -87,11 +96,25 @@ export function getPplColumns({
       id: "assigned_rm",
       accessorKey: "assigned_rm",
       header: "Assigned RM",
-      cell: ({ row }) => (
-        <span className="text-xs font-normal text-[var(--text-primary)]">
-          {row.original.assigned_rm}
-        </span>
-      ),
+      cell: ({ row }) => {
+        const rm = row.original.assigned_rm?.trim();
+        const isUnassigned = !rm || rm.toLowerCase() === "unassigned";
+        if (isUnassigned) {
+          return (
+            <span className="text-xs italic text-[var(--text-muted)] whitespace-nowrap">
+              Unassigned
+            </span>
+          );
+        }
+        return (
+          <span
+            className="block max-w-[165px] mx-auto truncate text-xs font-medium text-[var(--text-primary)]"
+            title={rm}
+          >
+            {rm}
+          </span>
+        );
+      },
     },
     {
       id: "stage_step",
