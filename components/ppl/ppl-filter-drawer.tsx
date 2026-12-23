@@ -44,6 +44,7 @@ interface PplFilterDrawerProps {
   value: PplDrawerFilters;
   onApply: (next: PplDrawerFilters) => void;
   onReset: () => void;
+  canSelectRm?: boolean;
 }
 
 function formatIsoDate(date: Date): string {
@@ -83,6 +84,7 @@ export function PplFilterDrawer({
   value,
   onApply,
   onReset,
+  canSelectRm = true,
 }: PplFilterDrawerProps) {
   const [draft, setDraft] = useState<PplDrawerFilters>(value);
   const [rmSearch, setRmSearch] = useState("");
@@ -100,7 +102,7 @@ export function PplFilterDrawer({
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useInfinitePplUsersQuery(debouncedRmSearch, open);
+  } = useInfinitePplUsersQuery(debouncedRmSearch, open && canSelectRm);
 
   const users: PplUserItem[] = useMemo(
     () => data?.pages.flatMap((page) => page.users) ?? [],
@@ -143,7 +145,8 @@ export function PplFilterDrawer({
         </DrawerHeader>
 
         <DrawerBody>
-          {/* PPL RM / User Searchable Infinite-Scroll Selector */}
+          {/* PPL RM / User Searchable Infinite-Scroll Selector (Admin / Leader only) */}
+          {canSelectRm && (
           <DrawerField>
             <div className="flex items-center justify-between">
               <DrawerLabel>Assigned PPL RM / User</DrawerLabel>
@@ -296,6 +299,7 @@ export function PplFilterDrawer({
               )}
             </div>
           </DrawerField>
+          )}
 
           {/* Date Preset Selector */}
           <DrawerField>

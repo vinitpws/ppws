@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTable } from "@tanstack/react-table";
 import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
+import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
   getPplColumns,
   PPL_TOGGLEABLE_COLUMNS,
 } from "@/components/ppl/ppl-columns";
+import { PplRmStatusFilter } from "@/components/ppl/ppl-status-filter";
 import { PplPreviewModal } from "@/components/ppl/ppl-preview-modal";
 import {
   PplFilterDrawer,
@@ -27,58 +29,27 @@ import {
 } from "@/components/ppl/ppl-filter-drawer";
 import {
   savePplRouteRmState,
-  usePplListQuery,
+  usePplRmList,
 } from "@/queries/ppl/ppl.queries";
 import { formatDate } from "@/lib/formatters/date";
 import { downloadCsvFile, openPrintReportWindow } from "@/lib/utils/export";
+import { ProspectStatus, type PplProspect } from "@/types/ppl";
 import {
-  PPL_STAGES,
-  type PplProspect,
-  type PplStageCounts,
-  type PplStageFilter,
-} from "@/types/ppl";
-import {
-  BadgeCheck,
-  Calendar,
+  CalendarRange,
   FileSpreadsheet,
   Filter,
-  Layers,
-  type LucideIcon,
   Mail,
   MapPin,
-  MessageSquare,
   Phone,
   Printer,
   RotateCcw,
   Search,
   Sparkles,
-  Target,
+  Star,
   UserCheck,
-  UserSearch,
   X,
 } from "lucide-react";
 import { getInitials } from "@/lib/formatters/string";
-import { cn } from "@/lib/utils";
-
-const STAGE_ICON_MAP: Record<PplStageFilter, LucideIcon> = {
-  All: Layers,
-  Suspect: UserSearch,
-  Prospect: UserCheck,
-  Meeting: Calendar,
-  Approach: MessageSquare,
-  Closing: Target,
-  Sell: BadgeCheck,
-};
-
-const STAGE_CARDS: { key: PplStageFilter; label: string; icon: LucideIcon }[] =
-  [
-    { key: "All", label: "All", icon: STAGE_ICON_MAP.All },
-    ...PPL_STAGES.map((stage) => ({
-      key: stage,
-      label: stage,
-      icon: STAGE_ICON_MAP[stage],
-    })),
-  ];
 
 const INITIAL_DRAWER_FILTERS: PplDrawerFilters = {
   user_uuid: "",
@@ -88,37 +59,26 @@ const INITIAL_DRAWER_FILTERS: PplDrawerFilters = {
   to_date: "",
 };
 
-function AnimatedCount({ value }: { value: number }) {
-  const [displayValue, setDisplayValue] = useState(0);
-
-  useEffect(() => {
-    const start = displayValue;
-    const end = value;
-    if (start === end) return;
-
-    const duration = 350;
-    const startTime = performance.now();
-    let frameId = 0;
-
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(start + (end - start) * eased));
-      if (progress < 1) frameId = requestAnimationFrame(tick);
-    };
-
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  return <span>{displayValue.toLocaleString("en-IN")}</span>;
-}
-
 export function PplDashboardClient() {
   const router = useRouter();
+  const { user, role } = useAuth();
 
-  const [selectedStage, setSelectedStage] = useState<PplStageFilter>("All");
+  const isAdminOrLeader = useMemo(() => {
+    const rawRoles = [
+      ...(user?.user_roles || []),
+      ...(user?.roles || []),
+      ...(role ? [role] : []),
+    ].map((r) => String(r).trim().toUpperCase());
+
+    return (
+      rawRoles.includes("ADMIN") ||
+      rawRoles.includes("LEADER") ||
+      rawRoles.includes("SUPER_ADMIN")
+    );
+  }, [user?.user_roles, user?.roles, role]);
+
+  const [selectedProspectStatus, setSelectedProspectStatus] =
+    useState<ProspectStatus>(ProspectStatus.ALL);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -142,164 +102,198 @@ export function PplDashboardClient() {
       );
     }, 450);
     return () => clearTimeout(timer);
-  }, [searchInput, debouncedSearch]);
+  }, [searchInput, debouncedSearch, setPagination]);
 
-  const [cachedStageCounts, setCachedStageCounts] = useState<PplStageCounts>({
-    All: 0,
-    Suspect: 0,
-    Prospect: 0,
-    Meeting: 0,
-    Approach: 0,
-    Closing: 0,
-    Sell: 0,
+  const effectiveUserUuid = isAdminOrLeader
+    ? drawerFilters.user_uuid || undefined
+    : user?.uuid || undefined;
+
+  const fromDateParam = drawerFilters.from_date || undefined;
+  const toDateParam = drawerFilters.to_date || undefined;
+
+  const listQuery = usePplRmList({
+    pageIndex: pagination.pageIndex,
+    pageSize: pagination.pageSize,
+    prospectStatus: selectedProspectStatus,
+    search: debouncedSearch,
+    userUuid: effectiveUserUuid,
+    fromDate: fromDateParam,
+    toDate: toDateParam,
+    enabled: isPaginationReady && (isAdminOrLeader || Boolean(effectiveUserUuid)),
   });
-
-  const listQuery = usePplListQuery(
-    {
-      page: pagination.pageIndex + 1,
-      per_page: pagination.pageSize,
-      prospect_status: selectedStage === "All" ? undefined : selectedStage,
-      search: debouncedSearch,
-      user_uuid: drawerFilters.user_uuid || undefined,
-      from_date: drawerFilters.from_date || undefined,
-      to_date: drawerFilters.to_date || undefined,
-    },
-    isPaginationReady
-  );
-
-  useEffect(() => {
-    if (listQuery.data?.counts && selectedStage === "All") {
-      setCachedStageCounts(listQuery.data.counts);
-    }
-  }, [listQuery.data?.counts, selectedStage]);
-
-  const stageCounts =
-    selectedStage === "All"
-      ? listQuery.data?.counts || cachedStageCounts
-      : {
-        ...cachedStageCounts,
-        [selectedStage]:
-          listQuery.data?.total ?? cachedStageCounts[selectedStage],
-      };
 
   const rowsData = listQuery.data?.items ?? [];
   const totalItems = listQuery.data?.total ?? 0;
   const pageCount = listQuery.data?.totalPages ?? 1;
 
+  const handleProspectStatusFilterChange = useCallback(
+    (nextStatus: ProspectStatus) => {
+      setSelectedProspectStatus(nextStatus);
+      setPagination((prev) =>
+        prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }
+      );
+    },
+    [setPagination]
+  );
+
+  const activeDateLabel = useMemo(() => {
+    if (drawerFilters.datePreset === "all" && !fromDateParam && !toDateParam) {
+      return "";
+    }
+    if (drawerFilters.datePreset === "custom" || (fromDateParam && toDateParam && fromDateParam !== toDateParam)) {
+      return `${fromDateParam || "Start"} to ${toDateParam || "End"}`;
+    }
+    if (fromDateParam) {
+      return `${drawerFilters.datePreset.charAt(0).toUpperCase() + drawerFilters.datePreset.slice(1)} (${fromDateParam})`;
+    }
+    return drawerFilters.datePreset.charAt(0).toUpperCase() + drawerFilters.datePreset.slice(1);
+  }, [drawerFilters.datePreset, fromDateParam, toDateParam]);
+
+  const hasRmFilter = Boolean(isAdminOrLeader && drawerFilters.user_uuid);
+
   const activeFilterSummary = useMemo(() => {
     const parts: string[] = [];
-    if (selectedStage !== "All") parts.push(`Stage: ${selectedStage}`);
-    if (drawerFilters.user_uuid) {
-      parts.push(`RM: ${drawerFilters.user_name || drawerFilters.user_uuid}`);
+    if (selectedProspectStatus !== ProspectStatus.ALL) {
+      parts.push(`Stage: ${selectedProspectStatus}`);
     }
-    if (drawerFilters.datePreset !== "all") {
-      parts.push(
-        drawerFilters.datePreset === "custom"
-          ? `Date: ${drawerFilters.from_date || "Start"} to ${drawerFilters.to_date || "End"}`
-          : `Date: ${drawerFilters.datePreset.charAt(0).toUpperCase() + drawerFilters.datePreset.slice(1)}`
-      );
+    if (hasRmFilter) {
+      parts.push(`RM selected: ${drawerFilters.user_name || drawerFilters.user_uuid}`);
+    }
+    if (activeDateLabel) {
+      parts.push(`Date: ${activeDateLabel}`);
     }
     if (debouncedSearch.trim()) {
       parts.push(`Search: "${debouncedSearch.trim()}"`);
     }
     return parts;
-  }, [selectedStage, drawerFilters, debouncedSearch]);
+  }, [
+    selectedProspectStatus,
+    hasRmFilter,
+    drawerFilters.user_name,
+    drawerFilters.user_uuid,
+    activeDateLabel,
+    debouncedSearch,
+  ]);
 
   const activeDrawerCount =
-    (drawerFilters.user_uuid ? 1 : 0) +
-    (drawerFilters.datePreset !== "all" ? 1 : 0);
+    (hasRmFilter ? 1 : 0) + (activeDateLabel ? 1 : 0);
 
   const handleRowNavigate = useCallback(
     (prospect: PplProspect) => {
-      savePplRouteRmState(prospect.id, {
+      const targetId = prospect.uuid || prospect.id;
+      savePplRouteRmState(targetId, {
         assigned_rm: prospect.assigned_rm,
         assigned_rm_uuid: prospect.assigned_rm_uuid,
       });
-      router.push(`/ppl-dashboard/${prospect.id}`);
+      router.push(`/ppl-dashboard/${targetId}`);
     },
     [router]
   );
 
-  const handleResetAllFilters = () => {
-    setSelectedStage("All");
+  const handleResetAllFilters = useCallback(() => {
+    setSelectedProspectStatus(ProspectStatus.ALL);
     setSearchInput("");
     setDebouncedSearch("");
     setDrawerFilters(INITIAL_DRAWER_FILTERS);
-    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-  };
+    setPagination({ pageIndex: 0, pageSize: 10 });
+  }, [setPagination]);
 
   const handleExportExcel = () => {
     downloadCsvFile(
       `ppl-prospects-${new Date().toISOString().slice(0, 10)}.csv`,
       [
-        "Sr. No.",
+        "Sr No",
         "Prospect Name",
         "Mobile",
         "Email",
-        "Lead Source",
-        "Assigned RM",
-        "Current Stage / Step",
+        "Assigned RM / User",
         "Prospect Status",
+        "Lead Source",
+        "Activity & Meeting",
         "Created Date",
+        "Rating",
       ],
       rowsData.map((row, idx) => [
         pagination.pageIndex * pagination.pageSize + idx + 1,
         row.name,
         row.mobile,
         row.email,
-        row.lead_source,
         row.assigned_rm,
-        `${row.current_stage} (Step ${row.current_step}/${row.total_steps})`,
         row.prospect_status,
+        row.lead_source,
+        row.activity_type || "—",
         formatDate(row.created_at, "short"),
+        `${Number(row.star_count ?? row.rating ?? 0)} / 5`,
       ]),
       "Exported PPL prospects to Excel CSV."
     );
   };
 
   const handleExportPdf = () => {
+    const stageLabel =
+      selectedProspectStatus === ProspectStatus.ALL
+        ? "All Stages"
+        : selectedProspectStatus;
     openPrintReportWindow({
       title: "PPL Prospects Report - Prime Wealth Care",
-      heading: "Prime Wealth Care — PPL Prospects Report",
-      subtitle: `Generated on ${new Date().toLocaleString()} | Total displayed: ${rowsData.length}`,
+      heading: isAdminOrLeader
+        ? "PPL Dashboard Report"
+        : "My PPL Prospects Report",
+      subtitle: `${stageLabel} • Displayed: ${rowsData.length} of ${totalItems}`,
       headers: [
-        "Sr. No.",
+        "Sr No",
         "Prospect Name",
-        "Mobile / Email",
-        "Lead Source",
+        "Contact Info",
         "Assigned RM",
-        "Current Stage / Step",
         "Status",
-        "Created Date",
+        "Lead Source",
+        "Date",
+        "Rating",
       ],
       bodyRowsHtml: rowsData
         .map(
           (row, idx) => `
           <tr>
-            <td>${pagination.pageIndex * pagination.pageSize + idx + 1}</td>
-            <td>${row.name}</td>
-            <td>${row.mobile}<br/><small>${row.email}</small></td>
-            <td>${row.lead_source}</td>
+            <td class="nowrap text-center muted">${pagination.pageIndex * pagination.pageSize + idx + 1}</td>
+            <td><strong>${row.name}</strong></td>
+            <td class="nowrap">${row.mobile}${row.email && row.email !== "—" ? `<br/><span class="muted">${row.email}</span>` : ""}</td>
             <td>${row.assigned_rm}</td>
-            <td>${row.current_stage} (Step ${row.current_step}/${row.total_steps})</td>
-            <td>${row.prospect_status}</td>
-            <td>${formatDate(row.created_at, "short")}</td>
+            <td class="nowrap"><span class="badge badge-teal">${row.prospect_status}</span></td>
+            <td class="nowrap">${row.lead_source}</td>
+            <td class="nowrap">${formatDate(row.created_at, "short")}</td>
+            <td class="nowrap text-center">${Number(row.star_count ?? row.rating ?? 0)} / 5</td>
           </tr>`
         )
         .join(""),
       hasRows: rowsData.length > 0,
+      footerNote: "Prime Wealthcare Solution • Prospect Pipeline Report",
     });
   };
+
+  const visibleToggleColumns = useMemo(() => {
+    const hideActivity =
+      selectedProspectStatus === ProspectStatus.SUSPECT ||
+      selectedProspectStatus === ProspectStatus.PROSPECT;
+    return hideActivity
+      ? PPL_TOGGLEABLE_COLUMNS.filter((c) => c.id !== "activity_type")
+      : PPL_TOGGLEABLE_COLUMNS;
+  }, [selectedProspectStatus]);
 
   const columns = useMemo(
     () =>
       getPplColumns({
         pageIndex: pagination.pageIndex,
         pageSize: pagination.pageSize,
+        selectedStatus: selectedProspectStatus,
         onPreview: setPreviewTarget,
         onOpenDetail: handleRowNavigate,
       }),
-    [pagination.pageIndex, pagination.pageSize, handleRowNavigate]
+    [
+      pagination.pageIndex,
+      pagination.pageSize,
+      selectedProspectStatus,
+      handleRowNavigate,
+    ]
   );
 
   const table = useTable({
@@ -317,7 +311,7 @@ export function PplDashboardClient() {
   return (
     <div className="flex flex-col min-h-full">
       <PageHeader
-        title="PPL Prospects Dashboard"
+        title={isAdminOrLeader ? "PPL Dashboard" : "My PPL Prospects"}
         description="Monitor prospect pipeline stages, assigned relationship managers, and conversion progress."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
@@ -350,61 +344,15 @@ export function PplDashboardClient() {
       />
 
       <div className="p-4 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
-        {/* Stage Filter Strip: Single-row swipeable pills on mobile, 4/7-col grid on tablet/MacBook */}
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 sm:gap-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 lg:grid-cols-7 sm:overflow-visible sm:pb-0">
-          {STAGE_CARDS.map((card) => {
-            const isSelected = selectedStage === card.key;
-            const StageIcon = card.icon;
-            return (
-              <button
-                key={card.key}
-                type="button"
-                onClick={() => {
-                  setSelectedStage(card.key);
-                  setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-                }}
-                className={cn(
-                  "group relative flex flex-col items-start justify-between rounded-xl border p-3 sm:p-3.5 text-left transition-all duration-150 cursor-pointer",
-                  "min-w-[116px] shrink-0 snap-start sm:min-w-0",
-                  isSelected
-                    ? "border-[var(--teal-dark)] bg-gradient-to-br from-[var(--teal)] to-[var(--teal-dark)] text-white shadow-md ring-2 ring-[var(--teal)]/20"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--teal)]/50 hover:bg-[var(--section-teal)]/70 shadow-2xs"
-                )}
-              >
-                <div className="flex w-full items-center justify-between gap-1.5">
-                  <span
-                    className={cn(
-                      "text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider truncate",
-                      isSelected
-                        ? "text-white/90"
-                        : "text-[var(--text-secondary)]"
-                    )}
-                  >
-                    {card.label}
-                  </span>
-                  <span
-                    className={cn(
-                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors",
-                      isSelected
-                        ? "bg-white/15 text-white"
-                        : "bg-[var(--section-teal)] text-[var(--teal-dark)]"
-                    )}
-                  >
-                    <StageIcon className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-                <div className="mt-2 flex w-full items-baseline justify-between gap-1">
-                  <span className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums">
-                    <AnimatedCount value={stageCounts[card.key] ?? 0} />
-                  </span>
-                  {isSelected && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-white/90 shrink-0" />
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        {/* Interactive KPI Status Cards synced with GET /prospect2/dashboard */}
+        <PplRmStatusFilter
+          value={selectedProspectStatus}
+          onChange={handleProspectStatusFilterChange}
+          userUuid={effectiveUserUuid}
+          fromDate={fromDateParam}
+          toDate={toDateParam}
+          enabled={isAdminOrLeader || Boolean(effectiveUserUuid)}
+        />
 
         <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
           <CardContent className="p-3 sm:p-4 space-y-2.5 sm:space-y-3">
@@ -461,7 +409,7 @@ export function PplDashboardClient() {
 
                 <div className="hidden md:block shrink-0">
                   <ColumnVisibilityPopover
-                    columns={PPL_TOGGLEABLE_COLUMNS}
+                    columns={visibleToggleColumns}
                     getColumn={(id) => table.getColumn(id)}
                     title="Toggle Table Columns"
                   />
@@ -489,14 +437,29 @@ export function PplDashboardClient() {
                     <Sparkles className="h-3 w-3" />
                     Active:
                   </span>
-                  {activeFilterSummary.map((chip) => (
-                    <span
-                      key={chip}
-                      className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
-                    >
-                      {chip}
+                  {selectedProspectStatus !== ProspectStatus.ALL && (
+                    <span className="inline-flex items-center rounded-md border border-teal-300 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300">
+                      Stage: {selectedProspectStatus}
                     </span>
-                  ))}
+                  )}
+                  {hasRmFilter && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--teal)]/40 bg-[var(--section-teal)] px-2 py-0.5 text-[11px] font-semibold text-[var(--teal-dark)]">
+                      <UserCheck className="h-3 w-3" />
+                      RM selected:{" "}
+                      {drawerFilters.user_name || drawerFilters.user_uuid}
+                    </span>
+                  )}
+                  {activeDateLabel && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                      <CalendarRange className="h-3 w-3 text-[var(--primary)]" />
+                      {activeDateLabel}
+                    </span>
+                  )}
+                  {debouncedSearch.trim() && (
+                    <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                      Search: &ldquo;{debouncedSearch.trim()}&rdquo;
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -527,7 +490,7 @@ export function PplDashboardClient() {
           onPageSizeChange={(newSize) =>
             setPagination({ pageIndex: 0, pageSize: newSize })
           }
-          onRowClick={(row) => handleRowNavigate(row)}
+          onRowClick={handleRowNavigate}
           tableWrapperClassName="[&_th]:px-2.5 [&_td]:px-2.5 [&_td]:py-3.5 xl:[&_th]:px-3 xl:[&_td]:px-3 2xl:[&_th]:px-4 2xl:[&_td]:px-4 first:[&_th]:pl-4 first:[&_td]:pl-4 last:[&_th]:pr-4 last:[&_td]:pr-4"
           renderMobileCard={(row: PplProspect) => {
             const lower = row.prospect_status.toLowerCase();
@@ -535,13 +498,20 @@ export function PplDashboardClient() {
               lower === "sell"
                 ? "success"
                 : lower === "closing"
-                  ? "blue"
-                  : "neutral";
+                  ? "error"
+                  : lower === "meeting"
+                    ? "teal"
+                    : lower === "approach"
+                      ? "warning"
+                      : lower === "prospect"
+                        ? "blue"
+                        : "neutral";
             const totalSteps = Math.max(1, row.total_steps || 6);
             const progressPct = Math.min(
               100,
               Math.round(((row.current_step || 1) / totalSteps) * 100)
             );
+            const starCount = Number(row.star_count ?? row.rating ?? 0);
             return (
               <MobileRecordCard
                 onClick={() => handleRowNavigate(row)}
@@ -593,6 +563,15 @@ export function PplDashboardClient() {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <TagBadge tone="blue">{row.lead_source}</TagBadge>
+                    {row.activity_type &&
+                      selectedProspectStatus !== ProspectStatus.SUSPECT &&
+                      selectedProspectStatus !== ProspectStatus.PROSPECT && (
+                        <TagBadge tone="teal">{row.activity_type}</TagBadge>
+                      )}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700">
+                      <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+                      {starCount} / 5
+                    </span>
                     {row.mobile && row.mobile !== "—" && (
                       <a
                         href={`tel:${row.mobile}`}
@@ -648,6 +627,7 @@ export function PplDashboardClient() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         value={drawerFilters}
+        canSelectRm={isAdminOrLeader}
         onApply={(next) => {
           setDrawerFilters(next);
           setPagination((prev) => ({ ...prev, pageIndex: 0 }));

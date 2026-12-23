@@ -10,6 +10,40 @@ export const PPL_STAGES = [
 export type PplStage = (typeof PPL_STAGES)[number];
 export type PplStageFilter = "All" | PplStage;
 
+export enum ProspectStatus {
+  ALL = "",
+  SUSPECT = "SUSPECT",
+  PROSPECT = "PROSPECT",
+  APPROACH = "APPROACH",
+  MEETING = "MEETING",
+  CLOSING = "CLOSING",
+}
+
+export interface PplStatusTab {
+  label: string;
+  value: ProspectStatus;
+  key: keyof PplDashboardCounts;
+}
+
+export const STATUS_TABS: PplStatusTab[] = [
+  { label: "ALL", value: ProspectStatus.ALL, key: "all" },
+  { label: "SUSPECT", value: ProspectStatus.SUSPECT, key: "suspect" },
+  { label: "PROSPECT", value: ProspectStatus.PROSPECT, key: "prospect" },
+  { label: "APPROACH", value: ProspectStatus.APPROACH, key: "approach" },
+  { label: "MEETING", value: ProspectStatus.MEETING, key: "meeting" },
+  { label: "CLOSING", value: ProspectStatus.CLOSING, key: "closing" },
+];
+
+export interface PplDashboardCounts {
+  all: number;
+  suspect: number;
+  prospect: number;
+  meeting: number;
+  approach: number;
+  closing: number;
+  sell: number;
+}
+
 export interface PplStageCounts {
   All: number;
   Suspect: number;
@@ -75,7 +109,14 @@ export interface PplProspect {
   current_step: number;
   total_steps: number;
   prospect_status: string;
+  activity_type?: string;
   created_at: string;
+  suspect_date?: string;
+  prospect_date?: string;
+  approach_date?: string;
+  meeting_date?: string;
+  closing_date?: string;
+  sell_date?: string;
   city?: string;
   state?: string;
   address?: string;
@@ -89,6 +130,7 @@ export interface PplProspect {
   expected_premium?: string | number;
   remarks?: string;
   rating?: number;
+  star_count?: number;
   stages: PplStageDetail[];
   meetings: PplMeetingItem[];
   approach_logs: PplApproachLogItem[];

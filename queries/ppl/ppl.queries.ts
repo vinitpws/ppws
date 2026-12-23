@@ -10,6 +10,7 @@ import { QUERY_KEYS } from "@/queries/query-keys";
 import {
   PPL_STAGES,
   PplApproachLogItem,
+  PplDashboardCounts,
   PplListParams,
   PplListResult,
   PplMeetingItem,
@@ -281,6 +282,15 @@ export function normalizePplProspect(raw: any): PplProspect {
     prospect_status: String(
       raw?.prospect_status || raw?.status || currentStage || "Active"
     ),
+    activity_type:
+      String(
+        raw?.activity_type ||
+          raw?.last_activity_type ||
+          raw?.meeting_type ||
+          meetings[0]?.meeting_type ||
+          approach_logs[0]?.channel ||
+          ""
+      ).trim() || undefined,
     created_at: String(
       raw?.created_at ||
         raw?.createdAt ||
@@ -291,6 +301,21 @@ export function normalizePplProspect(raw: any): PplProspect {
           : "") ||
         ""
     ),
+    suspect_date:
+      raw?.suspect_date || raw?.suspect_at || undefined,
+    prospect_date:
+      raw?.prospect_date || raw?.prospect_at || undefined,
+    approach_date:
+      raw?.approach_date || raw?.approach_at || undefined,
+    meeting_date:
+      raw?.meeting_date ||
+      raw?.meeting_at ||
+      meetings[0]?.meeting_date ||
+      undefined,
+    closing_date:
+      raw?.closing_date || raw?.closing_at || undefined,
+    sell_date:
+      raw?.sell_date || raw?.sell_at || undefined,
     city: raw?.city || raw?.district || undefined,
     state: raw?.state || undefined,
     address: raw?.address || raw?.area || raw?.flat || undefined,
@@ -304,6 +329,7 @@ export function normalizePplProspect(raw: any): PplProspect {
     expected_premium: raw?.expected_premium || raw?.premium || undefined,
     remarks: raw?.remarks || raw?.notes || undefined,
     rating: Number(raw?.rating ?? raw?.star_count ?? 0) || undefined,
+    star_count: Number(raw?.star_count ?? raw?.rating ?? 0) || 0,
     stages: buildStages(raw, currentStage, currentStep),
     meetings,
     approach_logs,
@@ -335,85 +361,167 @@ function normalizePplUser(raw: any): PplUserItem {
   };
 }
 
+export async function getPplCountApi(
+  userUuid?: string,
+  fromDate?: string,
+  toDate?: string
+): Promise<PplDashboardCounts> {
+  const res = await apiClient.get<any>(PROSPECT_ENDPOINTS.PPL_DASHBOARD, {
+    params: {
+      user_uuid: userUuid || undefined,
+      from_date: fromDate || undefined,
+      to_date: toDate || undefined,
+    },
+  });
+
+  if (!res.success) {
+    throw new Error(res.message || "Failed to load PPL dashboard counts");
+  }
+
+  const d = res.data?.data ?? res.data ?? {};
+  return {
+    all: Number(d?.total_prospect ?? d?.total ?? 0) || 0,
+    suspect: Number(d?.suspect?.count ?? 0) || 0,
+    prospect: Number(d?.prospect?.count ?? 0) || 0,
+    meeting: Number(d?.meeting?.count ?? 0) || 0,
+    approach: Number(d?.approach?.count ?? 0) || 0,
+    closing: Number(d?.closing?.count ?? 0) || 0,
+    sell: Number(d?.sell?.count ?? 0) || 0,
+  };
+}
+
+export function usePplCount(
+  userUuid?: string,
+  fromDate?: string,
+  toDate?: string,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: QUERY_KEYS.PPL.COUNT(userUuid, fromDate, toDate),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: () => getPplCountApi(userUuid, fromDate, toDate),
+  });
+}
+
+export async function getPplRmListApi(
+  params: PplListParams
+): Promise<PplListResult> {
+  const normalizedStatus = params.prospect_status?.trim();
+  const queryParams: Record<string, string | number | boolean | undefined> = {
+    page: params.page,
+    per_page: params.per_page,
+    prospect_status:
+      normalizedStatus &&
+      normalizedStatus.toUpperCase() !== "ALL"
+        ? normalizedStatus
+        : undefined,
+    search: params.search?.trim() || undefined,
+    user_uuid: params.user_uuid || undefined,
+    from_date: params.from_date || undefined,
+    to_date: params.to_date || undefined,
+  };
+
+  const res = await apiClient.get<any>(PROSPECT_ENDPOINTS.PPLLIST, {
+    params: queryParams,
+  });
+
+  if (!res.success) {
+    throw new Error(res.message || "Failed to load PPL prospects");
+  }
+
+  const payload = res.data;
+  const resMeta = (res as any)?.meta || payload?.meta;
+  const rawItems: any[] = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload?.prospects)
+        ? payload.prospects
+        : Array.isArray(payload?.rows)
+          ? payload.rows
+          : [];
+
+  const totalFromMeta =
+    resMeta?.total_rows ??
+    resMeta?.total ??
+    payload?.total ??
+    payload?.pagination?.total;
+
+  const total =
+    totalFromMeta !== undefined && totalFromMeta !== null
+      ? Number(totalFromMeta) || 0
+      : rawItems.length;
+
+  const totalPages = Math.max(
+    1,
+    Number(
+      resMeta?.total_pages ??
+        resMeta?.totalPages ??
+        payload?.total_pages ??
+        payload?.totalPages ??
+        payload?.pagination?.totalPages ??
+        Math.ceil(total / params.per_page)
+    ) || 1
+  );
+
+  const normalizedItems = rawItems.map(normalizePplProspect);
+
+  return {
+    items: normalizedItems,
+    total,
+    page: params.page,
+    perPage: params.per_page,
+    totalPages,
+    counts: normalizeCounts(
+      (res as any)?.counts || (res as any)?.stage_counts ? res : payload,
+      normalizedItems,
+      total
+    ),
+  };
+}
+
 export function usePplListQuery(params: PplListParams, enabled = true) {
   return useQuery({
     queryKey: QUERY_KEYS.PPL.LIST(params),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<PplListResult> => {
-      const queryParams: Record<string, string | number | boolean | undefined> =
-        {
-          page: params.page,
-          per_page: params.per_page,
-          prospect_status:
-            params.prospect_status && params.prospect_status !== "All"
-              ? params.prospect_status
-              : undefined,
-          search: params.search?.trim() || undefined,
-          user_uuid: params.user_uuid || undefined,
-          from_date: params.from_date || undefined,
-          to_date: params.to_date || undefined,
-        };
-
-      const res = await apiClient.get<any>(PROSPECT_ENDPOINTS.PPLLIST, {
-        params: queryParams,
-      });
-
-      if (!res.success) {
-        throw new Error(res.message || "Failed to load PPL prospects");
-      }
-
-      const payload = res.data;
-      const resMeta = (res as any)?.meta || payload?.meta;
-      const rawItems: any[] = Array.isArray(payload)
-        ? payload
-        : Array.isArray(payload?.data)
-          ? payload.data
-          : Array.isArray(payload?.prospects)
-            ? payload.prospects
-            : Array.isArray(payload?.rows)
-              ? payload.rows
-              : [];
-
-      const totalFromMeta =
-        resMeta?.total_rows ??
-        resMeta?.total ??
-        payload?.total ??
-        payload?.pagination?.total;
-
-      const total =
-        totalFromMeta !== undefined && totalFromMeta !== null
-          ? Number(totalFromMeta) || 0
-          : rawItems.length;
-
-      const totalPages = Math.max(
-        1,
-        Number(
-          resMeta?.total_pages ??
-            resMeta?.totalPages ??
-            payload?.total_pages ??
-            payload?.totalPages ??
-            payload?.pagination?.totalPages ??
-            Math.ceil(total / params.per_page)
-        ) || 1
-      );
-
-      const normalizedItems = rawItems.map(normalizePplProspect);
-
-      return {
-        items: normalizedItems,
-        total,
-        page: params.page,
-        perPage: params.per_page,
-        totalPages,
-        counts: normalizeCounts(
-          (res as any)?.counts || (res as any)?.stage_counts ? res : payload,
-          normalizedItems,
-          total
-        ),
-      };
-    },
+    queryFn: () => getPplRmListApi(params),
   });
+}
+
+export function usePplRmList({
+  pageIndex,
+  pageSize,
+  prospectStatus,
+  search,
+  userUuid,
+  fromDate,
+  toDate,
+  enabled = true,
+}: {
+  pageIndex: number;
+  pageSize: number;
+  prospectStatus?: string;
+  search?: string;
+  userUuid?: string;
+  fromDate?: string;
+  toDate?: string;
+  enabled?: boolean;
+}) {
+  return usePplListQuery(
+    {
+      page: pageIndex + 1,
+      per_page: pageSize,
+      prospect_status: prospectStatus,
+      search,
+      user_uuid: userUuid,
+      from_date: fromDate,
+      to_date: toDate,
+    },
+    enabled
+  );
 }
 
 export function useInfinitePplUsersQuery(search: string, enabled = true) {

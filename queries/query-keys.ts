@@ -99,6 +99,8 @@ export const QUERY_KEYS = {
   },
   PPL: {
     LIST: (params?: Record<string, any>) => ["ppl", "list", params],
+    COUNT: (userUuid?: string, fromDate?: string, toDate?: string) =>
+      ["ppl-count", userUuid, fromDate, toDate] as const,
     COUNTS: (params?: Record<string, any>) => ["ppl", "counts", params],
     DETAIL: (id: string) => ["ppl", "detail", id],
     USERS: (search?: string) => ["ppl", "users", search],
