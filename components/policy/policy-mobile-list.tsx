@@ -5,17 +5,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination";
-import {
-  StatusToggleCell,
-  TagBadge,
-} from "@/components/ui/data-table/table-primitives";
+import { TagBadge } from "@/components/ui/data-table/table-primitives";
+import { StatusDropdownCell } from "@/components/policy/status-dropdown-cell";
 import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
   getPolicyStageBadge,
 } from "@/helpers/policy.helper";
-import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
+import type { PolicyItem, PolicyStatusAction } from "@/types/policy";
 import { cn } from "@/lib/utils";
 import {
   Calendar,
@@ -46,10 +44,11 @@ interface PolicyMobileListProps {
   pendingStatusId: string | null;
   pendingCloneId: string | null;
   openingPolicyId?: string | null;
+  canManageStatus?: boolean;
   onViewDetails: (policy: PolicyItem) => void;
   onRequestStatusToggle: (
     policy: PolicyItem,
-    nextStatus: PolicyActiveStatus
+    nextStatus: PolicyStatusAction
   ) => void;
   onRequestClone: (policy: PolicyItem) => void;
   onDownloadPdf: (policy: PolicyItem) => void;
@@ -107,6 +106,7 @@ export function PolicyMobileList({
   pendingStatusId,
   pendingCloneId,
   openingPolicyId,
+  canManageStatus = false,
   onViewDetails,
   onRequestStatusToggle,
   onRequestClone,
@@ -312,12 +312,11 @@ export function PolicyMobileList({
                     className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-light)]"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <StatusToggleCell
-                      status={item.status}
+                    <StatusDropdownCell
+                      policy={item}
                       isBusy={pendingStatusId === item.uuid}
-                      onToggle={(nextStatus) =>
-                        onRequestStatusToggle(item, nextStatus)
-                      }
+                      canManageStatus={canManageStatus}
+                      onSelectStatus={onRequestStatusToggle}
                     />
 
                     <div className="flex items-center gap-1.5 ml-auto">

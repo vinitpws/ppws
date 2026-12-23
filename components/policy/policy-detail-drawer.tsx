@@ -13,16 +13,18 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
+import { StatusDropdownCell } from "@/components/policy/status-dropdown-cell";
 import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
   getPolicyStageBadge,
+  isPolicyTerminallyCancelled,
 } from "@/helpers/policy.helper";
 import { parseGcProposalViewStep } from "@/components/policy/gc/gc-proposal.utils";
 import { parseBajajProposalViewStep } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { GcPaymentProofModal } from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
-import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
+import type { PolicyItem, PolicyStatusAction } from "@/types/policy";
 import {
   ArrowRight,
   Building2,
@@ -40,10 +42,11 @@ import {
 interface PolicyDetailDrawerProps {
   policy: PolicyItem | null;
   open: boolean;
+  canManageStatus?: boolean;
   onOpenChange: (open: boolean) => void;
   onRequestStatusToggle: (
     policy: PolicyItem,
-    nextStatus: PolicyActiveStatus
+    nextStatus: PolicyStatusAction
   ) => void;
   onRequestClone: (policy: PolicyItem) => void;
   onDownloadPdf: (policy: PolicyItem) => void;
@@ -96,6 +99,7 @@ function DetailRow({
 export function PolicyDetailDrawer({
   policy,
   open,
+  canManageStatus = false,
   onOpenChange,
   onRequestStatusToggle,
   onRequestClone,
@@ -179,6 +183,42 @@ export function PolicyDetailDrawer({
                     void copyPolicyText(policy.proposal_number, "Proposal number")
                   }
                 />
+              )}
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <StatusDropdownCell
+                policy={policy}
+                canManageStatus={canManageStatus}
+                onSelectStatus={onRequestStatusToggle}
+              />
+              {isPolicyTerminallyCancelled(policy) && (policy.cancel_reason || policy.cancel_date) && (
+                <span className="text-[11px] font-medium text-red-700 dark:text-red-300">
+                  {policy.cancel_date ? `Cancelled on ${formatPolicyDateEnIn(policy.cancel_date)}` : "Cancelled"}
+                </span>
+              )}
+            </div>
+
+            {isPolicyTerminallyCancelled(policy) &&
+              (policy.cancel_reason || policy.remaining_premium || policy.cancel_date) && (
+                <div className="mt-3 rounded-xl border border-red-200 bg-red-50/70 p-3 dark:border-red-900/50 dark:bg-red-950/30 space-y-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">
+                    Cancellation Summary
+                  </p>
+                  {policy.cancel_reason && (
+                    <DetailRow label="Reason" value={policy.cancel_reason} />
+                  )}
+                  {policy.remaining_premium && (
+                    <DetailRow
+                      label="Remaining Premium"
+                      value={formatPolicyAmount(policy.remaining_premium)}
+                    />
+                  )}
+                  {policy.cancel_date && (
+                    <DetailRow
+                      label="Cancel Date"
+                      value={formatPolicyDateEnIn(policy.cancel_date)}
+                    />
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -280,20 +320,26 @@ export function PolicyDetailDrawer({
         </DrawerBody>
 
         <DrawerFooter className="px-4 py-3 sm:px-6 sm:py-4 flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              onRequestStatusToggle(
-                policy,
-                policy.status === "ACTIVE" ? "DEACTIVE" : "ACTIVE"
-              )
-            }
-            className="w-full sm:w-auto justify-center"
-          >
-            {policy.status === "ACTIVE" ? "Deactivate Policy" : "Activate Policy"}
-          </Button>
+          {canManageStatus && !isPolicyTerminallyCancelled(policy) ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                onRequestStatusToggle(
+                  policy,
+                  policy.status === "ACTIVE" ? "DEACTIVE" : "ACTIVE"
+                )
+              }
+              className="w-full sm:w-auto justify-center"
+            >
+              {policy.status === "ACTIVE"
+                ? "Deactivate Policy"
+                : "Activate Policy"}
+            </Button>
+          ) : (
+            <div />
+          )}
 
           <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
             {policy.company_type === "GENERALI_CENTRAL" &&

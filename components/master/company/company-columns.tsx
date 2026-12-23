@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { DataTableFeatures } from "@/components/ui/data-table/data-table-features";
 import {
@@ -53,27 +53,32 @@ export function CompanyLogoBox({
   name: string;
   shortName?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
-  if (logoUrl && !failed) {
+  useEffect(() => {
+    setHasError(false);
+  }, [logoUrl]);
+
+  if (logoUrl && !hasError) {
     return (
-      <div className="mx-auto flex h-10 w-24 items-center justify-center overflow-hidden rounded-lg border border-[var(--border)] bg-white p-1">
+      <div className="mx-auto flex h-20 w-44 items-center justify-center overflow-hidden rounded-lg border border-[var(--border)] bg-white p-2 dark:bg-slate-900/60">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={logoUrl}
           alt={name || "Company logo"}
-          onError={() => setFailed(true)}
-          className="max-h-full max-w-full object-contain"
+          loading="lazy"
+          onError={() => setHasError(true)}
+          className="h-full w-full object-contain"
         />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex h-10 w-24 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--section-teal)] px-2 text-[var(--teal-dark)]">
-      <Building2 className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate text-[10px] font-medium uppercase tracking-wide">
-        {shortName || name || "LOGO"}
+    <div className="mx-auto flex h-20 w-44 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--section-teal)] px-3 text-[var(--teal-dark)]">
+      <Building2 className="h-4 w-4 shrink-0" />
+      <span className="truncate text-xs font-medium uppercase tracking-wide">
+        {name || shortName || "LOGO"}
       </span>
     </div>
   );
@@ -108,6 +113,8 @@ export function getCompanyColumns({
     },
     {
       id: "company_logo",
+      accessorKey: "company_logo",
+      enableSorting: false,
       header: "Company Logo",
       cell: ({ row }) => (
         <CompanyLogoBox

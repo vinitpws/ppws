@@ -6,6 +6,7 @@ import {
   keepPreviousData,
 } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import { UPLOAD_ENDPOINTS } from "@/lib/api/endpoints/app.endpoints";
 import { LEADER_ENDPOINTS } from "@/lib/api/endpoints/leader.endpoints";
 import { POLICY_ENDPOINTS } from "@/lib/api/endpoints/policy.endpoints";
 import { QUERY_KEYS } from "@/queries/query-keys";
@@ -13,12 +14,14 @@ import { GetRiskManagerList } from "@/queries/quotation/quick-quotation.queries"
 import type {
   CompanyStatItem,
   PolicyActiveStatus,
+  PolicyCancelPayload,
   PolicyCardsCountResponse,
   PolicyCompanyType,
   PolicyItem,
   PolicyListParams,
   PolicyListResult,
   PolicyMetricBucket,
+  PolicyStatusAction,
 } from "@/types/policy";
 
 function formatNameParts(...parts: unknown[]): string {
@@ -371,8 +374,18 @@ export function normalizePolicy(raw: any): PolicyItem {
     payment_link: raw?.payment_link ? String(raw.payment_link).trim() : undefined,
     is_manual: Boolean(raw?.is_manual === true || raw?.is_manual === 1),
     is_cloned: Boolean(raw?.is_cloned === true || raw?.is_cloned === 1),
+    can_cancel: Boolean(raw?.canCancel === true || raw?.can_cancel === true),
     client_status: raw?.client_status ? String(raw.client_status).trim() : undefined,
     ipp_type: raw?.ipp_type ? String(raw.ipp_type).trim() : undefined,
+    cancel_reason: raw?.cancel_reason ? String(raw.cancel_reason).trim() : undefined,
+    remaining_premium:
+      raw?.remaining_premium !== undefined && raw?.remaining_premium !== null
+        ? String(raw.remaining_premium).trim()
+        : undefined,
+    cancel_date: raw?.cancel_date ? String(raw.cancel_date).trim() : undefined,
+    cancel_doc_file: raw?.cancel_doc_file
+      ? String(raw.cancel_doc_file).trim()
+      : undefined,
     step: stepText || undefined,
     total_steps: totalStepsText || undefined,
     raw,
@@ -582,22 +595,112 @@ export async function listPolicyapi(
 }
 
 /**
- * PATCH /policy/status — activates or deactivates a policy record.
+ * GET /policy/:uuid — fetches single policy details.
+ */
+export async function getPolicyByIdApi(uuid: string): Promise<PolicyItem> {
+  const res = await apiClient.get<any>(
+    `${POLICY_ENDPOINTS.CUSTOMER}/${encodeURIComponent(uuid)}`
+  );
+  if (!res.success || !res.data) {
+    throw new Error(res.message || "Failed to load policy details");
+  }
+  const raw = res.data?.policy || res.data?.data || res.data;
+  const record = Array.isArray(raw) ? raw[0] : raw;
+  if (!record || typeof record !== "object") {
+    throw new Error("Policy record not found");
+  }
+  return normalizePolicy(record);
+}
+
+/**
+ * POST /s3/upload?type=policy_cancellation — uploads cancellation PDF document and extracts UUID.
+ */
+export async function uploadPolicyCancellationDoc(
+  file: File
+): Promise<{ uuid: string; url: string }> {
+  const formData = new FormData();
+  formData.append("files", file);
+
+  const res = await apiClient.upload<any>(UPLOAD_ENDPOINTS.IMAGE, formData, {
+    params: { type: "policy_cancellation" },
+  });
+
+  if (!res.success) {
+    throw new Error(res.message || "Failed to upload cancellation document.");
+  }
+
+  const rawData = res.data?.data ?? res.data;
+  const firstEntry = Array.isArray(rawData) ? rawData[0] : rawData;
+
+  const uuid = String(
+    typeof firstEntry === "string"
+      ? firstEntry
+      : firstEntry?.uuid ??
+          firstEntry?.file_uuid ??
+          firstEntry?.id ??
+          res.data?.uuid ??
+          ""
+  ).trim();
+
+  const url = String(
+    typeof firstEntry === "object" && firstEntry !== null
+      ? firstEntry?.aws_path ??
+          firstEntry?.url ??
+          firstEntry?.file_url ??
+          firstEntry?.path ??
+          ""
+      : ""
+  ).trim();
+
+  if (!uuid) {
+    throw new Error(
+      "Upload succeeded, but server did not return a document UUID."
+    );
+  }
+
+  return { uuid, url };
+}
+
+export interface UpdatePolicyStatusArgs {
+  uuid: string;
+  status: PolicyStatusAction;
+  cancelDetails?: {
+    reason: string;
+    remainingPremium: string;
+    cancelDate: string;
+    cancelFileUuid: string;
+  };
+}
+
+/**
+ * PATCH /policy/status/:uuid — activates, deactivates, or cancels a policy record.
  */
 export async function DeactivePolicy(
   uuid: string,
-  status: PolicyActiveStatus = "DEACTIVE"
+  status: PolicyStatusAction = "DEACTIVE",
+  cancelDetails?: UpdatePolicyStatusArgs["cancelDetails"]
 ): Promise<any> {
+  const body: { status: PolicyActiveStatus } | PolicyCancelPayload =
+    status === "CANCELLED"
+      ? {
+          ipp_type: "CANCELLED",
+          cancel_reason: (cancelDetails?.reason || "").trim(),
+          remaining_premium: (cancelDetails?.remainingPremium || "").trim(),
+          cancel_date: cancelDetails?.cancelDate || "",
+          cancel_doc_file: cancelDetails?.cancelFileUuid || "",
+        }
+      : { status };
+
   let res = await apiClient.patch<any>(
     `${POLICY_ENDPOINTS.DEACTIVE_POLICY}/${uuid}`,
-    { status }
+    body
   );
 
   if (!res.success && res.statusCode === 404) {
     res = await apiClient.patch<any>(POLICY_ENDPOINTS.DEACTIVE_POLICY, {
       uuid,
       policy_uuid: uuid,
-      status,
+      ...body,
     });
   }
 
@@ -681,6 +784,14 @@ export function usePolicyListQuery(
   });
 }
 
+export function usePolicyByIdQuery(uuid: string) {
+  return useQuery({
+    queryKey: ["policies", "detail", uuid],
+    enabled: Boolean(uuid),
+    queryFn: () => getPolicyByIdApi(uuid),
+  });
+}
+
 export function usePolicyRiskManagersQuery(enabled = true) {
   return useQuery({
     queryKey: QUERY_KEYS.LEADER.RISK_MANAGERS,
@@ -728,13 +839,8 @@ export function useDeactivePolicyMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      uuid,
-      status,
-    }: {
-      uuid: string;
-      status: PolicyActiveStatus;
-    }) => DeactivePolicy(uuid, status),
+    mutationFn: ({ uuid, status, cancelDetails }: UpdatePolicyStatusArgs) =>
+      DeactivePolicy(uuid, status, cancelDetails),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["policies"] });
       void queryClient.invalidateQueries({ queryKey: ["policyCardsCount"] });

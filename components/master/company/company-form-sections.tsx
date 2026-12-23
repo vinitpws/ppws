@@ -58,7 +58,7 @@ export function CompanyBasicSection({
       description="Insurance partner identity, helpline, ADO code, category, and status."
       icon={Building2}
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 2xl:gap-5">
         <div>
           <FormFieldLabel htmlFor="company-insurance_company_name">
             Company Name
@@ -218,7 +218,10 @@ export function CompanyAddressLocationSections({
   stateOptions,
   updateField,
   handleDigits,
-}: CompanySectionProps) {
+  renderRightColumn,
+}: CompanySectionProps & {
+  renderRightColumn?: React.ReactNode;
+}) {
   return (
     <>
       <FormSectionCard
@@ -306,66 +309,71 @@ export function CompanyAddressLocationSections({
         </div>
       </FormSectionCard>
 
-      <FormSectionCard
-        title="Location"
-        description="State, city, and 6-digit postal pincode."
-        icon={Navigation}
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 2xl:gap-5">
-          <div>
-            <FormFieldLabel>State</FormFieldLabel>
-            <Select
-              value={values.state}
-              onValueChange={(val) => updateField("state", val)}
-            >
-              <SelectTrigger
-                id="company-state"
-                className={cn(errors.state && "border-[var(--error)]")}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+        <FormSectionCard
+          title="Location"
+          description="State, city, and 6-digit postal pincode."
+          icon={Navigation}
+          className="h-full"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+            <div className="sm:col-span-2">
+              <FormFieldLabel>State</FormFieldLabel>
+              <Select
+                value={values.state}
+                onValueChange={(val) => updateField("state", val)}
               >
-                <SelectValue placeholder="Select state..." />
-              </SelectTrigger>
-              <SelectContent searchable searchPlaceholder="Search state...">
-                {stateOptions.map((st) => (
-                  <SelectItem key={st} value={st}>
-                    {st}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FormFieldError message={errors.state} />
-          </div>
+                <SelectTrigger
+                  id="company-state"
+                  className={cn(errors.state && "border-[var(--error)]")}
+                >
+                  <SelectValue placeholder="Select state..." />
+                </SelectTrigger>
+                <SelectContent searchable searchPlaceholder="Search state...">
+                  {stateOptions.map((st) => (
+                    <SelectItem key={st} value={st}>
+                      {st}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormFieldError message={errors.state} />
+            </div>
 
-          <div>
-            <FormFieldLabel htmlFor="company-city">City</FormFieldLabel>
-            <Input
-              id="company-city"
-              type="text"
-              placeholder="e.g. Ahmedabad"
-              value={values.city}
-              onChange={(e) => updateField("city", e.target.value)}
-              error={errors.city}
-              className="h-11"
-            />
-            <FormFieldError message={errors.city} />
-          </div>
+            <div>
+              <FormFieldLabel htmlFor="company-city">City</FormFieldLabel>
+              <Input
+                id="company-city"
+                type="text"
+                placeholder="e.g. Ahmedabad"
+                value={values.city}
+                onChange={(e) => updateField("city", e.target.value)}
+                error={errors.city}
+                className="h-11"
+              />
+              <FormFieldError message={errors.city} />
+            </div>
 
-          <div>
-            <FormFieldLabel htmlFor="company-pincode">Pincode</FormFieldLabel>
-            <Input
-              id="company-pincode"
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="6-digit pincode"
-              value={values.pincode}
-              onChange={(e) => handleDigits("pincode", e.target.value, 6)}
-              error={errors.pincode}
-              className="h-11 font-mono"
-            />
-            <FormFieldError message={errors.pincode} />
+            <div>
+              <FormFieldLabel htmlFor="company-pincode">Pincode</FormFieldLabel>
+              <Input
+                id="company-pincode"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="6-digit pincode"
+                value={values.pincode}
+                onChange={(e) => handleDigits("pincode", e.target.value, 6)}
+                error={errors.pincode}
+                className="h-11 font-mono"
+              />
+              <FormFieldError message={errors.pincode} />
+            </div>
           </div>
-        </div>
-      </FormSectionCard>
+        </FormSectionCard>
+
+        {renderRightColumn}
+      </div>
     </>
   );
 }

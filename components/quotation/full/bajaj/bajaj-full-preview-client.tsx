@@ -764,27 +764,39 @@ export function BajajFullQuotationPreviewClient() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-white/90">
-                <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono font-medium">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 w-full text-[11px] sm:text-xs text-white/95">
+                <span className="rounded-md bg-white/15 px-2.5 py-1 font-mono font-medium text-center truncate sm:w-auto">
                   Ref: {pq.quotationNumber || pq.transactionId || "FULL QUOTE"}
                 </span>
-                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                <span
+                  title={sessionState.productName}
+                  className="rounded-md bg-white/15 px-2.5 py-1 font-medium text-center truncate sm:w-auto"
+                >
                   {sessionState.productName}
                 </span>
                 {(sessionState.subProductName || fd.sub_plan || fd.plan) && (
-                  <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                  <span
+                    title={sessionState.subProductName || fd.sub_plan || fd.plan}
+                    className="col-span-2 sm:col-span-1 rounded-md bg-white/15 px-2.5 py-1 font-medium text-center truncate sm:w-auto"
+                  >
                     {sessionState.subProductName || fd.sub_plan || fd.plan}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
+            <div
+              className={
+                resolvedQuotationUuid
+                  ? "grid grid-cols-3 lg:flex lg:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0"
+                  : "grid grid-cols-2 lg:flex lg:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0"
+              }
+            >
               <Button
                 type="button"
                 size="sm"
                 onClick={handleEditQuote}
-                className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-white dark:bg-slate-900 text-[#0277BD] dark:text-sky-300 hover:bg-[#EAF3FA] dark:hover:bg-slate-800 font-semibold border-0 shadow-2xs whitespace-nowrap shrink-0"
+                className="w-full lg:w-auto h-9 px-2.5 sm:px-3 text-xs gap-1.5 justify-center bg-white dark:bg-slate-900 text-[#0277BD] dark:text-sky-300 hover:bg-[#EAF3FA] dark:hover:bg-slate-800 font-semibold border-0 shadow-2xs whitespace-nowrap"
               >
                 <Edit3 className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">Edit</span>
@@ -794,7 +806,7 @@ export function BajajFullQuotationPreviewClient() {
                 type="button"
                 size="sm"
                 onClick={() => setAgentPopupOpen(true)}
-                className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
+                className="w-full lg:w-auto h-9 px-2.5 sm:px-3 text-xs gap-1.5 justify-center bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">Download</span>
@@ -806,7 +818,7 @@ export function BajajFullQuotationPreviewClient() {
                   size="sm"
                   isLoading={createPolicyMutation.isPending}
                   onClick={() => void handleProceedToProposal()}
-                  className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#16845B] hover:bg-[#126b49] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
+                  className="w-full lg:w-auto h-9 px-2.5 sm:px-3 text-xs gap-1.5 justify-center bg-[#16845B] hover:bg-[#126b49] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap"
                 >
                   <span className="sm:hidden">Proposal</span>
                   <span className="hidden sm:inline">Process To Proposal</span>
@@ -1272,16 +1284,16 @@ export function BajajFullQuotationPreviewClient() {
         </div>
 
         {/* Bottom-Right Action Footer */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-5 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-5 shadow-2xs">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleEditQuote}
-              className="h-9 px-3.5 text-xs gap-1.5"
+              className="w-full sm:w-auto h-9 px-3.5 text-xs gap-1.5 justify-center"
             >
-              <Edit3 className="h-3.5 w-3.5" />
+              <Edit3 className="h-3.5 w-3.5 shrink-0" />
               Edit Quotation
             </Button>
             <Button
@@ -1289,9 +1301,9 @@ export function BajajFullQuotationPreviewClient() {
               variant="outline"
               size="sm"
               onClick={() => setAgentPopupOpen(true)}
-              className="h-9 px-3.5 text-xs gap-1.5"
+              className="w-full sm:w-auto h-9 px-3.5 text-xs gap-1.5 justify-center"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
               Download Quote
             </Button>
           </div>
@@ -1302,7 +1314,7 @@ export function BajajFullQuotationPreviewClient() {
               size="default"
               isLoading={createPolicyMutation.isPending}
               onClick={() => void handleProceedToProposal()}
-              className="h-10 px-5 text-xs sm:text-sm gap-2 bg-[#0277BD] hover:bg-[#01579B] text-white font-semibold shadow-xs sm:ml-auto"
+              className="w-full sm:w-auto h-10 px-5 text-xs sm:text-sm gap-2 justify-center bg-[#0277BD] hover:bg-[#01579B] text-white font-semibold shadow-xs sm:ml-auto"
             >
               <span>Process To Proposal</span>
               <ArrowRight className="h-4 w-4 shrink-0" />

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { AlertCircle, type LucideIcon } from "lucide-react";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
+import { cn } from "@/lib/utils";
 
 export function FormFieldLabel({
   htmlFor,
@@ -56,12 +57,14 @@ export function FormSectionCard({
   description,
   icon: Icon,
   brandTone = "teal",
+  className,
   children,
 }: {
   title: string;
   description: string;
   icon: LucideIcon;
   brandTone?: "teal" | "crimson" | "blue";
+  className?: string;
   children: React.ReactNode;
 }) {
   const iconColor =
@@ -72,7 +75,12 @@ export function FormSectionCard({
         : "h-4 w-4 shrink-0 text-[var(--teal-dark)]";
 
   return (
-    <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
+    <Card
+      className={cn(
+        "flex flex-col border border-[var(--border)] bg-[var(--surface)] shadow-2xs",
+        className
+      )}
+    >
       <CardHeader className="border-b border-[var(--border-light)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4">
         <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--text-primary)]">
           <Icon className={iconColor} />
@@ -82,7 +90,7 @@ export function FormSectionCard({
           {description}
         </CardDescription>
       </CardHeader>
-      <CardContent className="p-3 sm:p-4 2xl:p-5">{children}</CardContent>
+      <CardContent className="flex-1 p-3 sm:p-4 2xl:p-5">{children}</CardContent>
     </Card>
   );
 }

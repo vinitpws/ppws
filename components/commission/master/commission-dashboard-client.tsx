@@ -412,7 +412,7 @@ export function CommissionDashboardClient() {
       <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4">
         {/* Toggle Pill Tabs + KPI Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs self-start">
+          <div className="inline-flex w-full items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs self-start">
             {(["receivable", "payable"] as CommissionTypeLower[]).map((tab) => {
               const active = commissionType === tab;
               return (
@@ -421,7 +421,7 @@ export function CommissionDashboardClient() {
                   type="button"
                   onClick={() => handleSwitchType(tab)}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
+                    "inline-flex items-center gap-2 w-full rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                     active
                       ? "bg-[var(--teal-dark)] text-white shadow-2xs"
                       : "text-[var(--text-secondary)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
@@ -562,7 +562,7 @@ export function CommissionDashboardClient() {
           renderMobileCard={(row: CommissionRuleItem, idx: number) => (
             <MobileRecordCard
               onClick={() => handleView(row)}
-              title={`#${pagination.pageIndex * pagination.pageSize + idx + 1} • ${row.company_name || "Company"}`}
+              title={`${pagination.pageIndex * pagination.pageSize + idx + 1} • ${row.company_name || "Company"}`}
               subtitle={row.product_name || row.product_category_name}
               headerRight={
                 <TagBadge

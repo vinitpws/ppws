@@ -73,10 +73,10 @@ const RECOVERY_TABS: {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: "loan", label: "Loan", icon: Wallet },
-  { id: "tds", label: "TDS", icon: BadgePercent },
-  { id: "advance", label: "Advance", icon: CalendarCheck },
-];
+    { id: "loan", label: "Loan", icon: Wallet },
+    { id: "tds", label: "TDS", icon: BadgePercent },
+    { id: "advance", label: "Advance", icon: CalendarCheck },
+  ];
 
 export function RecoveryDashboardClient() {
   const router = useRouter();
@@ -270,8 +270,7 @@ export function RecoveryDashboardClient() {
         status: dialogProps.nextStatus,
       });
       toast.success(
-        `Recovery record ${
-          dialogProps.nextStatus === "ACTIVE" ? "activated" : "deactivated"
+        `Recovery record ${dialogProps.nextStatus === "ACTIVE" ? "activated" : "deactivated"
         } successfully.`
       );
       setStatusTarget(null);
@@ -544,10 +543,10 @@ export function RecoveryDashboardClient() {
           errorTitle="Unable to load recovery records"
           emptyTitle={`No ${commissionType} ${recoveryType.toUpperCase()} records found`}
           emptyDescription="Adjust your search/filters or click Add to record a new entry."
-          renderMobileCard={(row: RecoveryItem, idx: number) => (
+          renderMobileCard={(row: RecoveryItem) => (
             <MobileRecordCard
               onClick={() => handleView(row)}
-              title={`#${pagination.pageIndex * pagination.pageSize + idx + 1} • ${row.party_name}`}
+              title={row.party_name || "—"}
               subtitle={row.commission_type}
               headerRight={
                 <TagBadge
@@ -572,10 +571,10 @@ export function RecoveryDashboardClient() {
                     row.recovery_type === "loan"
                       ? `${row.paid_emis}/${row.emi_tenure} (${formatInrCurrency(row.emi_amount)}/mo)`
                       : formatDisplayDate(
-                          row.recovery_type === "tds"
-                            ? row.tds_slabs[0]?.start_date
-                            : row.advance_date
-                        ),
+                        row.recovery_type === "tds"
+                          ? row.tds_slabs[0]?.start_date
+                          : row.advance_date
+                      ),
                 },
               ]}
               footerLeft={

@@ -7,6 +7,16 @@ export type PolicyStatusFilter =
 
 export type PolicyActiveStatus = "ACTIVE" | "DEACTIVE";
 
+export type PolicyStatusAction = PolicyActiveStatus | "CANCELLED";
+
+export interface PolicyCancelPayload {
+  ipp_type: "CANCELLED";
+  cancel_reason: string;
+  remaining_premium: string;
+  cancel_date: string;
+  cancel_doc_file: string;
+}
+
 export type PolicyCompanyFilter = "PARALLEL" | "ALL" | "BAJAJ" | "GENERALI_CENTRAL" | string;
 
 export type PolicyCompanyType = "BAJAJ" | "GENERALI_CENTRAL" | "OTHER";
@@ -84,8 +94,13 @@ export interface PolicyItem {
   payment_link?: string;
   is_manual: boolean;
   is_cloned?: boolean;
+  can_cancel?: boolean;
   client_status?: string;
   ipp_type?: string;
+  cancel_reason?: string;
+  remaining_premium?: string;
+  cancel_date?: string;
+  cancel_doc_file?: string;
   step?: string;
   total_steps?: string;
   raw?: Record<string, any>;

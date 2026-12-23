@@ -76,14 +76,14 @@ export function DualRingLoader({
           {/* Transparent Center Brand Emblem (No white background box) */}
           {showLogo && (
             <div
-              className="relative z-10 flex items-center justify-center"
+              className="relative z-10 flex items-center justify-center pointer-events-none"
               style={{ width: logoBox, height: logoBox }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/icons/loader-logo.png"
                 alt="Prime Wealth Care"
-                className="h-full w-full object-contain drop-shadow-xs"
+                className="h-full w-full object-contain"
               />
             </div>
           )}
@@ -119,7 +119,7 @@ export function DualRingLoader({
 }
 
 /**
- * Full-screen frosted glass overlay with floating dual-ring transparent emblem.
+ * Full-screen overlay with floating GPU-composited dual-ring emblem (no heavy viewport backdrop blur).
  */
 export function BrandLoaderOverlay({
   open,
@@ -137,7 +137,7 @@ export function BrandLoaderOverlay({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--background)]/35 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--background)]/75 p-4 will-change-transform"
     >
       <DualRingLoader
         size="lg"

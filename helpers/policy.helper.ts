@@ -100,6 +100,41 @@ export function mapStatusFilterToApiParams(statusFilter: PolicyStatusFilter): {
 }
 
 /**
+ * Returns true if the policy is already terminally cancelled (case-insensitive).
+ */
+export function isPolicyTerminallyCancelled(policy: PolicyItem): boolean {
+  const ippUpper = String(policy.ipp_type || policy.raw?.ipp_type || "")
+    .trim()
+    .toUpperCase();
+  const currentUpper = String(policy.current_status || "")
+    .trim()
+    .toUpperCase();
+  const rawStatusUpper = String(policy.raw?.status ?? policy.status ?? "")
+    .trim()
+    .toUpperCase();
+
+  return (
+    ippUpper === "CANCELLED" ||
+    currentUpper === "CANCELLED" ||
+    rawStatusUpper === "CANCELLED" ||
+    rawStatusUpper === "CANCEL"
+  );
+}
+
+/**
+ * Returns true when Cancel Policy action should be offered in the status dropdown.
+ */
+export function isPolicyCancelAllowed(policy: PolicyItem): boolean {
+  if (isPolicyTerminallyCancelled(policy)) return false;
+  const stepNum = Number(policy.step);
+  return (
+    (Number.isFinite(stepNum) && stepNum >= 9) ||
+    Boolean(policy.policy_number?.trim()) ||
+    Boolean(policy.can_cancel || policy.raw?.canCancel || policy.raw?.can_cancel)
+  );
+}
+
+/**
  * Finds the matching `CompanyStatItem` when a specific company filter is selected.
  */
 export function findSelectedCompanyStat(

@@ -301,37 +301,43 @@ export function BajajQuickQuotationPreviewClient({
         {/* Hero Banner */}
         <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0277BD] via-[#0266A4] to-[#01579B] p-4 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center justify-between lg:justify-start gap-2">
                 <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
                   Bajaj Quick Quotation
                 </h1>
-                <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F] shrink-0">
                   QUICK QUOTE
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-white/90">
-                <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono font-medium">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 w-full text-[11px] sm:text-xs text-white/95">
+                <span className="rounded-md bg-white/15 px-2.5 py-1 font-mono font-medium text-center truncate sm:w-auto">
                   Ref: {pq.quotationNumber || pq.transactionId || "LIVE QUOTE"}
                 </span>
-                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                <span
+                  title={sessionState.productName}
+                  className="rounded-md bg-white/15 px-2.5 py-1 font-medium text-center truncate sm:w-auto"
+                >
                   {sessionState.productName}
                 </span>
                 {sessionState.subProductName && (
-                  <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                  <span
+                    title={sessionState.subProductName}
+                    className="col-span-2 sm:col-span-1 rounded-md bg-white/15 px-2.5 py-1 font-medium text-center truncate sm:w-auto"
+                  >
                     {sessionState.subProductName}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-nowrap items-center gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
+            <div className="grid grid-cols-2 lg:flex lg:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0">
               <Button
                 type="button"
                 size="sm"
                 onClick={handleEditQuote}
-                className="flex-1 lg:flex-none h-9 px-3 text-xs gap-1.5 bg-white text-[#0277BD] hover:bg-[#EAF3FA] font-semibold border-0 shadow-2xs whitespace-nowrap shrink-0"
+                className="w-full lg:w-auto h-9 px-3 text-xs gap-1.5 justify-center bg-white text-[#0277BD] hover:bg-[#EAF3FA] font-semibold border-0 shadow-2xs whitespace-nowrap"
               >
                 <Edit3 className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">Edit</span>
@@ -341,7 +347,7 @@ export function BajajQuickQuotationPreviewClient({
                 type="button"
                 size="sm"
                 onClick={() => setAgentPopupOpen(true)}
-                className="flex-1 lg:flex-none h-9 px-3 text-xs gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
+                className="w-full lg:w-auto h-9 px-3 text-xs gap-1.5 justify-center bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">Download PDF</span>

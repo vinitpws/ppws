@@ -96,7 +96,7 @@ export function validateCompanyForm(
   if (pinErr) errors.pincode = pinErr;
 
   if (!values.company_logo.trim()) {
-    errors.company_logo = "Company Logo is required. Please upload an image.";
+    errors.company_logo = "Company logo required";
   }
 
   return errors;

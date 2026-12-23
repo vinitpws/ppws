@@ -413,34 +413,46 @@ export function GCFullQuotationPreviewClient() {
         {/* Crimson Generali Central Hero Banner */}
         <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C83E4D] via-[#BA3241] to-[#9F2432] p-4 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center justify-between lg:justify-start gap-2">
                 <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
                   Generali Central Full Quotation
                 </h1>
-                <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F] shrink-0">
                   FULL QUOTE
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-white/90">
-                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+              <div className="grid grid-cols-3 sm:flex sm:flex-wrap sm:items-center gap-1.5 w-full text-[11px] sm:text-xs text-white/95">
+                <span
+                  title={sessionState.productName}
+                  className="rounded-md bg-white/15 px-2.5 py-1 font-medium text-center truncate sm:w-auto"
+                >
                   {sessionState.productName}
                 </span>
-                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium">
+                <span
+                  title={selectedPlanName}
+                  className="rounded-md bg-white/15 px-2.5 py-1 font-medium text-center truncate sm:w-auto"
+                >
                   {selectedPlanName}
                 </span>
-                <span className="rounded-md bg-white/15 px-2 py-0.5 font-medium tabular-nums">
+                <span className="rounded-md bg-white/15 px-2.5 py-1 font-medium text-center tabular-nums truncate sm:w-auto">
                   PIN {sessionState.formData.pincode}
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
+            <div
+              className={
+                resolvedQuotationUuid
+                  ? "grid grid-cols-3 lg:flex lg:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0"
+                  : "grid grid-cols-2 lg:flex lg:flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0"
+              }
+            >
               <Button
                 type="button"
                 size="sm"
                 onClick={handleEditQuote}
-                className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-white dark:bg-slate-900 text-[#C83E4D] dark:text-rose-300 hover:bg-[#FDF2F4] dark:hover:bg-slate-800 font-semibold border-0 shadow-2xs whitespace-nowrap shrink-0"
+                className="w-full lg:w-auto h-9 px-2.5 sm:px-3 text-xs gap-1.5 justify-center bg-white dark:bg-slate-900 text-[#C83E4D] dark:text-rose-300 hover:bg-[#FDF2F4] dark:hover:bg-slate-800 font-semibold border-0 shadow-2xs whitespace-nowrap"
               >
                 <Edit3 className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">Edit</span>
@@ -451,7 +463,7 @@ export function GCFullQuotationPreviewClient() {
                 type="button"
                 size="sm"
                 onClick={() => setAgentPopupOpen(true)}
-                className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
+                className="w-full lg:w-auto h-9 px-2.5 sm:px-3 text-xs gap-1.5 justify-center bg-[#176B64] hover:bg-[#10534E] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">Download</span>
@@ -464,7 +476,7 @@ export function GCFullQuotationPreviewClient() {
                   size="sm"
                   isLoading={createPolicyMutation.isPending}
                   onClick={() => void handleCreateProposal()}
-                  className="flex-1 lg:flex-none h-9 px-2.5 sm:px-3 text-xs gap-1.5 bg-[#16845B] hover:bg-[#126B4A] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap shrink-0"
+                  className="w-full lg:w-auto h-9 px-2.5 sm:px-3 text-xs gap-1.5 justify-center bg-[#16845B] hover:bg-[#126B4A] text-white border border-white/25 font-semibold shadow-2xs whitespace-nowrap"
                 >
                   <span className="sm:hidden">Proposal</span>
                   <span className="hidden sm:inline">Process To Proposal</span>
@@ -951,16 +963,16 @@ export function GCFullQuotationPreviewClient() {
         </div>
 
         {/* Bottom-Right Action Footer */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-5 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-5 shadow-2xs">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleEditQuote}
-              className="h-9 px-3.5 text-xs gap-1.5"
+              className="w-full sm:w-auto h-9 px-3.5 text-xs gap-1.5 justify-center"
             >
-              <Edit3 className="h-3.5 w-3.5" />
+              <Edit3 className="h-3.5 w-3.5 shrink-0" />
               Edit Quotation
             </Button>
             <Button
@@ -968,9 +980,9 @@ export function GCFullQuotationPreviewClient() {
               variant="outline"
               size="sm"
               onClick={() => setAgentPopupOpen(true)}
-              className="h-9 px-3.5 text-xs gap-1.5"
+              className="w-full sm:w-auto h-9 px-3.5 text-xs gap-1.5 justify-center"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
               Download Quote
             </Button>
           </div>
@@ -981,7 +993,7 @@ export function GCFullQuotationPreviewClient() {
               size="default"
               isLoading={createPolicyMutation.isPending}
               onClick={() => void handleCreateProposal()}
-              className="h-10 px-5 text-xs sm:text-sm gap-2 bg-[#C83E4D] hover:bg-[#A32937] text-white font-semibold shadow-xs sm:ml-auto"
+              className="w-full sm:w-auto h-10 px-5 text-xs sm:text-sm gap-2 justify-center bg-[#C83E4D] hover:bg-[#A32937] text-white font-semibold shadow-xs sm:ml-auto"
             >
               <span>Process To Proposal</span>
               <ArrowRight className="h-4 w-4 shrink-0" />

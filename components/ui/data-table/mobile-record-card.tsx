@@ -43,7 +43,7 @@ export function MobileRecordCard({
       className={cn(
         "border border-[var(--border)] bg-[var(--surface)] transition-all",
         onClick &&
-          "cursor-pointer hover:border-[var(--teal)]/45 active:scale-[0.995]",
+        "cursor-pointer hover:border-[var(--teal)]/45 active:scale-[0.995]",
         className
       )}
     >

@@ -6,15 +6,15 @@ import type { DataTableFeatures } from "@/components/ui/data-table/data-table-fe
 import { Button } from "@/components/ui/button";
 import {
   SortableHeader,
-  StatusToggleCell,
   TagBadge,
 } from "@/components/ui/data-table/table-primitives";
+import { StatusDropdownCell } from "@/components/policy/status-dropdown-cell";
 import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
 } from "@/helpers/policy.helper";
-import type { PolicyActiveStatus, PolicyItem } from "@/types/policy";
+import type { PolicyItem, PolicyStatusAction } from "@/types/policy";
 import {
   Check,
   Copy,
@@ -89,6 +89,7 @@ export function getPolicyColumns({
   pendingStatusId,
   pendingCloneId,
   openingPolicyId,
+  canManageStatus = false,
   onViewDetails,
   onRequestStatusToggle,
   onRequestClone,
@@ -99,10 +100,11 @@ export function getPolicyColumns({
   pendingStatusId: string | null;
   pendingCloneId: string | null;
   openingPolicyId?: string | null;
+  canManageStatus?: boolean;
   onViewDetails: (policy: PolicyItem) => void;
   onRequestStatusToggle: (
     policy: PolicyItem,
-    nextStatus: PolicyActiveStatus
+    nextStatus: PolicyStatusAction
   ) => void;
   onRequestClone: (policy: PolicyItem) => void;
   onDownloadPdf: (policy: PolicyItem) => void;
@@ -289,17 +291,22 @@ export function getPolicyColumns({
       id: "status",
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }) => (
-        <div className="min-w-[108px] flex justify-center">
-          <StatusToggleCell
-            status={row.original.status}
-            isBusy={pendingStatusId === row.original.uuid}
-            onToggle={(nextStatus) =>
-              onRequestStatusToggle(row.original, nextStatus)
-            }
-          />
-        </div>
-      ),
+      cell: ({ row, table }) => {
+        const visibleRows = table.getRowModel().rows.length;
+        const preferTop =
+          visibleRows > 2 && row.index >= Math.max(0, visibleRows - 2);
+        return (
+          <div className="min-w-[116px] flex justify-center">
+            <StatusDropdownCell
+              policy={row.original}
+              isBusy={pendingStatusId === row.original.uuid}
+              canManageStatus={canManageStatus}
+              preferTop={preferTop}
+              onSelectStatus={onRequestStatusToggle}
+            />
+          </div>
+        );
+      },
     },
     {
       id: "total_premium",

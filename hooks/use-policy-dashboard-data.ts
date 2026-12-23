@@ -26,8 +26,10 @@ import type {
   PolicyCompanyFilter,
   PolicyDashboardFilters,
   PolicyItem,
+  PolicyStatusAction,
   PolicyStatusFilter,
 } from "@/types/policy";
+import type { CancelPolicySubmitValues } from "@/components/policy/cancel-policy-dialog";
 import { toast } from "sonner";
 
 export const INITIAL_POLICY_FILTERS: PolicyDashboardFilters = {
@@ -76,11 +78,11 @@ export function usePolicyDashboardData() {
   >(POLICY_INITIAL_COLUMN_VISIBILITY);
 
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
-  const [previewTarget, setPreviewTarget] = useState<PolicyItem | null>(null);
   const [statusTarget, setStatusTarget] = useState<{
     policy: PolicyItem;
     nextStatus: PolicyActiveStatus;
   } | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<PolicyItem | null>(null);
   const [cloneTarget, setCloneTarget] = useState<PolicyItem | null>(null);
   const [pendingStatusId, setPendingStatusId] = useState<string | null>(null);
   const [pendingCloneId, setPendingCloneId] = useState<string | null>(null);
@@ -104,10 +106,9 @@ export function usePolicyDashboardData() {
   // Role check: ADMIN / LEADER vs RM
   const meQuery = useQuotationMeQuery();
   const userRoles = meQuery.data?.user_roles ?? [];
-  const isAdminOrLeader =
-    userRoles.includes("ADMIN") ||
-    userRoles.includes("SUPER_ADMIN") ||
-    userRoles.includes("LEADER");
+  const isAdmin =
+    userRoles.includes("ADMIN") || userRoles.includes("SUPER_ADMIN");
+  const isAdminOrLeader = isAdmin || userRoles.includes("LEADER");
 
   const storedUserUuid =
     typeof window !== "undefined"
@@ -357,6 +358,19 @@ export function usePolicyDashboardData() {
     void listQuery.refetch();
   }, [meQuery, countsQuery, listQuery]);
 
+  const handleRequestStatusAction = useCallback(
+    (policy: PolicyItem, nextStatus: PolicyStatusAction) => {
+      if (nextStatus === "CANCELLED") {
+        setCancelTarget(policy);
+        return;
+      }
+      if (nextStatus !== policy.status) {
+        setStatusTarget({ policy, nextStatus });
+      }
+    },
+    []
+  );
+
   const handleConfirmStatusChange = useCallback(async () => {
     if (!statusTarget) return;
     const { policy, nextStatus } = statusTarget;
@@ -366,23 +380,44 @@ export function usePolicyDashboardData() {
         uuid: policy.uuid,
         status: nextStatus,
       });
-      toast.success(
-        nextStatus === "DEACTIVE"
-          ? `Policy ${policy.policy_number || policy.unique_code} deactivated.`
-          : `Policy ${policy.policy_number || policy.unique_code} activated.`
-      );
+      toast.success("Policy status updated successfully");
       setStatusTarget(null);
-      if (previewTarget?.uuid === policy.uuid) {
-        setPreviewTarget((prev) =>
-          prev ? { ...prev, status: nextStatus } : null
-        );
-      }
     } catch (err: any) {
-      toast.error(err?.message || "Failed to update policy status.");
+      toast.error(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to update policy status."
+      );
     } finally {
       setPendingStatusId(null);
     }
-  }, [statusTarget, deactiveMutation, previewTarget?.uuid]);
+  }, [statusTarget, deactiveMutation]);
+
+  const handleConfirmCancelPolicy = useCallback(
+    async (values: CancelPolicySubmitValues) => {
+      if (!cancelTarget) return;
+      const target = cancelTarget;
+      try {
+        setPendingStatusId(target.uuid);
+        await deactiveMutation.mutateAsync({
+          uuid: target.uuid,
+          status: "CANCELLED",
+          cancelDetails: values,
+        });
+        toast.success("Policy status updated successfully");
+        setCancelTarget(null);
+      } catch (err: any) {
+        toast.error(
+          err?.response?.data?.message ||
+            err?.message ||
+            "Failed to cancel policy."
+        );
+      } finally {
+        setPendingStatusId(null);
+      }
+    },
+    [cancelTarget, deactiveMutation]
+  );
 
   const handleConfirmClone = useCallback(async () => {
     if (!cloneTarget) return;
@@ -464,6 +499,7 @@ export function usePolicyDashboardData() {
 
   return {
     canFilterByRm: isAdminOrLeader,
+    canManageStatus: isAdmin,
     meQuery,
     filters,
     searchInput,
@@ -508,17 +544,19 @@ export function usePolicyDashboardData() {
     riskManagers,
     isRiskManagersLoading: riskManagersQuery.isLoading,
 
-    previewTarget,
-    setPreviewTarget,
     statusTarget,
     setStatusTarget,
+    cancelTarget,
+    setCancelTarget,
     cloneTarget,
     setCloneTarget,
     pendingStatusId,
     pendingCloneId,
     isDeactivating: deactiveMutation.isPending,
     isCloning: cloneMutation.isPending,
+    handleRequestStatusAction,
     handleConfirmStatusChange,
+    handleConfirmCancelPolicy,
     handleConfirmClone,
     handleDownloadPdf,
     handleExportExcel,

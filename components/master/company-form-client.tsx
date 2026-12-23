@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   FormFieldError,
   FormLoadingOverlay,
@@ -24,11 +25,15 @@ import {
 } from "@/components/master/company/company-validation";
 import { COMPANY_STATES, INSURANCE_TYPES } from "@/lib/constants/india";
 import {
+  compressLogoImageForUpload,
   useCompanyByIdQuery,
   useCreateCompanyMutation,
   useUpdateCompanyMutation,
-  useUploadCompanyLogoMutation,
 } from "@/queries/master/company.queries";
+import {
+  deleteUploadedImage,
+  useImageUploader,
+} from "@/hooks/use-image-uploader";
 import type { CompanyFormValues, InsuranceType } from "@/types/company";
 import {
   createCompanyLogoSampleFile,
@@ -54,11 +59,13 @@ export function CompanyFormClient({ mode }: { mode: "create" | "edit" }) {
   const companyQuery = useCompanyByIdQuery(companyId);
   const createMutation = useCreateCompanyMutation();
   const updateMutation = useUpdateCompanyMutation();
-  const uploadLogoMutation = useUploadCompanyLogoMutation();
+  const uploadLogoMutation = useImageUploader();
 
   const [values, setValues] = useState<CompanyFormValues>(INITIAL_COMPANY_FORM);
   const [errors, setErrors] = useState<CompanyFormErrors>({});
   const [hydratedId, setHydratedId] = useState("");
+  const [confirmRemoveLogoOpen, setConfirmRemoveLogoOpen] = useState(false);
+  const [isDeletingLogo, setIsDeletingLogo] = useState(false);
 
   useEffect(() => {
     if (!isEdit || !companyQuery.data) return;
@@ -78,7 +85,10 @@ export function CompanyFormClient({ mode }: { mode: "create" | "edit" }) {
       zone_head: c.zone_head || "",
       zone_head_mobile: c.zone_head_mobile || "",
       zone_head_email: c.zone_head_email || "",
-      company_logo: c.company_logo_uuid || c.company_logo || "",
+      company_logo:
+        c.company_logo_uuid ||
+        (!c.company_logo?.startsWith("http") ? c.company_logo : "") ||
+        "",
       company_logo_preview: c.company_logo || "",
       insurance_type: (matchedType || "") as InsuranceType | "",
       address_line1: c.address_line1 || "",
@@ -125,7 +135,14 @@ export function CompanyFormClient({ mode }: { mode: "create" | "edit" }) {
 
   const handleLogoUpload = async (file: File) => {
     try {
-      const uploaded = await uploadLogoMutation.mutateAsync(file);
+      const optimizedFile = await compressLogoImageForUpload(file);
+      const formData = new FormData();
+      formData.append("files", optimizedFile);
+
+      const uploaded = await uploadLogoMutation.mutateAsync({
+        type: "company_logo",
+        formData,
+      });
       setValues((prev) => ({
         ...prev,
         company_logo: uploaded.uuid || uploaded.url,
@@ -136,9 +153,25 @@ export function CompanyFormClient({ mode }: { mode: "create" | "edit" }) {
         delete copy.company_logo;
         return copy;
       });
-      toast.success("Company logo uploaded successfully.");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to upload company logo.");
+    } catch {
+      // Handled by useImageUploader onError toast
+    }
+  };
+
+  const handleConfirmRemoveLogo = async () => {
+    try {
+      setIsDeletingLogo(true);
+      if (values.company_logo && !values.company_logo.startsWith("http")) {
+        await deleteUploadedImage(values.company_logo).catch(() => undefined);
+      }
+      setValues((prev) => ({
+        ...prev,
+        company_logo: "",
+        company_logo_preview: "",
+      }));
+      setConfirmRemoveLogoOpen(false);
+    } finally {
+      setIsDeletingLogo(false);
     }
   };
 
@@ -310,29 +343,37 @@ export function CompanyFormClient({ mode }: { mode: "create" | "edit" }) {
           stateOptions={stateOptions}
           updateField={updateField}
           handleDigits={handleDigits}
+          renderRightColumn={
+            <FormSectionCard
+              title="Company Logo Upload"
+              description="Upload the official company logo (PNG, JPG, SVG, or WEBP)."
+              icon={ImagePlus}
+              className="h-full"
+            >
+              <CompanyLogoDropzone
+                logoUuid={values.company_logo}
+                previewUrl={values.company_logo_preview}
+                isUploading={uploadLogoMutation.isPending}
+                hasError={Boolean(errors.company_logo)}
+                onUploadFile={handleLogoUpload}
+                onRemove={() => setConfirmRemoveLogoOpen(true)}
+              />
+              <FormFieldError message={errors.company_logo} />
+            </FormSectionCard>
+          }
         />
 
-        <FormSectionCard
-          title="Company Logo Upload"
-          description="Upload the official company logo (PNG, JPG, SVG, or WEBP)."
-          icon={ImagePlus}
-        >
-          <CompanyLogoDropzone
-            logoUuid={values.company_logo}
-            previewUrl={values.company_logo_preview}
-            isUploading={uploadLogoMutation.isPending}
-            hasError={Boolean(errors.company_logo)}
-            onUploadFile={handleLogoUpload}
-            onRemove={() =>
-              setValues((prev) => ({
-                ...prev,
-                company_logo: "",
-                company_logo_preview: "",
-              }))
-            }
-          />
-          <FormFieldError message={errors.company_logo} />
-        </FormSectionCard>
+        <ConfirmDialog
+          open={confirmRemoveLogoOpen}
+          onOpenChange={setConfirmRemoveLogoOpen}
+          title="Remove Company Logo?"
+          description="Are you sure you want to remove the uploaded company logo?"
+          confirmText="Yes, Remove"
+          cancelText="No, Cancel"
+          variant="danger"
+          isLoading={isDeletingLogo}
+          onConfirm={handleConfirmRemoveLogo}
+        />
 
         <div className="sticky bottom-2 z-10 flex flex-row items-center justify-end gap-2.5 sm:gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xs px-3.5 py-3 sm:px-5 sm:py-3.5 2xl:px-6 2xl:py-4 shadow-sm">
           <Button

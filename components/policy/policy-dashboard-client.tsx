@@ -18,8 +18,8 @@ import {
   POLICY_COLUMN_DEFS,
 } from "@/components/policy/policy-columns";
 import { PolicyMobileList } from "@/components/policy/policy-mobile-list";
-import { PolicyDetailDrawer } from "@/components/policy/policy-detail-drawer";
 import { PolicyFilterDrawer } from "@/components/policy/policy-filter-drawer";
+import { CancelPolicyDialog } from "@/components/policy/cancel-policy-dialog";
 import { parseGcProposalViewStep } from "@/components/policy/gc/gc-proposal.utils";
 import { parseBajajProposalViewStep } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { usePolicyDashboardData } from "@/hooks/use-policy-dashboard-data";
@@ -32,9 +32,14 @@ import { toast } from "sonner";
 export function PolicyDashboardClient() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [openingPolicyId, setOpeningPolicyId] = useState<string | null>(null);
+  const [openingPolicy, setOpeningPolicy] = useState<{
+    uuid: string;
+    label: string;
+  } | null>(null);
+  const openingPolicyId = openingPolicy?.uuid ?? null;
   const {
     canFilterByRm,
+    canManageStatus,
     filters,
     searchInput,
     setSearchInput,
@@ -72,17 +77,19 @@ export function PolicyDashboardClient() {
     isCompaniesLoading,
     riskManagers,
     isRiskManagersLoading,
-    previewTarget,
-    setPreviewTarget,
     statusTarget,
     setStatusTarget,
+    cancelTarget,
+    setCancelTarget,
     cloneTarget,
     setCloneTarget,
     pendingStatusId,
     pendingCloneId,
     isDeactivating,
     isCloning,
+    handleRequestStatusAction,
     handleConfirmStatusChange,
+    handleConfirmCancelPolicy,
     handleConfirmClone,
     handleDownloadPdf,
     handleExportExcel,
@@ -94,20 +101,32 @@ export function PolicyDashboardClient() {
     [activeFilterSummary]
   );
 
-  const openProposalStepper = useCallback(
+  const openCompanyPolicyPage = useCallback(
     async (policy: PolicyItem) => {
       if (openingPolicyId || !policy.uuid) return;
-      if (
-        policy.company_type !== "GENERALI_CENTRAL" &&
-        policy.company_type !== "BAJAJ"
-      ) {
-        setPreviewTarget(policy);
+
+      const isBajaj =
+        policy.is_bajaj ||
+        policy.company_type === "BAJAJ" ||
+        policy.company_name.toUpperCase().includes("BAJAJ");
+
+      const isGenerali =
+        policy.company_type === "GENERALI_CENTRAL" ||
+        policy.company_name.toUpperCase().includes("GENERALI") ||
+        policy.company_name.toUpperCase().includes("FUTURE");
+
+      if (!isBajaj && !isGenerali) {
+        router.push(`/admin/policy/${policy.uuid}`);
         return;
       }
 
       try {
-        setOpeningPolicyId(policy.uuid);
-        if (policy.company_type === "BAJAJ") {
+        setOpeningPolicy({
+          uuid: policy.uuid,
+          label: isBajaj ? "Bajaj General Policy" : "Generali Central Policy",
+        });
+
+        if (isBajaj) {
           const proposal = await queryClient.fetchQuery({
             queryKey: ["bajaj-proposal", policy.uuid],
             queryFn: () => getBajajProposalById(policy.uuid),
@@ -165,47 +184,10 @@ export function PolicyDashboardClient() {
       } catch (err: any) {
         toast.error(err?.message || "Failed to fetch policy details.");
       } finally {
-        setOpeningPolicyId(null);
+        setOpeningPolicy(null);
       }
     },
-    [openingPolicyId, queryClient, router, setPreviewTarget]
-  );
-
-  const handleOpenOrResumePolicy = useCallback(
-    async (policy: PolicyItem) => {
-      if (openingPolicyId) return;
-
-      if (
-        (policy.company_type === "GENERALI_CENTRAL" ||
-          policy.company_type === "BAJAJ") &&
-        !policy.policy_number &&
-        policy.uuid
-      ) {
-        await openProposalStepper(policy);
-        return;
-      }
-
-      setPreviewTarget(policy);
-    },
-    [openingPolicyId, openProposalStepper, setPreviewTarget]
-  );
-
-  const handleActionOpenPolicy = useCallback(
-    async (policy: PolicyItem) => {
-      if (openingPolicyId) return;
-
-      if (
-        (policy.company_type === "GENERALI_CENTRAL" ||
-          policy.company_type === "BAJAJ") &&
-        policy.uuid
-      ) {
-        await openProposalStepper(policy);
-        return;
-      }
-
-      setPreviewTarget(policy);
-    },
-    [openingPolicyId, openProposalStepper, setPreviewTarget]
+    [openingPolicyId, queryClient, router]
   );
 
   const columns = useMemo(
@@ -216,9 +198,9 @@ export function PolicyDashboardClient() {
         pendingStatusId,
         pendingCloneId,
         openingPolicyId,
-        onViewDetails: (policy) => void handleActionOpenPolicy(policy),
-        onRequestStatusToggle: (policy, nextStatus) =>
-          setStatusTarget({ policy, nextStatus }),
+        canManageStatus,
+        onViewDetails: (policy) => void openCompanyPolicyPage(policy),
+        onRequestStatusToggle: handleRequestStatusAction,
         onRequestClone: setCloneTarget,
         onDownloadPdf: handleDownloadPdf,
       }),
@@ -228,8 +210,9 @@ export function PolicyDashboardClient() {
       pendingStatusId,
       pendingCloneId,
       openingPolicyId,
-      handleActionOpenPolicy,
-      setStatusTarget,
+      canManageStatus,
+      openCompanyPolicyPage,
+      handleRequestStatusAction,
       setCloneTarget,
       handleDownloadPdf,
     ]
@@ -338,7 +321,7 @@ export function PolicyDashboardClient() {
               onPageSizeChange={(newSize) =>
                 setPagination({ pageIndex: 0, pageSize: newSize })
               }
-              onRowClick={(policy) => void handleOpenOrResumePolicy(policy)}
+              onRowClick={(policy) => void openCompanyPolicyPage(policy)}
               getRowClassName={(row: PolicyItem) =>
                 row.is_bajaj
                   ? "hover:bg-sky-50/75 dark:hover:bg-sky-950/25 [&>td:not([colspan]):last-child]:bg-[var(--surface)] [&>td:not([colspan]):last-child]:transition-colors [&>td:not([colspan]):last-child]:duration-150 [&:hover>td:not([colspan]):last-child]:bg-[#f4fbff] dark:[&:hover>td:not([colspan]):last-child]:bg-[#0f2030]"
@@ -374,10 +357,9 @@ export function PolicyDashboardClient() {
               pendingStatusId={pendingStatusId}
               pendingCloneId={pendingCloneId}
               openingPolicyId={openingPolicyId}
-              onViewDetails={(policy) => void handleActionOpenPolicy(policy)}
-              onRequestStatusToggle={(policy, nextStatus) =>
-                setStatusTarget({ policy, nextStatus })
-              }
+              canManageStatus={canManageStatus}
+              onViewDetails={(policy) => void openCompanyPolicyPage(policy)}
+              onRequestStatusToggle={handleRequestStatusAction}
               onRequestClone={setCloneTarget}
               onDownloadPdf={handleDownloadPdf}
             />
@@ -399,17 +381,15 @@ export function PolicyDashboardClient() {
         onReset={resetDrawerFilters}
       />
 
-      {/* Right-to-Left Detail Drawer */}
-      <PolicyDetailDrawer
-        policy={previewTarget}
-        open={Boolean(previewTarget)}
-        onOpenChange={(open) => !open && setPreviewTarget(null)}
-        onRequestStatusToggle={(policy, nextStatus) =>
-          setStatusTarget({ policy, nextStatus })
-        }
-        onRequestClone={setCloneTarget}
-        onDownloadPdf={handleDownloadPdf}
-        isCloning={isCloning}
+      {/* Cancel Policy Modal */}
+      <CancelPolicyDialog
+        policy={cancelTarget}
+        open={Boolean(cancelTarget)}
+        isSubmitting={isDeactivating}
+        onOpenChange={(open) => {
+          if (!open) setCancelTarget(null);
+        }}
+        onConfirm={handleConfirmCancelPolicy}
       />
 
       {/* Deactivate / Activate Policy Confirmation */}
@@ -450,9 +430,11 @@ export function PolicyDashboardClient() {
         onConfirm={handleConfirmClone}
       />
       <BrandLoaderOverlay
-        open={Boolean(openingPolicyId)}
-        text="Loading Generali Central Policy..."
-        subtext="Fetching proposal details and current step"
+        open={Boolean(openingPolicy)}
+        text={
+          openingPolicy ? `Loading ${openingPolicy.label}...` : "Loading Policy..."
+        }
+        subtext="Fetching policy details and current step"
       />
     </div>
   );
