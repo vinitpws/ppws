@@ -37,3 +37,27 @@ export const APP_ENV = {
     process.env.NEXT_PUBLIC_GOOGLE_FONTS_URL ||
     "https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap",
 } as const;
+
+/**
+ * Returns the same-origin Next.js rewrite base (`/api/v1`) in the browser whenever
+ * `NEXT_PUBLIC_API_URL` points to a different origin, eliminating CORS `OPTIONS`
+ * preflight requests on every API call. Uses `APP_ENV.apiBaseUrl` directly on the server.
+ */
+export function getEffectiveApiBaseUrl(): string {
+  const configured = APP_ENV.apiBaseUrl.replace(/\/$/, "");
+  if (typeof window === "undefined") {
+    return configured;
+  }
+  if (configured.startsWith("/")) {
+    return `${window.location.origin}${configured}`;
+  }
+  try {
+    const parsed = new URL(configured);
+    if (parsed.origin !== window.location.origin) {
+      return `${window.location.origin}/api/v1`;
+    }
+    return configured;
+  } catch {
+    return `${window.location.origin}/api/v1`;
+  }
+}

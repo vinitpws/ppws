@@ -150,6 +150,7 @@ export function SidebarNav({
                 )}
                 <Link
                   href={item.href}
+                  prefetch={false}
                   onClick={onItemClick}
                   onMouseEnter={(e) => handleOpenFlyout(item, e.currentTarget)}
                   onMouseLeave={scheduleCloseFlyout}
@@ -264,6 +265,7 @@ export function SidebarNav({
                       <Link
                         key={sub.href}
                         href={sub.href}
+                        prefetch={false}
                         onClick={onItemClick}
                         className="group/sub relative flex items-center pl-6 pr-2.5 py-2 text-[13.5px] select-none cursor-pointer"
                       >
@@ -344,6 +346,7 @@ export function SidebarNav({
                     <Link
                       key={sub.href}
                       href={sub.href}
+                      prefetch={false}
                       onClick={() => {
                         setFlyout(null);
                         onItemClick?.();
@@ -379,6 +382,7 @@ export function SidebarNav({
               <div className="p-1.5">
                 <Link
                   href={flyout.item.href}
+                  prefetch={false}
                   onClick={() => {
                     setFlyout(null);
                     onItemClick?.();

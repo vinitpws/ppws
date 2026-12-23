@@ -228,10 +228,43 @@ export function BranchDashboardClient() {
   };
 
   const handleExportPdf = () => {
+    const escapeHtml = (value: string | number | null | undefined) =>
+      String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+    const formatAddress = (line1?: string | null, line2?: string | null) => {
+      const a1 = (line1 || "").trim();
+      const a2 = (line2 || "").trim();
+      if (!a1) return a2;
+      if (!a2) return a1;
+      if (a1.toLowerCase().includes(a2.toLowerCase())) return a1;
+      if (a2.toLowerCase().includes(a1.toLowerCase())) return a2;
+      return `${a1}, ${a2}`;
+    };
+
+    const activeCount = rowsData.filter(
+      (r) => String(r.status || "").toUpperCase() === "ACTIVE"
+    ).length;
+    const inactiveCount = rowsData.length - activeCount;
+    const uniqueStates = new Set(
+      rowsData.map((r) => (r.state || "").trim().toUpperCase()).filter(Boolean)
+    ).size;
+
     openPrintReportWindow({
-      title: "Branch Directory - Prime Wealth Care",
-      heading: "Prime Wealth Care — Branch Offices Directory",
-      subtitle: `Generated on ${new Date().toLocaleString()} | Displayed: ${rowsData.length} branches`,
+      title: "Branch Directory - Prime Wealthcare Solution",
+      heading: "Branch Offices Directory",
+      subtitle: `Displayed: ${rowsData.length} branches • Active: ${activeCount}`,
+      orientation: "landscape",
+      summaryItems: [
+        { label: "Total Branches", value: rowsData.length },
+        { label: "Active Branches", value: activeCount },
+        { label: "Inactive Branches", value: inactiveCount },
+        { label: "States Covered", value: uniqueStates },
+      ],
       headers: [
         "#",
         "Branch & Address",
@@ -243,21 +276,37 @@ export function BranchDashboardClient() {
         "Status",
       ],
       bodyRowsHtml: rowsData
-        .map(
-          (row, idx) => `
+        .map((row, idx) => {
+          const fullAddress = formatAddress(
+            row.address_line_1,
+            row.address_line_2
+          );
+          const cityState = [row.city, row.state].filter(Boolean).join(", ");
+          const isActive = String(row.status || "").toUpperCase() === "ACTIVE";
+          return `
           <tr>
-            <td>${pagination.pageIndex * pagination.pageSize + idx + 1}</td>
-            <td><strong>${row.name}</strong><br/><small>${row.address_line_1} ${row.address_line_2}</small></td>
-            <td>${row.branch_code}</td>
-            <td>${row.helpline_number ? `+91 ${row.helpline_number}` : "—"}</td>
-            <td>${row.email || "—"}</td>
-            <td>${[row.city, row.state, row.pincode].filter(Boolean).join(", ")}</td>
-            <td>${row.branch_manager_name || "—"}<br/><small>${row.branch_manager_number || ""}</small></td>
-            <td>${row.status}</td>
-          </tr>`
-        )
+            <td class="nowrap text-center muted">${pagination.pageIndex * pagination.pageSize + idx + 1}</td>
+            <td style="min-width: 220px; max-width: 290px;">
+              <div style="font-weight: 600; color: #173F5F; margin-bottom: 2px;">${escapeHtml(row.name || "—")}</div>
+              ${fullAddress ? `<div class="muted" style="line-height: 1.35;">${escapeHtml(fullAddress)}</div>` : ""}
+            </td>
+            <td class="nowrap text-center"><span class="badge badge-bajaj mono">${escapeHtml(row.branch_code || "—")}</span></td>
+            <td class="nowrap mono">${row.helpline_number ? `+91 ${escapeHtml(row.helpline_number)}` : "—"}</td>
+            <td class="break-email" style="max-width: 190px;">${escapeHtml(row.email || "—")}</td>
+            <td style="min-width: 115px;">
+              <div>${escapeHtml(cityState || "—")}</div>
+              ${row.pincode ? `<div class="muted mono">PIN: ${escapeHtml(row.pincode)}</div>` : ""}
+            </td>
+            <td style="min-width: 135px;">
+              <div style="font-weight: 600; color: #1E293B;">${escapeHtml(row.branch_manager_name || "—")}</div>
+              ${row.branch_manager_number ? `<div class="muted mono">+91 ${escapeHtml(row.branch_manager_number)}</div>` : ""}
+            </td>
+            <td class="nowrap text-center"><span class="badge ${isActive ? "badge-success" : "badge-error"}">${escapeHtml(row.status || "—")}</span></td>
+          </tr>`;
+        })
         .join(""),
       hasRows: rowsData.length > 0,
+      footerNote: "Prime Wealthcare Solution • Branch Offices Directory",
     });
   };
 

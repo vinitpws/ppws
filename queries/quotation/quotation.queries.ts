@@ -742,9 +742,10 @@ export async function createPolicy(
 /* TanStack React Query Hooks                                                  */
 /* -------------------------------------------------------------------------- */
 
-export function useQuotationMeQuery() {
+export function useQuotationMeQuery(enabled = true) {
   return useQuery({
     queryKey: ["quotation", "me"],
+    enabled,
     queryFn: getMeApi,
     staleTime: 5 * 60 * 1000,
   });

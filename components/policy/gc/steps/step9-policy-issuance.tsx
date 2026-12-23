@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
@@ -278,6 +279,11 @@ export function Step9PolicyIssuance({
       ) : (
         <>
           {/* 1. Clean Centered Success Hero Banner + Animated Logo + Policy Number */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+          >
           <Card className="border-[var(--border)] border-t-4 border-t-[#C83E4D] bg-[var(--surface)] shadow-sm overflow-hidden">
             <div className="relative border-b border-[var(--border)] bg-[var(--surface)] px-4 py-5 sm:px-6 sm:py-7">
               <div className="flex justify-end mb-2 sm:mb-0 sm:block">
@@ -356,7 +362,12 @@ export function Step9PolicyIssuance({
             {/* 2. Amount, Sum Insured, Period & Payment Highlight Grid */}
             <CardContent className="p-3.5 sm:p-5 2xl:p-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-                <div className="rounded-2xl border border-[#C83E4D]/25 bg-[#FDF2F4]/70 p-3.5 sm:p-4 dark:border-rose-800/50 dark:bg-rose-950/25">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.08, ease: "easeOut" }}
+                  className="rounded-2xl border border-[#C83E4D]/25 bg-[#FDF2F4]/70 p-3.5 sm:p-4 transition-transform duration-200 hover:-translate-y-0.5 dark:border-rose-800/50 dark:bg-rose-950/25"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#A32937] dark:text-rose-300">
                       Total Payable Premium
@@ -371,9 +382,14 @@ export function Step9PolicyIssuance({
                   <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
                     Basic Premium: {inr(basicPremiumAmount || totalPayableAmount)}
                   </p>
-                </div>
+                </motion.div>
 
-                <div className="rounded-2xl border border-[#C83E4D]/20 bg-[var(--background)] p-3.5 sm:p-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.14, ease: "easeOut" }}
+                  className="rounded-2xl border border-[#C83E4D]/20 bg-[var(--background)] p-3.5 sm:p-4 transition-transform duration-200 hover:-translate-y-0.5"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                       Sum Insured
@@ -389,9 +405,14 @@ export function Step9PolicyIssuance({
                     {step1.plan_type || "FLOATER"} • {insuredMembers.length}{" "}
                     {insuredMembers.length === 1 ? "Member" : "Members"} Covered
                   </p>
-                </div>
+                </motion.div>
 
-                <div className="rounded-2xl border border-[#C83E4D]/20 bg-[var(--background)] p-3.5 sm:p-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.2, ease: "easeOut" }}
+                  className="rounded-2xl border border-[#C83E4D]/20 bg-[var(--background)] p-3.5 sm:p-4 transition-transform duration-200 hover:-translate-y-0.5"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                       Policy Period
@@ -408,9 +429,14 @@ export function Step9PolicyIssuance({
                     {Number(step3.policy_term) === 1 ? "Year" : "Years"} • Login:{" "}
                     {loginDateDisplay}
                   </p>
-                </div>
+                </motion.div>
 
-                <div className="rounded-2xl border border-[#C83E4D]/20 bg-[var(--background)] p-3.5 sm:p-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.26, ease: "easeOut" }}
+                  className="rounded-2xl border border-[#C83E4D]/20 bg-[var(--background)] p-3.5 sm:p-4 transition-transform duration-200 hover:-translate-y-0.5"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                       Payment ({paymentMode})
@@ -432,12 +458,18 @@ export function Step9PolicyIssuance({
                   <p className="mt-1 text-[11px] text-[var(--text-secondary)] truncate font-mono">
                     Txn: {transactionId || "—"}
                   </p>
-                </div>
+                </motion.div>
               </div>
             </CardContent>
           </Card>
+          </motion.div>
 
           {/* 3. Proposer & Plan Overview */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.16, ease: "easeOut" }}
+          >
           <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
             <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5">
               <CardTitle className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
@@ -484,33 +516,51 @@ export function Step9PolicyIssuance({
               <DetailField label="Group" value={groupLabel} />
             </CardContent>
           </Card>
+          </motion.div>
 
           {/* 4. Address & Payment Proof Verification */}
-          <GcPolicyPaymentAndAddressSection
-            step2={step2}
-            step41={step41}
-            raw={raw}
-            paymentMode={paymentMode}
-            paymentStatus={paymentStatus}
-            paymentAmount={paymentAmount}
-            transactionId={transactionId}
-            paymentDate={paymentDate}
-            paymentScreenshotUrl={paymentScreenshotUrl}
-            onPreview={(url, title) => setPreviewDoc({ url, title })}
-            onOpenPaymentProof={() => setProofOpen(true)}
-          />
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.22, ease: "easeOut" }}
+          >
+            <GcPolicyPaymentAndAddressSection
+              step2={step2}
+              step41={step41}
+              raw={raw}
+              paymentMode={paymentMode}
+              paymentStatus={paymentStatus}
+              paymentAmount={paymentAmount}
+              transactionId={transactionId}
+              paymentDate={paymentDate}
+              paymentScreenshotUrl={paymentScreenshotUrl}
+              onPreview={(url, title) => setPreviewDoc({ url, title })}
+              onOpenPaymentProof={() => setProofOpen(true)}
+            />
+          </motion.div>
 
           {/* 5. Insured Members Section */}
-          <GcPolicyMembersSection
-            members={members}
-            raw={raw}
-            planType={step1.plan_type}
-            primaryMobile={step1.mobile}
-            displaySumInsured={displaySumInsured}
-            onPreview={(url, title) => setPreviewDoc({ url, title })}
-          />
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.28, ease: "easeOut" }}
+          >
+            <GcPolicyMembersSection
+              members={members}
+              raw={raw}
+              planType={step1.plan_type}
+              primaryMobile={step1.mobile}
+              displaySumInsured={displaySumInsured}
+              onPreview={(url, title) => setPreviewDoc({ url, title })}
+            />
+          </motion.div>
 
           {/* 6. Footer Navigation & PDF Download Bar */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.34, ease: "easeOut" }}
+          >
           <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
             <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)] min-w-0">
@@ -548,6 +598,7 @@ export function Step9PolicyIssuance({
               </div>
             </CardContent>
           </Card>
+          </motion.div>
         </>
       )}
 

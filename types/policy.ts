@@ -109,12 +109,14 @@ export interface PolicyItem {
 export interface PolicyListParams {
   page: number;
   per_page: number;
+  current_status?: string;
   ipp_type?: string;
   status?: PolicyActiveStatus;
   search?: string;
   user_uuid?: string;
   company_filter?: string;
   company_uuid?: string;
+  company?: string;
   business_type?: string;
   payment_type?: string;
   tenure?: string;

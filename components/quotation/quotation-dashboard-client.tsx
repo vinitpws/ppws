@@ -8,6 +8,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
+import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -88,15 +89,35 @@ export function QuotationDashboardClient() {
     return () => clearTimeout(timer);
   }, [searchInput, debouncedSearch]);
 
-  // Role-based scoping via getMeApi()
-  const meQuery = useQuotationMeQuery();
-  const isAdmin = Boolean(meQuery.data?.user_roles.includes("ADMIN"));
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  // Role-based scoping: prefer cached auth user after mount; only call GET /user/me if missing
+  const { user: authUser, role: authRole } = useAuth();
+  const hasCachedUser = isMounted && Boolean(authUser?.uuid);
+  const meQuery = useQuotationMeQuery(isMounted && !hasCachedUser);
+  const isMeReady = isMounted && (hasCachedUser || meQuery.isSuccess);
+
+  const isAdmin = useMemo(() => {
+    const roles = hasCachedUser
+      ? [
+          ...(authUser?.user_roles || []),
+          ...(authUser?.roles || []),
+          ...(authRole ? [authRole] : []),
+        ].map((r) => String(r).trim().toUpperCase())
+      : (meQuery.data?.user_roles ?? []);
+    return roles.includes("ADMIN") || roles.includes("SUPER_ADMIN");
+  }, [hasCachedUser, authUser?.user_roles, authUser?.roles, authRole, meQuery.data?.user_roles]);
+
+  const resolvedUserUuid = authUser?.uuid || meQuery.data?.uuid;
   const scopedUserUuid =
-    meQuery.isSuccess && !isAdmin ? meQuery.data?.uuid : undefined;
+    isMeReady && !isAdmin ? resolvedUserUuid : undefined;
 
   const countsQuery = useQuotationCardsCountQuery(
     scopedUserUuid,
-    meQuery.isSuccess
+    isMeReady
   );
 
   // Fetch quotation list for client-side pagination
@@ -108,7 +129,7 @@ export function QuotationDashboardClient() {
       search: debouncedSearch,
       user_uuid: scopedUserUuid,
     },
-    meQuery.isSuccess && isPaginationReady
+    isMeReady && isPaginationReady
   );
 
   const createPolicyMutation = useCreatePolicyMutation();
@@ -381,7 +402,11 @@ export function QuotationDashboardClient() {
       <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
         <QuotationKpiCards
           counts={countsQuery.data}
-          isLoading={meQuery.isLoading || countsQuery.isLoading}
+          isLoading={
+            !isMounted ||
+            (!hasCachedUser && meQuery.isLoading) ||
+            countsQuery.isLoading
+          }
           activeStatus={statusFilter}
           onSelectStatus={(next) => {
             setStatusFilter(next);
@@ -453,14 +478,20 @@ export function QuotationDashboardClient() {
 
         <ManagementTableCard
           table={table}
-          isLoading={meQuery.isLoading || listQuery.isLoading}
+          isLoading={
+            !isMounted ||
+            !isPaginationReady ||
+            (!hasCachedUser && meQuery.isLoading) ||
+            listQuery.isLoading
+          }
           isFetching={listQuery.isFetching}
-          isError={meQuery.isError || listQuery.isError}
+          isError={(!hasCachedUser && meQuery.isError) || listQuery.isError}
           errorMessage={
-            ((meQuery.error || listQuery.error) as Error)?.message
+            (((!hasCachedUser ? meQuery.error : null) || listQuery.error) as Error)
+              ?.message
           }
           onRetry={() => {
-            if (meQuery.isError) void meQuery.refetch();
+            if (!hasCachedUser && meQuery.isError) void meQuery.refetch();
             void countsQuery.refetch();
             void listQuery.refetch();
           }}

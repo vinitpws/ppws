@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import type { SortingState } from "@tanstack/react-table";
 import { usePersistedPagination } from "@/hooks/use-persisted-pagination";
+import { useAuth } from "@/hooks/use-auth";
 import { useQuotationMeQuery } from "@/queries/quotation/quotation.queries";
 import { useQuotationCompaniesQuery } from "@/queries/quotation/quick-quotation.queries";
 import {
@@ -63,8 +63,6 @@ export const POLICY_INITIAL_COLUMN_VISIBILITY: Record<string, boolean> = {
 };
 
 export function usePolicyDashboardData() {
-  const queryClient = useQueryClient();
-
   const [filters, setFilters] = useState<PolicyDashboardFilters>(
     INITIAL_POLICY_FILTERS
   );
@@ -103,37 +101,64 @@ export function usePolicyDashboardData() {
     return () => clearTimeout(timer);
   }, [searchInput, debouncedSearch]);
 
-  // Role check: ADMIN / LEADER vs RM
-  const meQuery = useQuotationMeQuery();
-  const userRoles = meQuery.data?.user_roles ?? [];
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  // Role check: use cached auth user after mount; only fall back to GET /user/me when missing
+  const { user: authUser, role: authRole } = useAuth();
+  const storedUserUuid =
+    isMounted && typeof window !== "undefined"
+      ? localStorage.getItem("user_uuid") || ""
+      : "";
+  const hasCachedUser = isMounted && Boolean(authUser?.uuid);
+
+  const meQuery = useQuotationMeQuery(isMounted && !hasCachedUser);
+  const userRoles = useMemo(() => {
+    if (hasCachedUser) {
+      const raw = [
+        ...(authUser?.user_roles || []),
+        ...(authUser?.roles || []),
+        ...(authRole ? [authRole] : []),
+      ];
+      return raw.map((r) => String(r).trim().toUpperCase());
+    }
+    return meQuery.data?.user_roles ?? [];
+  }, [
+    hasCachedUser,
+    authUser?.user_roles,
+    authUser?.roles,
+    authRole,
+    meQuery.data?.user_roles,
+  ]);
+
+  const isMeReady = isMounted && (hasCachedUser || meQuery.isSuccess);
   const isAdmin =
     userRoles.includes("ADMIN") || userRoles.includes("SUPER_ADMIN");
   const isAdminOrLeader = isAdmin || userRoles.includes("LEADER");
 
-  const storedUserUuid =
-    typeof window !== "undefined"
-      ? localStorage.getItem("user_uuid") || ""
-      : "";
-  const currentUserUuid = meQuery.data?.uuid || storedUserUuid;
+  const currentUserUuid =
+    authUser?.uuid || meQuery.data?.uuid || storedUserUuid;
+  const currentUserFullName =
+    authUser?.display_name ||
+    [authUser?.first_name, authUser?.last_name]
+      .filter(Boolean)
+      .join(" ")
+      .trim() ||
+    meQuery.data?.full_name ||
+    "";
 
   // ADMIN / LEADER pass selected RM (when not "ALL"/empty), others scope strictly to their own UUID
   const effectiveUserUuid = useMemo(() => {
-    if (!meQuery.isSuccess) return undefined;
+    if (!isMeReady) return undefined;
     if (isAdminOrLeader) {
       return filters.rmUuid && filters.rmUuid !== "ALL"
         ? filters.rmUuid
         : undefined;
     }
     return currentUserUuid || undefined;
-  }, [meQuery.isSuccess, isAdminOrLeader, filters.rmUuid, currentUserUuid]);
-
-  const companiesQuery = useQuotationCompaniesQuery();
-  const riskManagersQuery = usePolicyRiskManagersQuery(
-    meQuery.isSuccess && isAdminOrLeader
-  );
-
-  const companies = companiesQuery.data ?? [];
-  const riskManagers = riskManagersQuery.data ?? [];
+  }, [isMeReady, isAdminOrLeader, filters.rmUuid, currentUserUuid]);
 
   const countsQuery = usePolicyCardsCountQuery(
     {
@@ -156,27 +181,64 @@ export function usePolicyDashboardData() {
       status_filter: filters.statusFilter,
       business_type: filters.businessType || undefined,
     },
-    meQuery.isSuccess
+    isMeReady
   );
+
+  const isSpecialCompanyFilter =
+    filters.companyFilter === "BAJAJ" ||
+    filters.companyFilter === "GENERALI_CENTRAL";
+  const needsCompanyUuidFromDirectory =
+    isSpecialCompanyFilter &&
+    !(filters.companyFilter === "BAJAJ"
+      ? countsQuery.data?.bajajCompanyCard?.company_uuid
+      : countsQuery.data?.gcCompanyCard?.company_uuid);
+
+  // Defer companies dropdown fetch until Filter Drawer opens or a card lacks company_uuid
+  const companiesQuery = useQuotationCompaniesQuery(
+    filterDrawerOpen || needsCompanyUuidFromDirectory
+  );
+  const companies = companiesQuery.data ?? [];
 
   const statusApiParams = useMemo(
     () => mapStatusFilterToApiParams(filters.statusFilter),
     [filters.statusFilter]
   );
 
-  // Resolve company filter to company_uuid if user picked a partner company UUID
-  const resolvedCompanyUuid = useMemo(() => {
-    if (
-      !filters.companyFilter ||
-      filters.companyFilter === "PARALLEL" ||
-      filters.companyFilter === "ALL" ||
-      filters.companyFilter === "BAJAJ" ||
-      filters.companyFilter === "GENERALI_CENTRAL"
-    ) {
-      return undefined;
+  // Resolve company_uuid and lowercase company slug for both card shortcuts and drawer UUIDs
+  const resolvedCompanyInfo = useMemo(() => {
+    const cf = filters.companyFilter;
+    if (!cf || cf === "PARALLEL" || cf === "ALL") {
+      return { companyUuid: undefined, companySlug: undefined };
     }
-    return filters.companyFilter;
-  }, [filters.companyFilter]);
+    if (cf === "BAJAJ") {
+      const bajajUuid =
+        countsQuery.data?.bajajCompanyCard?.company_uuid ||
+        companies.find((c) => c.isBajaj)?.uuid ||
+        undefined;
+      return { companyUuid: bajajUuid, companySlug: "bajaj" };
+    }
+    if (cf === "GENERALI_CENTRAL") {
+      const gcUuid =
+        countsQuery.data?.gcCompanyCard?.company_uuid ||
+        companies.find((c) => c.isGenerali)?.uuid ||
+        undefined;
+      return { companyUuid: gcUuid, companySlug: "generali_central" };
+    }
+    const matched = companies.find((c) => c.uuid === cf);
+    const slug = matched?.isBajaj
+      ? "bajaj"
+      : matched?.isGenerali
+        ? "generali_central"
+        : matched?.short_name
+          ? matched.short_name.toLowerCase().replace(/\s+/g, "_")
+          : undefined;
+    return { companyUuid: cf, companySlug: slug };
+  }, [
+    filters.companyFilter,
+    countsQuery.data?.bajajCompanyCard?.company_uuid,
+    countsQuery.data?.gcCompanyCard?.company_uuid,
+    companies,
+  ]);
 
   const activeSort = sorting[0];
 
@@ -184,6 +246,7 @@ export function usePolicyDashboardData() {
     {
       page: pagination.pageIndex + 1,
       per_page: pagination.pageSize,
+      current_status: statusApiParams.ipp_type || "",
       ipp_type: statusApiParams.ipp_type,
       status: statusApiParams.status,
       search: debouncedSearch,
@@ -193,7 +256,8 @@ export function usePolicyDashboardData() {
         filters.companyFilter === "GENERALI_CENTRAL"
           ? filters.companyFilter
           : undefined,
-      company_uuid: resolvedCompanyUuid,
+      company_uuid: resolvedCompanyInfo.companyUuid,
+      company: resolvedCompanyInfo.companySlug,
       business_type: filters.businessType || undefined,
       payment_type: filters.paymentType || undefined,
       tenure: filters.tenure || undefined,
@@ -202,7 +266,7 @@ export function usePolicyDashboardData() {
       field_name: activeSort?.id || undefined,
       order_type: activeSort ? (activeSort.desc ? "desc" : "asc") : undefined,
     },
-    meQuery.isSuccess && isPaginationReady
+    isMeReady && isPaginationReady
   );
 
   const deactiveMutation = useDeactivePolicyMutation();
@@ -213,10 +277,27 @@ export function usePolicyDashboardData() {
     [listQuery.data?.items]
   );
 
+  const hasMissingRmNames = useMemo(
+    () =>
+      rawItems.some(
+        (item) =>
+          Boolean(item.rm_uuid) &&
+          !item.rm_name &&
+          item.rm_uuid !== currentUserUuid
+      ),
+    [rawItems, currentUserUuid]
+  );
+
+  // Defer risk managers dropdown fetch until Filter Drawer opens or a row lacks rm_name
+  const riskManagersQuery = usePolicyRiskManagersQuery(
+    isMeReady && isAdminOrLeader && (filterDrawerOpen || hasMissingRmNames)
+  );
+  const riskManagers = riskManagersQuery.data ?? [];
+
   const baseRmMap = useMemo(() => {
     const map = new Map<string, string>();
-    if (meQuery.data?.uuid && meQuery.data?.full_name) {
-      map.set(meQuery.data.uuid, meQuery.data.full_name);
+    if (currentUserUuid && currentUserFullName) {
+      map.set(currentUserUuid, currentUserFullName);
     }
     for (const rm of riskManagers) {
       if (rm.uuid && rm.name) {
@@ -224,11 +305,16 @@ export function usePolicyDashboardData() {
       }
     }
     return map;
-  }, [meQuery.data?.uuid, meQuery.data?.full_name, riskManagers]);
+  }, [currentUserUuid, currentUserFullName, riskManagers]);
 
   // Only fetch /riskmanager/:uuid when a row has risk_manager_uuid and no resolved name
   const missingRmUuids = useMemo(() => {
-    if (isAdminOrLeader && !riskManagersQuery.isSuccess && !riskManagersQuery.isError) {
+    if (
+      isAdminOrLeader &&
+      hasMissingRmNames &&
+      !riskManagersQuery.isSuccess &&
+      !riskManagersQuery.isError
+    ) {
       return [];
     }
     const set = new Set<string>();
@@ -242,13 +328,14 @@ export function usePolicyDashboardData() {
     rawItems,
     baseRmMap,
     isAdminOrLeader,
+    hasMissingRmNames,
     riskManagersQuery.isSuccess,
     riskManagersQuery.isError,
   ]);
 
   const missingRmQueries = useMissingRiskManagerNamesQueries(
     missingRmUuids,
-    meQuery.isSuccess
+    isMeReady
   );
 
   const rmNameByUuid = useMemo(() => {
@@ -294,24 +381,19 @@ export function usePolicyDashboardData() {
 
   const activeCardStat = selectedCompanyStat ?? combinedCardCounts;
 
-  const setStatusFilter = useCallback(
-    (statusFilter: PolicyStatusFilter) => {
-      setFilters((prev) => ({ ...prev, statusFilter }));
-      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-      void queryClient.invalidateQueries({ queryKey: ["policies"] });
-      void queryClient.invalidateQueries({ queryKey: ["policyCardsCount"] });
-    },
-    [queryClient]
-  );
+  const setStatusFilter = useCallback((statusFilter: PolicyStatusFilter) => {
+    setFilters((prev) => ({ ...prev, statusFilter }));
+    setPagination((prev) =>
+      prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }
+    );
+  }, []);
 
-  const setCompanyFilter = useCallback(
-    (companyFilter: PolicyCompanyFilter) => {
-      setFilters((prev) => ({ ...prev, companyFilter }));
-      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-      void queryClient.invalidateQueries({ queryKey: ["policies"] });
-    },
-    [queryClient]
-  );
+  const setCompanyFilter = useCallback((companyFilter: PolicyCompanyFilter) => {
+    setFilters((prev) => ({ ...prev, companyFilter }));
+    setPagination((prev) =>
+      prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }
+    );
+  }, []);
 
   const applyDrawerFilters = useCallback((next: PolicyDrawerFilterDraft) => {
     setFilters((prev) => ({
@@ -353,10 +435,10 @@ export function usePolicyDashboardData() {
   }, []);
 
   const handleRetry = useCallback(() => {
-    if (meQuery.isError) void meQuery.refetch();
+    if (!hasCachedUser && meQuery.isError) void meQuery.refetch();
     void countsQuery.refetch();
     void listQuery.refetch();
-  }, [meQuery, countsQuery, listQuery]);
+  }, [hasCachedUser, meQuery, countsQuery, listQuery]);
 
   const handleRequestStatusAction = useCallback(
     (policy: PolicyItem, nextStatus: PolicyStatusAction) => {
@@ -528,15 +610,24 @@ export function usePolicyDashboardData() {
     selectedCompanyStat,
     gcCompanyCard,
     bajajCompanyCard,
-    isCountsLoading: meQuery.isLoading || countsQuery.isLoading,
+    isCountsLoading:
+      !isMounted ||
+      (!hasCachedUser && meQuery.isLoading) ||
+      countsQuery.isLoading,
 
     items,
     totalItems,
     pageCount,
-    isLoading: meQuery.isLoading || listQuery.isLoading,
+    isLoading:
+      !isMounted ||
+      !isPaginationReady ||
+      (!hasCachedUser && meQuery.isLoading) ||
+      listQuery.isLoading,
     isFetching: listQuery.isFetching,
-    isError: meQuery.isError || listQuery.isError,
-    errorMessage: ((meQuery.error || listQuery.error) as Error)?.message,
+    isError: (!hasCachedUser && meQuery.isError) || listQuery.isError,
+    errorMessage: (
+      ((!hasCachedUser ? meQuery.error : null) || listQuery.error) as Error
+    )?.message,
     handleRetry,
 
     companies,

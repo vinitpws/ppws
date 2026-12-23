@@ -341,6 +341,10 @@ export function openPrintReportWindow(options: PrintReportOptions): void {
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: 7.4pt;
       }
+      .break-email {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
       .muted { color: var(--text-muted); font-size: 7.2pt; }
       .badge {
         display: inline-block;
@@ -365,6 +369,21 @@ export function openPrintReportWindow(options: PrintReportOptions): void {
         background: #CCFBF1;
         color: #115E59;
         border: 1px solid #99F6E4;
+      }
+      .badge-success {
+        background: #DCFCE7;
+        color: #166534;
+        border: 1px solid #BBF7D0;
+      }
+      .badge-error {
+        background: #FEE2E2;
+        color: #991B1B;
+        border: 1px solid #FECACA;
+      }
+      .badge-warning {
+        background: #FEF3C7;
+        color: #92400E;
+        border: 1px solid #FDE68A;
       }
       .report-footer {
         margin-top: 12px;

@@ -21,6 +21,7 @@ export interface GcDocumentPreviewCardProps {
   copyLabel?: string;
   imageUrl?: string | null;
   onPreview: (url: string, title: string) => void;
+  brand?: "gc" | "bajaj";
 }
 
 export function GcDocumentPreviewCard({
@@ -32,28 +33,45 @@ export function GcDocumentPreviewCard({
   copyLabel,
   imageUrl,
   onPreview,
+  brand = "gc",
 }: GcDocumentPreviewCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const cleanUrl = String(imageUrl || "").trim();
   const isPdf = Boolean(cleanUrl && isPdfFileUrl(cleanUrl));
+  const isBajaj = brand === "bajaj";
+
+  const iconColor = isBajaj ? "text-[#0277BD]" : "text-[#C83E4D]";
+  const hoverBorder = isBajaj
+    ? "hover:border-[#0277BD]/40"
+    : "hover:border-[#C83E4D]/40";
+  const badgeClasses = isBajaj
+    ? "border-[#0277BD]/25 bg-[#EAF3FA] text-[#01579B] dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
+    : "border-[#C83E4D]/25 bg-[#FDF2F4] text-[#A32937] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300";
+  const hoverText = isBajaj ? "hover:text-[#0277BD]" : "hover:text-[#C83E4D]";
+  const pdfLinkClasses = isBajaj
+    ? "text-[#0277BD] hover:bg-[#EAF3FA]/60"
+    : "text-[#C83E4D] hover:bg-[#FDF2F4]/60";
+  const viewBtnClasses = isBajaj
+    ? "text-[#0277BD] dark:text-sky-300"
+    : "text-[#C83E4D] dark:text-rose-300";
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 flex flex-col justify-between gap-2.5 shadow-2xs transition-colors hover:border-[#C83E4D]/40">
+    <div className={`rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 flex flex-col justify-between gap-2.5 shadow-2xs transition-colors ${hoverBorder}`}>
       {/* Card Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           {iconType === "card" ? (
-            <CreditCard className="h-4 w-4 shrink-0 text-[#C83E4D]" />
+            <CreditCard className={`h-4 w-4 shrink-0 ${iconColor}`} />
           ) : iconType === "doc" ? (
-            <FileText className="h-4 w-4 shrink-0 text-[#C83E4D]" />
+            <FileText className={`h-4 w-4 shrink-0 ${iconColor}`} />
           ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#C83E4D]" />
+            <CheckCircle2 className={`h-4 w-4 shrink-0 ${iconColor}`} />
           )}
           <span className="truncate text-xs font-bold text-[var(--text-primary)]">
             {title}
           </span>
         </div>
-        <span className="shrink-0 rounded-full border border-[#C83E4D]/25 bg-[#FDF2F4] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#A32937] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300">
+        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${badgeClasses}`}>
           {badge}
         </span>
       </div>
@@ -78,7 +96,7 @@ export function GcDocumentPreviewCard({
                   copyLabel || numberLabel
                 )
               }
-              className="shrink-0 rounded p-1 text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[#C83E4D] cursor-pointer"
+              className={`shrink-0 rounded p-1 text-[var(--text-muted)] hover:bg-[var(--surface)] ${hoverText} cursor-pointer`}
               title={`Copy ${copyLabel || numberLabel}`}
             >
               <Copy className="h-3.5 w-3.5" />
@@ -94,7 +112,7 @@ export function GcDocumentPreviewCard({
             href={cleanUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-32 w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[#C83E4D] transition hover:bg-[#FDF2F4]/60"
+            className={`flex h-32 w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] transition ${pdfLinkClasses}`}
           >
             <FileText className="h-8 w-8" />
             <span className="text-[11px] font-bold uppercase">
@@ -137,7 +155,7 @@ export function GcDocumentPreviewCard({
             <button
               type="button"
               onClick={() => onPreview(cleanUrl, title)}
-              className="inline-flex items-center gap-1 text-[#C83E4D] hover:underline cursor-pointer dark:text-rose-300"
+              className={`inline-flex items-center gap-1 hover:underline cursor-pointer ${viewBtnClasses}`}
             >
               <Eye className="h-3.5 w-3.5" />
               View Image

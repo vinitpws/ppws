@@ -513,32 +513,32 @@ export async function getPolicyCardsCount(
 export async function listPolicyapi(
   params: PolicyListParams
 ): Promise<PolicyListResult> {
-  const isSpecialCompany =
-    params.company_filter === "BAJAJ" ||
-    params.company_filter === "GENERALI_CENTRAL";
+  const companyValue =
+    params.company ||
+    (params.company_filter === "BAJAJ"
+      ? "bajaj"
+      : params.company_filter === "GENERALI_CENTRAL"
+        ? "generali_central"
+        : undefined);
 
   const res = await apiClient.get<any>(POLICY_ENDPOINTS.CUSTOMER, {
     params: {
       page: params.page,
       per_page: params.per_page,
+      current_status: params.current_status ?? params.ipp_type ?? "",
       ipp_type: params.ipp_type || undefined,
       status: params.status || undefined,
-      search: params.search?.trim() || undefined,
+      start_date: params.start_date ?? "",
+      end_date: params.end_date ?? "",
+      search: params.search?.trim() ?? "",
+      tenure: params.tenure ?? "",
+      payment_type: params.payment_type ?? "",
       user_uuid: params.user_uuid || undefined,
-      company_type: isSpecialCompany ? params.company_filter : undefined,
-      company_uuid: !isSpecialCompany
-        ? params.company_uuid || undefined
-        : params.company_uuid || undefined,
-      insurance_company_uuid: !isSpecialCompany
-        ? params.company_uuid || undefined
-        : params.company_uuid || undefined,
+      company_uuid: params.company_uuid || undefined,
+      insurance_company_uuid: params.company_uuid || undefined,
+      company_type: companyValue || undefined,
+      company: companyValue || undefined,
       business_type: params.business_type || undefined,
-      payment_type: params.payment_type || undefined,
-      tenure: params.tenure || undefined,
-      from_date: params.start_date || undefined,
-      to_date: params.end_date || undefined,
-      start_date: params.start_date || undefined,
-      end_date: params.end_date || undefined,
       field_name: params.field_name || undefined,
       order_type: params.order_type || undefined,
     },
@@ -764,10 +764,10 @@ export function usePolicyCardsCountQuery(
       keyParams.appliedRiskManager,
       keyParams.appliedPaymentType,
       keyParams.appliedTenure,
-      keyParams.statusFilter,
       keyParams.appliedBusinessType,
     ],
     enabled,
+    staleTime: 30 * 1000,
     queryFn: () => getPolicyCardsCount(apiParams),
   });
 }

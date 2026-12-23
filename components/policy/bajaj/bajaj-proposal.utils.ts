@@ -1193,11 +1193,30 @@ export function checkStep7ResponseError(raw: any): string | null {
   return null;
 }
 
+function parseRawResponseJson(raw: any): Record<string, any> {
+  if (!raw) return {};
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof raw === "object" ? raw : {};
+}
+
 export function extractPaymentInfo(raw: any): BajajStep7PaymentInfo | null {
   const root = raw?.data ?? raw ?? {};
   const d = Array.isArray(root) ? root[0] || {} : root;
+  const parsedResponse = parseRawResponseJson(d?.response);
   const payInfo = d?.pay_info || d?.payInfo || {};
-  const policyDtls = d?.policydtls || d?.policyDtls || d?.raw_response?.policydtls || {};
+  const policyDtls =
+    d?.policydtls ||
+    d?.policyDtls ||
+    d?.raw_response?.policydtls ||
+    parsedResponse?.policydtls ||
+    {};
 
   const paymentUrl = String(
     policyDtls?.remarks ||
@@ -1268,8 +1287,15 @@ export function extractPremiums(
 ): BajajStep5PremiumBreakdown {
   const root = rawInput?.data ?? rawInput ?? {};
   const d = Array.isArray(root) ? root[0] || {} : root;
-  const rawRes = d?.raw_response || d;
-  const gen = rawRes?.genpremdtls || rawRes?.premium_details || d?.premium_details || d;
+  const parsedResponse = parseRawResponseJson(d?.response);
+  const rawRes = d?.raw_response || parsedResponse || d;
+  const gen =
+    rawRes?.genpremdtls ||
+    rawRes?.genpremdtlsres ||
+    parsedResponse?.genpremdtlsres ||
+    rawRes?.premium_details ||
+    d?.premium_details ||
+    d;
 
   const toNum = (v: unknown) => {
     const n = Number(String(v ?? 0).replace(/[₹,\s]/g, ""));
@@ -1286,7 +1312,7 @@ export function extractPremiums(
     gen?.loadingamt ?? gen?.loading_amount ?? d?.loading
   );
   const taxAmount = toNum(
-    gen?.servicetax ?? gen?.gst ?? gen?.tax_amount ?? d?.gst
+    gen?.servicetax ?? gen?.servicetaxamt ?? gen?.gst ?? gen?.tax_amount ?? d?.gst
   );
   const netPremium =
     toNum(gen?.netpremium ?? gen?.net_premium ?? d?.net_premium) ||

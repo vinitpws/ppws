@@ -32,7 +32,6 @@ import {
   TableActionButtons,
   TagBadge,
 } from "@/components/ui/data-table/table-primitives";
-import { RoleFormDrawer } from "@/components/role-permission/role-form-drawer";
 import {
   FALLBACK_ROLES,
   getModuleLabel,
@@ -40,7 +39,6 @@ import {
   loadStoredRoles,
   mergeApiRolesWithStored,
   saveStoredRoles,
-  syncRoleModulesToPermissionStore,
   type PermissionItem,
   type RoleRecord,
 } from "@/lib/role-permission/role-permission-data";
@@ -80,8 +78,6 @@ export function RoleManagementClient() {
   });
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editingRole, setEditingRole] = useState<RoleRecord | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<RoleRecord | null>(
     null
   );
@@ -131,25 +127,6 @@ export function RoleManagementClient() {
     () => roles.filter((r) => r.status !== "ACTIVE").length,
     [roles]
   );
-
-  const handleSaveRole = (saved: RoleRecord, isEdit: boolean) => {
-    const nextRoles = isEdit
-      ? roles.map((r) => (r.uuid === saved.uuid ? saved : r))
-      : [saved, ...roles];
-
-    setRoles(nextRoles);
-    saveStoredRoles(nextRoles);
-    const updatedPerms = syncRoleModulesToPermissionStore(
-      saved,
-      saved.permissions
-    );
-    setPermissionsList(updatedPerms);
-    toast.success(
-      isEdit
-        ? `Role "${saved.role_name}" updated.`
-        : `Role "${saved.role_name}" created.`
-    );
-  };
 
   const applyStatusChange = (target: RoleRecord, nextStatus: LeaderEntityStatus) => {
     const nextRoles = roles.map((r) =>
@@ -347,10 +324,11 @@ export function RoleManagementClient() {
         header: () => <span className="block text-center">Actions</span>,
         cell: ({ row }) => (
           <TableActionButtons
-            onEdit={() => {
-              setEditingRole(row.original);
-              setDrawerOpen(true);
-            }}
+            onEdit={() =>
+              router.push(
+                `/admin/role/${encodeURIComponent(row.original.uuid)}/edit`
+              )
+            }
           />
         ),
       },
@@ -420,10 +398,7 @@ export function RoleManagementClient() {
               type="button"
               variant="teal"
               size="sm"
-              onClick={() => {
-                setEditingRole(null);
-                setDrawerOpen(true);
-              }}
+              onClick={() => router.push("/admin/role/create")}
               className="ml-auto sm:ml-0 h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 font-semibold tracking-wide whitespace-nowrap shrink-0"
             >
               <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
@@ -601,10 +576,11 @@ export function RoleManagementClient() {
                       Configure
                     </Button>
                     <TableActionButtons
-                      onEdit={() => {
-                        setEditingRole(row);
-                        setDrawerOpen(true);
-                      }}
+                      onEdit={() =>
+                        router.push(
+                          `/admin/role/${encodeURIComponent(row.uuid)}/edit`
+                        )
+                      }
                     />
                   </div>
                 }
@@ -615,14 +591,6 @@ export function RoleManagementClient() {
           emptyDescription="Adjust filters or create a custom role."
         />
       </div>
-
-      <RoleFormDrawer
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        editingRole={editingRole}
-        existingRoles={roles}
-        onSave={handleSaveRole}
-      />
 
       <ConfirmDialog
         open={Boolean(deactivateTarget)}

@@ -536,9 +536,10 @@ export async function GetRiskManagerList(
 /* TanStack React Query Hooks                                                  */
 /* -------------------------------------------------------------------------- */
 
-export function useQuotationCompaniesQuery() {
+export function useQuotationCompaniesQuery(enabled = true) {
   return useQuery({
     queryKey: ["quick-quotation", "companies"],
+    enabled,
     queryFn: getQuotationCompanies,
     staleTime: 5 * 60 * 1000,
   });

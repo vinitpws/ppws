@@ -1,6 +1,6 @@
 import { ApiResponse } from "./types";
 import { AUTH_ENDPOINTS } from "./endpoints/auth.endpoints";
-import { APP_ENV } from "@/lib/config/env";
+import { APP_ENV, getEffectiveApiBaseUrl } from "@/lib/config/env";
 import {
   getStoredToken,
   getStoredRefreshToken,
@@ -33,10 +33,14 @@ function onRefreshed(token: string) {
  * Universal Fetch API Client for direct Node.js Backend communication
  */
 class ApiClient {
-  private baseUrl: string;
+  private fallbackBaseUrl: string;
 
   constructor(baseUrl: string) {
-    this.baseUrl = baseUrl.replace(/\/$/, "");
+    this.fallbackBaseUrl = baseUrl.replace(/\/$/, "");
+  }
+
+  private getBaseUrl(): string {
+    return getEffectiveApiBaseUrl() || this.fallbackBaseUrl;
   }
 
   private buildUrl(
@@ -44,7 +48,7 @@ class ApiClient {
     params?: Record<string, string | number | boolean | undefined>
   ): string {
     const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-    const url = new URL(`${this.baseUrl}${cleanEndpoint}`);
+    const url = new URL(`${this.getBaseUrl()}${cleanEndpoint}`);
 
     if (params) {
       Object.entries(params).forEach(([key, val]) => {
@@ -65,7 +69,7 @@ class ApiClient {
     }
 
     try {
-      const res = await fetch(`${this.baseUrl}${AUTH_ENDPOINTS.REFRESH_TOKEN}`, {
+      const res = await fetch(`${this.getBaseUrl()}${AUTH_ENDPOINTS.REFRESH_TOKEN}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

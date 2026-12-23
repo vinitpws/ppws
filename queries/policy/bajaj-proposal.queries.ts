@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
-import { APP_ENV } from "@/lib/config/env";
+import { APP_ENV, getEffectiveApiBaseUrl } from "@/lib/config/env";
 import { getStoredToken } from "@/lib/auth/session";
 import { AUTH_ENDPOINTS } from "@/lib/api/endpoints/auth.endpoints";
 import { POLICY_ENDPOINTS } from "@/lib/api/endpoints/policy.endpoints";
@@ -385,7 +385,7 @@ export async function fetchBajajPolicyPdf(params: {
 
   // Tier 3: Backend Fallback POST /policy/download/pdf (blob)
   const token = getStoredToken();
-  const baseUrl = APP_ENV.apiBaseUrl.replace(/\/$/, "");
+  const baseUrl = getEffectiveApiBaseUrl();
   const fallbackRes = await fetch(`${baseUrl}${POLICY_ENDPOINTS.PDF}`, {
     method: "POST",
     headers: {

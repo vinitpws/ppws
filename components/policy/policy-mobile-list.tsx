@@ -179,18 +179,30 @@ export function PolicyMobileList({
               item.company_short_name || item.company_name || "—";
             const stage = getPolicyStageBadge(item.current_status);
 
+            const isBajaj =
+              item.is_bajaj ||
+              item.company_type === "BAJAJ" ||
+              `${item.company_short_name || ""} ${item.company_name || ""}`
+                .toUpperCase()
+                .includes("BAJAJ");
+            const isGenerali =
+              !isBajaj &&
+              (item.company_type === "GENERALI_CENTRAL" ||
+                `${item.company_short_name || ""} ${item.company_name || ""}`
+                  .toUpperCase()
+                  .includes("GENERALI"));
+
+            const policyCodeColorClass = isBajaj
+              ? "text-[#205F99] dark:text-sky-400"
+              : isGenerali
+                ? "text-[#C83E4D] dark:text-rose-400"
+                : "text-[var(--primary)]";
+
             return (
               <Card
                 key={item.uuid || item.id}
                 onClick={() => onViewDetails(item)}
-                className={cn(
-                  "flex flex-col border transition-all cursor-pointer active:scale-[0.995]",
-                  item.is_bajaj
-                    ? "border-sky-200/80 bg-sky-50/60 hover:border-sky-300 dark:border-sky-900/50 dark:bg-sky-950/25"
-                    : item.company_type === "GENERALI_CENTRAL"
-                      ? "border-rose-200/80 bg-rose-50/60 hover:border-rose-300 dark:border-rose-900/50 dark:bg-rose-950/25"
-                      : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--teal)]/45"
-                )}
+                className="flex flex-col border border-[var(--border)] bg-[var(--surface)] transition-all cursor-pointer hover:border-[var(--teal)]/45 active:scale-[0.995]"
               >
                 <CardContent className="flex flex-1 flex-col justify-between p-3.5 space-y-2.5">
                   {/* Header Row: Policy Number + Company + Stage/Step */}
@@ -200,7 +212,10 @@ export function PolicyMobileList({
                         <div className="flex items-center gap-1 min-w-0">
                           <span
                             title={primaryCode || undefined}
-                            className="font-mono text-xs font-bold text-[var(--primary)] truncate"
+                            className={cn(
+                              "font-mono text-xs font-bold truncate",
+                              policyCodeColorClass
+                            )}
                           >
                             {primaryCode || "—"}
                           </span>
@@ -229,7 +244,10 @@ export function PolicyMobileList({
                           {companyLabel}
                         </span>
                         {item.step ? (
-                          <TagBadge tone="warning">
+                          <TagBadge
+                            tone="warning"
+                            className="bg-amber-600 text-white border-amber-700 font-semibold dark:bg-amber-600 dark:text-white dark:border-amber-500"
+                          >
                             {item.total_steps
                               ? `${item.step}/${item.total_steps}`
                               : item.step}
