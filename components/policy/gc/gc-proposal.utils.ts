@@ -282,6 +282,27 @@ export function createEmptyPedDetails(): GcPedDetails {
   };
 }
 
+/**
+ * Serializes a member's PED disclosures for Step 4 payloads, returning `null`
+ * when Non-STP / medical loading is disabled or no disease entries exist.
+ */
+export function buildGcMemberPedPayload(member: GcStep4MemberValues) {
+  if (
+    !member.medical_loading_enabled ||
+    !member.ped_details ||
+    member.ped_details.diseases.length === 0
+  ) {
+    return null;
+  }
+
+  return member.ped_details.diseases.map((d) => ({
+    disease_name: d.disease_name,
+    ped_tenure: d.ped_tenure,
+    disease_file: d.disease_file,
+    disease_url: d.disease_url,
+  }));
+}
+
 export function createEmptyStep41Values(): GcStep41Values {
   return {
     premium_amount: "",

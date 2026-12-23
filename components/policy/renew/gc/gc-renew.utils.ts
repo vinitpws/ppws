@@ -1,4 +1,5 @@
 import {
+  buildGcMemberPedPayload,
   createEmptyMember,
   formatDatePartsToIso,
   mapProposalApiToRecord,
@@ -553,15 +554,7 @@ export function buildManualStep4Payload(params: {
           grossIncomeNum !== null && Number.isFinite(grossIncomeNum)
             ? grossIncomeNum
             : null,
-        ped:
-          m.medical_loading_enabled && m.ped_details
-            ? m.ped_details.diseases.map((d) => ({
-                disease_name: d.disease_name,
-                ped_tenure: d.ped_tenure,
-                disease_file: d.disease_file,
-                disease_url: d.disease_url,
-              }))
-            : [],
+        ped: buildGcMemberPedPayload(m),
         ...(m.medical_loading_enabled && m.ped_details?.premium_loading
           ? { premium_loading: m.ped_details.premium_loading }
           : {}),

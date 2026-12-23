@@ -328,7 +328,7 @@ export function Step6CkycDetail({
       </div>
 
       {/* Main CKYC Card */}
-      <Card className="overflow-hidden rounded-2xl border border-[var(--border)] border-t-4 border-t-[#C83E4D] bg-[var(--surface)] shadow-2xs">
+      <Card className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
         {/* Top Status Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C83E4D]/15 bg-[#FDF2F4]/45 px-4 py-2.5 sm:px-6 sm:py-3 dark:border-rose-900/40 dark:bg-rose-950/20">
           <div className="flex items-center gap-2">

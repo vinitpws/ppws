@@ -24,6 +24,7 @@ import { Step7Preview } from "@/components/policy/gc/steps/step7-preview";
 import { Step8Payment } from "@/components/policy/gc/steps/step8-payment";
 import { Step9PolicyIssuance } from "@/components/policy/gc/steps/step9-policy-issuance";
 import {
+  buildGcMemberPedPayload,
   formatDatePartsToIso,
 } from "@/components/policy/gc/gc-proposal.utils";
 import { isValidUuid } from "@/lib/regex";
@@ -474,15 +475,7 @@ export function GcProposalWizardClient({
             grossIncomeNum !== null && Number.isFinite(grossIncomeNum)
               ? grossIncomeNum
               : null,
-          ped:
-            m.medical_loading_enabled && m.ped_details
-              ? m.ped_details.diseases.map((d) => ({
-                  disease_name: d.disease_name,
-                  ped_tenure: d.ped_tenure,
-                  disease_file: d.disease_file,
-                  disease_url: d.disease_url,
-                }))
-              : [],
+          ped: buildGcMemberPedPayload(m),
           ...(m.medical_loading_enabled && m.ped_details
             ? {
                 rating_sheet_option: m.ped_details.ratingSheetOption,

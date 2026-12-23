@@ -246,105 +246,117 @@ export function CompetitionTable({
           }
         }}
         className={cn(
-          "flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 px-4 py-4 sm:px-6 sm:py-4 cursor-pointer select-none border-b border-[var(--border)] transition-colors",
+          "flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 px-3.5 py-3.5 sm:px-6 sm:py-4 cursor-pointer select-none border-b border-[var(--border)] transition-colors",
           isBlue ? "bg-[var(--section-blue)]" : "bg-[var(--section-teal)]"
         )}
       >
         {/* Left: Logos + Title + Period */}
-        <div className="flex items-center justify-between gap-3 min-w-0">
-          <div className="flex items-center gap-3.5 min-w-0">
-            {competition.logos[0] && (
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-2xs ring-1 ring-[var(--border)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={competition.logos[0]}
-                  alt="Prime Wealth Care"
-                  className="max-h-full max-w-full object-contain"
-                />
-              </div>
-            )}
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <div className="flex items-center justify-between gap-2.5 min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
+              {competition.logos[0] && (
+                <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-2xs ring-1 ring-[var(--border)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={competition.logos[0]}
+                    alt="Prime Wealth Care"
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </div>
+              )}
 
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-light)] border border-[var(--primary)]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--primary)]">
-                  <Trophy className="h-3 w-3 text-amber-500" />
-                  Bajaj Competition
-                </span>
-                {competition.code && (
-                  <span className="rounded-full bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                    {competition.code}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-light)] border border-[var(--primary)]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--primary)] whitespace-nowrap">
+                    <Trophy className="h-3 w-3 text-amber-500 shrink-0" />
+                    Bajaj Competition
                   </span>
-                )}
+                  {competition.code && (
+                    <span className="rounded-full bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                      {competition.code}
+                    </span>
+                  )}
+                </div>
+                <h2 className="hidden sm:block mt-1 text-base sm:text-lg font-bold tracking-wide uppercase text-[var(--text-primary)]">
+                  {competition.name}
+                </h2>
+                <p className="hidden sm:block text-xs font-medium text-[var(--text-body)]">
+                  {competition.period}
+                </p>
               </div>
-              <h2 className="mt-1 text-base sm:text-lg font-bold tracking-wide uppercase truncate text-[var(--text-primary)]">
-                {competition.name}
-              </h2>
-              <p className="text-xs font-medium truncate text-[var(--text-body)]">
-                {competition.period}
-              </p>
+            </div>
+
+            {/* Mobile Insurer Logo + Chevron */}
+            <div className="flex lg:hidden items-center gap-2 shrink-0">
+              {competition.logos[1] && (
+                <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 shadow-2xs ring-1 ring-[var(--border)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={competition.logos[1]}
+                    alt="Bajaj"
+                    className="h-full w-full rounded-lg object-cover"
+                  />
+                </div>
+              )}
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] shadow-2xs">
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 transition-transform duration-300",
+                    expanded && "rotate-180"
+                  )}
+                />
+              </span>
             </div>
           </div>
 
-          {/* Mobile Insurer Logo + Chevron */}
-          <div className="flex lg:hidden items-center gap-2 shrink-0">
-            {competition.logos[1] && (
-              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 shadow-2xs ring-1 ring-[var(--border)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={competition.logos[1]}
-                  alt="Bajaj"
-                  className="h-full w-full rounded-lg object-cover"
-                />
-              </div>
-            )}
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] shadow-2xs">
-              <ChevronDown
-                className={cn(
-                  "h-4 w-4 transition-transform duration-300",
-                  expanded && "rotate-180"
-                )}
-              />
-            </span>
+          {/* Mobile Full-Width Competition Name & Tenure (Never Truncated) */}
+          <div className="sm:hidden space-y-0.5">
+            <h2 className="text-base font-bold tracking-wide uppercase text-[var(--text-primary)] leading-snug">
+              {competition.name}
+            </h2>
+            <p className="text-xs font-medium text-[var(--text-body)]">
+              {competition.period}
+            </p>
           </div>
         </div>
 
         {/* Right: KPI Summary + Export PDF + Desktop Insurer Logo + Chevron */}
-        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 sm:gap-3.5">
-          <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 shadow-2xs">
-              <p className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between lg:justify-end gap-2.5 sm:gap-3.5 w-full lg:w-auto">
+          <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-2xs text-center sm:text-left">
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-secondary)] whitespace-nowrap">
                 Qualified
               </p>
-              <p className="text-xs sm:text-sm font-bold tabular-nums text-[var(--teal-dark)]">
+              <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--teal-dark)] whitespace-nowrap">
                 {qualifiedCount}/{competition.employees.length}
               </p>
             </div>
 
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 shadow-2xs">
-              <p className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                Avg Progress
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-2xs text-center sm:text-left">
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                Progress
               </p>
-              <p className="text-xs sm:text-sm font-bold tabular-nums text-[var(--primary)]">
+              <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--primary)] whitespace-nowrap">
                 {avgProgress}%
               </p>
             </div>
 
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 shadow-2xs">
-              <p className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-secondary)]">
-                Total Premium
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 sm:px-3 sm:py-1.5 shadow-2xs text-center sm:text-left">
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                Premium
               </p>
-              <p className="text-xs sm:text-sm font-bold tabular-nums text-[var(--text-primary)]">
+              <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--text-primary)] whitespace-nowrap">
                 ₹{(totalPremium / 10000000).toFixed(2)}Cr
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
             <button
               type="button"
               disabled={isExporting || competition.isLoading}
               onClick={(e) => void handleExportPdf(e)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors disabled:opacity-60 cursor-pointer"
+              className="w-full sm:w-auto inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[var(--teal-dark)] hover:bg-[var(--teal-hover)] px-4 text-xs font-semibold text-white shadow-2xs transition-colors disabled:opacity-60 cursor-pointer"
             >
               {isExporting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
@@ -436,8 +448,135 @@ export function CompetitionTable({
               </div>
             </div>
 
-            {/* Leaderboard Table */}
-            <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
+            {/* Mobile Leaderboard Cards (< md) */}
+            <div className="block md:hidden space-y-2.5">
+              {competition.isLoading ? (
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-xs font-medium text-[var(--text-secondary)]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" />
+                  <span>Loading competition data...</span>
+                </div>
+              ) : filteredEmployees.length === 0 ? (
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center text-xs font-medium text-[var(--text-secondary)]">
+                  No matching risk managers found.
+                </div>
+              ) : (
+                filteredEmployees.map((emp) => {
+                  const pct = getProgressPercent(
+                    emp.achieved,
+                    emp.eligible,
+                    competition.targetPremium
+                  );
+                  const pctDisplay = Math.round(pct);
+                  const rankStyle = getRankBadgeStyle(emp.rank);
+
+                  return (
+                    <div
+                      key={`mob-${emp.uuid}`}
+                      className={cn(
+                        "rounded-xl border p-3.5 space-y-3 shadow-2xs",
+                        emp.status === "qualified"
+                          ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/15"
+                          : "border-[var(--border)] bg-[var(--surface)]"
+                      )}
+                    >
+                      {/* Top row: Rank + Avatar + Name + Status */}
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {emp.rank <= 3 ? (
+                            <span
+                              style={rankStyle}
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-xs"
+                            >
+                              {emp.rank === 1 ? (
+                                <Trophy className="h-3.5 w-3.5 text-white" />
+                              ) : (
+                                emp.rank
+                              )}
+                            </span>
+                          ) : (
+                            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-xs font-bold">
+                              {emp.rank}
+                            </span>
+                          )}
+
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[var(--text-primary)] leading-snug break-words">
+                              {emp.name}
+                            </p>
+                            <p className="text-[11px] text-[var(--text-secondary)]">
+                              {emp.policies}{" "}
+                              {emp.policies === 1 ? "Policy" : "Policies"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {emp.status === "qualified" ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Qualified
+                          </span>
+                        ) : (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300">
+                            <Target className="h-3 w-3" />
+                            In Progress
+                          </span>
+                        )}
+                      </div>
+
+                      {/* 3-Column Metrics Box */}
+                      <div className="grid grid-cols-3 gap-2 rounded-lg border border-[var(--border-light)] bg-[var(--background)] px-2.5 py-2 text-center">
+                        <div>
+                          <p className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            Target
+                          </p>
+                          <p className="mt-0.5 text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                            ₹{(emp.eligible / 100000).toFixed(1)}L
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            Achieved
+                          </p>
+                          <p className="mt-0.5 text-xs font-bold text-[var(--primary)] tabular-nums">
+                            ₹{Math.round(emp.achieved).toLocaleString("en-IN")}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            Tickets
+                          </p>
+                          <p className="mt-0.5 text-xs font-bold text-purple-700 dark:text-purple-300 tabular-nums">
+                            {emp.tickets}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Progress Bar */}
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200/85 dark:bg-slate-700/70">
+                          <div
+                            style={{
+                              ...getProgressFillStyle(pct),
+                              width:
+                                emp.achieved > 0
+                                  ? `${Math.max(4, pct)}%`
+                                  : "0%",
+                            }}
+                            className="h-full rounded-full transition-all duration-300"
+                          />
+                        </div>
+                        <span className="text-xs font-bold text-[var(--text-primary)] tabular-nums w-9 text-right">
+                          {pctDisplay}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Desktop Leaderboard Table (md+) */}
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-secondary)] text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
                   <tr>
