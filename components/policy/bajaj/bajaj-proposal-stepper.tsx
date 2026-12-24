@@ -6,6 +6,7 @@ import {
   BAJAJ_MANUAL_PROPOSAL_STEPS,
   BAJAJ_NORMAL_PROPOSAL_STEPS,
 } from "@/components/policy/bajaj/bajaj-proposal.utils";
+import type { ProposalProgressMetrics } from "@/components/policy/proposal-progress.utils";
 import type { BajajProposalViewStep } from "@/types/bajaj-proposal";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ interface BajajProposalStepperProps {
   maxReachedStep: BajajProposalViewStep;
   isManualBranch?: boolean;
   isPolicyCompleted?: boolean;
+  progress?: ProposalProgressMetrics;
 }
 
 const RING_RADIUS = 26;
@@ -30,6 +32,7 @@ export function BajajProposalStepper({
   maxReachedStep,
   isManualBranch = false,
   isPolicyCompleted = false,
+  progress,
 }: BajajProposalStepperProps) {
   const stepRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [mobileStepsOpen, setMobileStepsOpen] = useState(false);
@@ -58,10 +61,15 @@ export function BajajProposalStepper({
   const currentRank = getBajajViewStepRank(currentStep);
   const maxRank = getBajajViewStepRank(maxReachedStep);
   const totalCount = isManualBranch ? 5 : items.length;
-  const progressPercent = Math.round(((activeIdx + 1) / items.length) * 100);
+  const fallbackPercent = Math.round(((activeIdx + 1) / items.length) * 100);
+  const isFinalStepSuccess = Boolean(currentStep === 9 && isPolicyCompleted);
+  const progressPercent = isFinalStepSuccess
+    ? 100
+    : progress
+      ? progress.percentage
+      : fallbackPercent;
   const dashOffset =
     RING_CIRCUMFERENCE - (RING_CIRCUMFERENCE * progressPercent) / 100;
-  const isFinalStepSuccess = Boolean(currentStep === 9 && isPolicyCompleted);
 
   return (
     <>
@@ -180,6 +188,7 @@ export function BajajProposalStepper({
                   )}
                 >
                   {progressPercent}%
+                  {progress ? ` (${progress.completedFields}/${progress.totalFields})` : ""}
                 </span>
               </div>
 
@@ -190,9 +199,11 @@ export function BajajProposalStepper({
               <p className="truncate text-[11px] text-[var(--text-secondary)]">
                 {isFinalStepSuccess
                   ? "Policy issued and recorded successfully"
-                  : nextStepMeta
-                    ? `Next: ${nextStepMeta.label}`
-                    : "Final step before policy issuance"}
+                  : progress
+                    ? `${progress.completedFields} of ${progress.totalFields} mandatory fields completed`
+                    : nextStepMeta
+                      ? `Next: ${nextStepMeta.label}`
+                      : "Final step before policy issuance"}
               </p>
             </div>
           </div>
@@ -336,12 +347,24 @@ export function BajajProposalStepper({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {progress && (
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+                  isFinalStepSuccess
+                    ? "border-emerald-200 bg-emerald-50 text-[#16845B] dark:border-emerald-800/60 dark:bg-emerald-950/35 dark:text-emerald-300"
+                    : "border-[#BFDBFE] bg-[#EAF3FA]/70 text-[#0277BD] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300"
+                )}
+              >
+                {progress.completedFields}/{progress.totalFields} Fields
+              </span>
+            )}
             <span
               className={cn(
                 "text-[11px] tabular-nums",
                 isFinalStepSuccess
                   ? "font-bold text-[#16845B] dark:text-emerald-300"
-                  : "font-medium text-[var(--text-secondary)]"
+                  : "font-semibold text-[var(--text-secondary)]"
               )}
             >
               {progressPercent}% Progress

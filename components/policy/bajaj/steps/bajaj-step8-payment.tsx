@@ -8,6 +8,7 @@ import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AppSelect } from "@/components/ui/app-select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import {
   Drawer,
   DrawerBody,
@@ -47,20 +48,29 @@ import {
 import type { BajajProposalRecord } from "@/types/bajaj-proposal";
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   CreditCard,
   ExternalLink,
   Landmark,
   Loader2,
+  ReceiptText,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
+import { TagBadge } from "@/components/ui/data-table/table-primitives";
+import { GcPayuSuccessCard } from "@/components/policy/gc/gc-payu-success-card";
+import {
+  GcPaymentGatewayBadge,
+  GcPaymentProofModal,
+} from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
 import { toast } from "sonner";
 
 interface BajajStep8PaymentProps {
   proposal: BajajProposalRecord;
   onBack: () => void;
   onGoToStep4: () => void;
+  onRefreshProposal?: () => Promise<unknown>;
   onPaymentConfirmed: () => Promise<void>;
 }
 
@@ -68,6 +78,7 @@ export function BajajStep8Payment({
   proposal,
   onBack,
   onGoToStep4,
+  onRefreshProposal,
   onPaymentConfirmed,
 }: BajajStep8PaymentProps) {
   const popupRef = useRef<Window | null>(null);
@@ -85,6 +96,17 @@ export function BajajStep8Payment({
   const [fibeDrawerOpen, setFibeDrawerOpen] = useState(false);
   const [fibeWaiting, setFibeWaiting] = useState(false);
   const [fibeSubmitting, setFibeSubmitting] = useState(false);
+  const [proofOpen, setProofOpen] = useState(false);
+  const [confirmedSuccess, setConfirmedSuccess] = useState<{
+    paymentType: "BAGIC" | "FIBE";
+    txn: string;
+    policyRef: string;
+    amount: number;
+    paidAt: string;
+  } | null>(null);
+  const [celebrationKey, setCelebrationKey] = useState(() =>
+    proposal.payment_status === "SUCCESS" ? 1 : 0
+  );
 
   const headMember = proposal.members[0];
   const [fibeForm, setFibeForm] = useState({
@@ -175,9 +197,8 @@ export function BajajStep8Payment({
     }) => {
       try {
         setIsConfirming(true);
-        const amtInt = String(
-          Math.round(Number(params.amount || payableAmount || 0))
-        );
+        const numericAmt = Number(params.amount || payableAmount || 0);
+        const amtInt = String(Math.round(numericAmt));
         await saveBajajProposalStep(proposal.policy_uuid, {
           step: "8",
           company_type: "BAJAJ",
@@ -190,15 +211,35 @@ export function BajajStep8Payment({
           policy_number: params.policyRef,
           pPolicyRef: params.policyRef,
         });
+        setConfirmedSuccess({
+          paymentType: params.paymentType,
+          txn: params.txn || transactionId || quoteNo,
+          policyRef: params.policyRef || proposal.policy_number || "",
+          amount: numericAmt,
+          paidAt: new Date().toISOString(),
+        });
+        setCelebrationKey((k) => k + 1);
         toast.success("Payment verified and confirmed!");
-        await onPaymentConfirmed();
+        if (onRefreshProposal) {
+          await onRefreshProposal();
+        } else {
+          await onPaymentConfirmed();
+        }
       } catch (err: any) {
         toast.error(err?.message || "Failed to confirm payment.");
       } finally {
         setIsConfirming(false);
       }
     },
-    [onPaymentConfirmed, payableAmount, proposal.policy_uuid, quoteNo, transactionId]
+    [
+      onPaymentConfirmed,
+      onRefreshProposal,
+      payableAmount,
+      proposal.policy_number,
+      proposal.policy_uuid,
+      quoteNo,
+      transactionId,
+    ]
   );
 
   const handleVerifyPgStatus = useCallback(async () => {
@@ -431,8 +472,122 @@ export function BajajStep8Payment({
     [proposal.members]
   );
 
+  const raw = proposal.raw || {};
+  const isPaid =
+    proposal.payment_status === "SUCCESS" || Boolean(confirmedSuccess);
+  const customerNameDisplay =
+    `${proposal.step1.first_name || ""} ${proposal.step1.middle_name || ""} ${proposal.step1.last_name || ""}`
+      .replace(/\s+/g, " ")
+      .trim() ||
+    String(raw.customer_name || "").trim() ||
+    "—";
+  const resolvedPaymentMode =
+    confirmedSuccess?.paymentType ||
+    String(raw.payment_type || (fibeWaiting ? "FIBE" : "BAGIC"));
+  const resolvedAmount =
+    confirmedSuccess?.amount ||
+    Number(raw.payment_amount || raw.total_payable_premium || payableAmount || 0);
+  const resolvedTxn =
+    confirmedSuccess?.txn ||
+    String(raw.transaction_id || transactionId || quoteNo || "—");
+  const resolvedPgRef =
+    confirmedSuccess?.policyRef ||
+    proposal.policy_number ||
+    String(raw.pg_transaction_id || raw.fibe_transaction_id || "—");
+  const resolvedPaidAt =
+    confirmedSuccess?.paidAt ||
+    String(raw.payment_date || proposal.updated_at || "");
+  const resolvedRiskManager =
+    String(raw.risk_manager || proposal.step1.risk_manager_name || "").trim() ||
+    undefined;
+
   return (
     <div className="space-y-4 sm:space-y-5">
+      <BrandLoaderOverlay
+        open={isConfirming || isCheckingFreshness}
+        text={
+          isConfirming
+            ? "Confirming Bajaj Payment..."
+            : "Validating Quotation..."
+        }
+        subtext="Verifying payment status with Bajaj General"
+      />
+      {isPaid ? (
+        <GcPayuSuccessCard
+          brand="bajaj"
+          celebrationKey={celebrationKey}
+          receipt={{
+            customerName: customerNameDisplay,
+            amount: resolvedAmount,
+            transactionId: resolvedTxn,
+            gatewayId: resolvedPgRef,
+            proposalNumber: proposal.bajaj_qno || proposal.proposal_number || quoteNo,
+            paidAt: resolvedPaidAt,
+            riskManager: resolvedRiskManager,
+            statusLabel: "Success",
+            pillText: confirmedSuccess
+              ? "Payment verified & confirmed"
+              : "Payment already done",
+          }}
+          headerActions={
+            <>
+              <div className="flex items-center gap-2">
+                <GcPaymentGatewayBadge
+                  paymentType={resolvedPaymentMode}
+                  brand="bajaj"
+                />
+                <TagBadge tone="success">SUCCESS</TagBadge>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setProofOpen(true)}
+                  className="h-8 gap-1.5 border-[#0277BD]/35 bg-[var(--surface)] text-xs font-bold text-[#0277BD] hover:bg-[#EAF3FA] dark:border-sky-700 dark:text-sky-300"
+                >
+                  <ReceiptText className="h-3.5 w-3.5" />
+                  Payment Proof
+                </Button>
+                <div className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#0277BD]/20 bg-[var(--surface)] px-2 py-1 shadow-2xs dark:border-sky-800/50">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/icons/BAJAJ.jpeg"
+                    alt="Bajaj General"
+                    className="h-4 w-4 rounded object-contain"
+                  />
+                  <span className="text-[11px] font-bold text-[#01579B] dark:text-sky-300">
+                    Bajaj General
+                  </span>
+                </div>
+              </div>
+            </>
+          }
+          footer={
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onBack}
+                className="w-full sm:w-auto gap-1.5 hover:border-[#0277BD]/40 hover:bg-[#EAF3FA]/60 hover:text-[#01579B]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to Preview
+              </Button>
+
+              <Button
+                type="button"
+                isLoading={isConfirming}
+                onClick={() => void onPaymentConfirmed()}
+                className="w-full sm:w-auto gap-2 bg-gradient-to-r from-[#0277BD] to-[#01579B] text-white hover:from-[#0266A4] hover:to-[#014C86] shadow-xs"
+              >
+                Next — View Policy Summary
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          }
+        />
+      ) : (
       <Card className="border-[#BFDBFE] border-t-4 border-t-[#0277BD] bg-[var(--surface)] shadow-2xs dark:border-sky-900/50">
         <CardHeader className="border-b border-[var(--border)] bg-gradient-to-r from-[#EAF3FA]/60 to-transparent px-4 py-3.5 sm:px-6 dark:from-sky-950/25">
           <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold text-[#0277BD] dark:text-sky-300">
@@ -573,6 +728,7 @@ export function BajajStep8Payment({
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Quote Expired Alert Dialog */}
       <ConfirmDialog
@@ -778,6 +934,13 @@ export function BajajStep8Payment({
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
+
+      <GcPaymentProofModal
+        open={proofOpen}
+        onOpenChange={setProofOpen}
+        brand="bajaj"
+        bajajProposal={proposal}
+      />
     </div>
   );
 }

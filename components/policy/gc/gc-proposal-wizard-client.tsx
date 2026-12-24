@@ -13,6 +13,7 @@ import {
   GcProposalStepper,
   getViewStepRank,
 } from "@/components/policy/gc/gc-proposal-stepper";
+import { calculateGcProposalProgress } from "@/components/policy/proposal-progress.utils";
 import { Step1ProposerDetail } from "@/components/policy/gc/steps/step1-proposer-detail";
 import { Step2AddressDetail } from "@/components/policy/gc/steps/step2-address-detail";
 import { Step3PlanDetail } from "@/components/policy/gc/steps/step3-plan-detail";
@@ -795,6 +796,19 @@ export function GcProposalWizardClient({
       currentStep === "4.1"
   );
 
+  const isGcPolicyCompleted = Boolean(
+    proposal.is_issued ||
+      proposal.issuance?.policy_number ||
+      proposal.is_existing_policy
+  );
+
+  const progressMetrics = calculateGcProposalProgress({
+    proposal,
+    maxReachedStep,
+    isNonStp: isNonStpFlow,
+    isPolicyCompleted: isGcPolicyCompleted,
+  });
+
   const savingLoaderMessages: Record<string, string> = {
     "1": "Saving Proposer Details...",
     "2": "Saving Address Details...",
@@ -860,11 +874,8 @@ export function GcProposalWizardClient({
           currentStep={currentStep}
           maxReachedStep={maxReachedStep}
           isNonStp={isNonStpFlow}
-          isPolicyCompleted={Boolean(
-            proposal.is_issued ||
-              proposal.issuance?.policy_number ||
-              proposal.is_existing_policy
-          )}
+          isPolicyCompleted={isGcPolicyCompleted}
+          progress={progressMetrics}
         />
 
         {currentStep === 1 && (

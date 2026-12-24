@@ -78,7 +78,7 @@ const DrawerContent = React.forwardRef<
             side === "top" &&
               "inset-x-0 top-0 w-full border-b border-[var(--border)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
             side === "bottom" &&
-              "inset-x-0 bottom-0 w-full border-t border-[var(--border)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+              "inset-x-0 bottom-0 w-full max-h-[85vh] rounded-t-2xl border-t border-[var(--border)] drawer-content-bottom data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
             // Responsive width configuration for vertical panels (left/right)
             (isRight || side === "left") && drawerSizeMap[size],
             className

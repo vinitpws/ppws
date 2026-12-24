@@ -285,6 +285,7 @@ export function SummaryMetricCard({
 
   return (
     <Card
+      data-kpi-card=""
       className={cn(
         "border border-[var(--border)] bg-[var(--surface)] shadow-2xs",
         className
@@ -307,6 +308,7 @@ export function SummaryMetricCard({
           </p>
         </div>
         <div
+          data-kpi-icon=""
           className={cn(
             "flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl",
             toneBox

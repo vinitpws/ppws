@@ -20,8 +20,11 @@ import {
   buildGcQuickPayload,
   createEmptyGcMember,
   GC_DURATION_OPTIONS,
+  isValidAgeBandForMember,
+  isVarishthaProductName,
   validateGcQuickForm,
 } from "@/components/quotation/quick/gc/gc-quick-validation";
+import { FieldInfoTooltip } from "@/components/ui/field-info-tooltip";
 import { useQuickQuotePaths } from "@/components/quotation/quick/quick-quote-paths";
 import {
   parseGcQuickQuoteResponse,
@@ -49,6 +52,7 @@ import type {
   GCQuickMemberForm,
 } from "@/types/quick-quotation";
 import {
+  AlertCircle,
   ArrowLeft,
   Building2,
   Calculator,
@@ -62,6 +66,59 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+
+function scrollToFirstErrorField(validationErrors: Record<string, string>) {
+  if (typeof document === "undefined") return;
+  const firstKey = Object.keys(validationErrors)[0];
+  if (!firstKey) return;
+
+  requestAnimationFrame(() => {
+    const el =
+      document.querySelector(`[data-error-key="${firstKey}"]`) ||
+      document.querySelector(`[data-error-key="members"]`);
+    if (el && "scrollIntoView" in el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const focusable = el.querySelector<HTMLElement>(
+        'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      focusable?.focus({ preventScroll: true });
+    }
+  });
+}
+
+function clearMemberRelatedErrors(
+  prev: Record<string, string>
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [k, v] of Object.entries(prev)) {
+    if (k === "members" || k.startsWith("members.")) continue;
+    next[k] = v;
+  }
+  return next;
+}
+
+function reindexMemberErrorsOnRemove(
+  prev: Record<string, string>,
+  removedIdx: number
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [k, v] of Object.entries(prev)) {
+    if (k === "members") continue;
+    const match = /^members\.(\d+)\.(.+)$/.exec(k);
+    if (!match) {
+      next[k] = v;
+      continue;
+    }
+    const idx = Number(match[1]);
+    const field = match[2];
+    if (idx < removedIdx) {
+      next[k] = v;
+    } else if (idx > removedIdx) {
+      next[`members.${idx - 1}.${field}`] = v;
+    }
+  }
+  return next;
+}
 
 function createInitialValues(): GCQuickFormValues {
   return {
@@ -277,10 +334,10 @@ export function GCQuickQuotationFormClient({
     return found?.product_name || "";
   }, [productsQuery.data, values.product_type]);
 
-  const isVarishthaBima = useMemo(() => {
-    const upper = selectedProductName.toUpperCase();
-    return upper.includes("VARISHTHA") || upper.includes("VARISHTA");
-  }, [selectedProductName]);
+  const isVarishthaBima = useMemo(
+    () => isVarishthaProductName(selectedProductName),
+    [selectedProductName]
+  );
 
   const clearError = (key: string) => {
     setErrors((prev) => {
@@ -305,7 +362,12 @@ export function GCQuickQuotationFormClient({
       }
       return { ...prev, family_type: nextType };
     });
-    clearError("family_sum_insured");
+    setErrors((prev) => {
+      const next = clearMemberRelatedErrors(prev);
+      delete next.family_type;
+      delete next.family_sum_insured;
+      return next;
+    });
   };
 
   const handleCategoryChange = (val: string) => {
@@ -321,14 +383,44 @@ export function GCQuickQuotationFormClient({
   };
 
   const handleProductChange = (val: string) => {
+    const nextProd = (productsQuery.data ?? []).find((p) => p.uuid === val);
+    const nextIsVarishtha = isVarishthaProductName(nextProd?.product_name);
+
     setValues((prev) => ({
       ...prev,
       product_type: val,
       cover_type: "",
       family_sum_insured: "",
-      members: prev.members.map((m) => ({ ...m, sum_insured: "" })),
+      members: prev.members.map((m) => {
+        const nextRelation =
+          nextIsVarishtha &&
+          m.relation &&
+          m.relation !== "SELF" &&
+          m.relation !== "SPOU"
+            ? ""
+            : m.relation;
+        const nextAge = isValidAgeBandForMember(
+          nextRelation,
+          m.age,
+          nextIsVarishtha
+        )
+          ? m.age
+          : "";
+        return {
+          ...m,
+          relation: nextRelation,
+          age: nextAge,
+          sum_insured: "",
+        };
+      }),
     }));
-    clearError("product_type");
+    setErrors((prev) => {
+      const next = clearMemberRelatedErrors(prev);
+      delete next.product_type;
+      delete next.cover_type;
+      delete next.family_sum_insured;
+      return next;
+    });
   };
 
   const handleSubProductChange = (val: string) => {
@@ -356,23 +448,63 @@ export function GCQuickQuotationFormClient({
   ) => {
     setValues((prev) => {
       const nextMembers = [...prev.members];
-      nextMembers[idx] = { ...nextMembers[idx], ...patch };
+      const current = nextMembers[idx];
+      if (!current) return prev;
+
+      const updatedMember: GCQuickMemberForm = { ...current, ...patch };
+      if (
+        patch.relation !== undefined &&
+        patch.age === undefined &&
+        !isValidAgeBandForMember(
+          patch.relation,
+          current.age,
+          isVarishthaBima
+        )
+      ) {
+        updatedMember.age = "";
+      }
+
+      nextMembers[idx] = updatedMember;
       return { ...prev, members: nextMembers };
     });
-    Object.keys(patch).forEach((k) => clearError(`members.${idx}.${k}`));
+
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.members;
+      Object.keys(patch).forEach((k) => {
+        delete next[`members.${idx}.${k}`];
+      });
+      if (patch.relation !== undefined) {
+        delete next[`members.${idx}.age`];
+      }
+      return next;
+    });
   };
 
   const handleAddMember = () => {
+    if (isVarishthaBima && values.members.length >= 2) {
+      toast.error(
+        "Maximum 2 members (Self & Spouse) are allowed for FG Varishtha Bima."
+      );
+      return;
+    }
+
     setValues((prev) => ({
       ...prev,
       members: [
         ...prev.members,
-        createEmptyGcMember(prev.members.length, prev.family_sum_insured),
+        createEmptyGcMember(
+          prev.members.length,
+          prev.family_sum_insured,
+          isVarishthaBima ? "SPOU" : undefined
+        ),
       ],
     }));
+    clearError("members");
   };
 
   const handleRemoveMember = (idx: number) => {
+    if (values.members.length <= 1) return;
     setValues((prev) => {
       if (prev.members.length <= 1) return prev;
       return {
@@ -380,20 +512,40 @@ export function GCQuickQuotationFormClient({
         members: prev.members.filter((_, i) => i !== idx),
       };
     });
+    setErrors((prev) => reindexMemberErrorsOnRemove(prev, idx));
+  };
+
+  const validateForm = (): boolean => {
+    const validationErrors = validateGcQuickForm(
+      {
+        ...values,
+        company_uuid: activeCompanyUuid,
+      },
+      sumInsuredOptions,
+      {
+        isVarishthaBima,
+        selectedProductName,
+      }
+    );
+
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      const firstErrorMessage =
+        Object.values(validationErrors)[0] ||
+        "Please complete all highlighted required fields.";
+      toast.error(firstErrorMessage);
+      scrollToFirstErrorField(validationErrors);
+      return false;
+    }
+
+    setErrors({});
+    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const validationErrors = validateGcQuickForm(values, sumInsuredOptions);
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
-      toast.error(
-        Object.values(validationErrors)[0] ||
-          "Please complete all highlighted required fields."
-      );
-      return;
-    }
+    if (!validateForm()) return;
 
     const selectedSubProductName =
       (subProductsQuery.data ?? []).find((s) => s.uuid === values.cover_type)
@@ -534,63 +686,73 @@ export function GCQuickQuotationFormClient({
           icon={SlidersHorizontal}
           brandTone="crimson"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
-            {(
-              [
-                {
-                  id: "FLOATER",
-                  title: "Family Floater",
-                  desc: "Shared sum insured across all covered family members.",
-                },
-                {
-                  id: "INDIVIDUAL",
-                  title: "Individual Coverage",
-                  desc: "Separate sum insured amount chosen per member.",
-                },
-              ] as const
-            ).map((opt) => {
-              const active = values.family_type === opt.id;
-              return (
-                <label
-                  key={opt.id}
-                  className={cn(
-                    "inline-flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[var(--surface)] transition-colors cursor-pointer select-none",
-                    active
-                      ? "border-[#C83E4D]"
-                      : "border-[var(--border)] hover:border-[#CBD5E1]"
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="gc_family_type"
-                    checked={active}
-                    onChange={() => handleFamilyTypeChange(opt.id)}
-                    className="sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
+          <div data-error-key="family_type">
+            <FormFieldLabel
+              required
+              tooltip="Floater requires at least 2 members (including Self) sharing one Sum Insured. Individual requires a separate Sum Insured per member."
+              tooltipLabel="Family type validation rules"
+            >
+              Coverage Type
+            </FormFieldLabel>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+              {(
+                [
+                  {
+                    id: "FLOATER",
+                    title: "Family Floater",
+                    desc: "Shared sum insured across all covered family members.",
+                  },
+                  {
+                    id: "INDIVIDUAL",
+                    title: "Individual Coverage",
+                    desc: "Separate sum insured amount chosen per member.",
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = values.family_type === opt.id;
+                return (
+                  <label
+                    key={opt.id}
                     className={cn(
-                      "mt-0.5 flex h-4 w-4 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                      "inline-flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[var(--surface)] transition-colors cursor-pointer select-none",
                       active
                         ? "border-[#C83E4D]"
-                        : "border-[#CBD5E1] hover:border-[#94A3B8]"
+                        : "border-[var(--border)] hover:border-[#CBD5E1]"
                     )}
                   >
-                    {active && (
-                      <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#C83E4D]" />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                      {opt.title}
-                    </p>
-                    <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
-                      {opt.desc}
-                    </p>
-                  </div>
-                </label>
-              );
-            })}
+                    <input
+                      type="radio"
+                      name="gc_family_type"
+                      checked={active}
+                      onChange={() => handleFamilyTypeChange(opt.id)}
+                      className="sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "mt-0.5 flex h-4 w-4 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                        active
+                          ? "border-[#C83E4D]"
+                          : "border-[#CBD5E1] hover:border-[#94A3B8]"
+                      )}
+                    >
+                      {active && (
+                        <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-[#C83E4D]" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                        {opt.title}
+                      </p>
+                      <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
+                        {opt.desc}
+                      </p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            <FormFieldError message={errors.family_type} />
           </div>
         </FormSectionCard>
 
@@ -602,20 +764,36 @@ export function GCQuickQuotationFormClient({
           brandTone="crimson"
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-            <div>
-              <FormFieldLabel required>Insurance Company</FormFieldLabel>
+            <div data-error-key="company_uuid">
+              <FormFieldLabel
+                required
+                tooltip="Required. Automatically resolved to Generali Central Insurance Company for this quote."
+                tooltipLabel="Insurance company info"
+              >
+                Insurance Company
+              </FormFieldLabel>
               <Input
                 disabled
                 value={
                   generaliCompany?.insurance_company_name ||
                   "GENERALI CENTRAL INSURANCE COMPANY"
                 }
-                className="h-11 rounded-lg border-[var(--input-border)] bg-[var(--surface-muted)] text-[var(--text-primary)] font-semibold"
+                className={cn(
+                  "h-11 rounded-lg border-[var(--input-border)] bg-[var(--surface-muted)] text-[var(--text-primary)] font-semibold",
+                  errors.company_uuid && "border-[var(--error)]"
+                )}
               />
+              <FormFieldError message={errors.company_uuid} />
             </div>
 
-            <div>
-              <FormFieldLabel required>Product Category Name</FormFieldLabel>
+            <div data-error-key="main_product">
+              <FormFieldLabel
+                required
+                tooltip="Required. Select a product category (e.g., Health) to load available Generali Central plans."
+                tooltipLabel="Product category validation rules"
+              >
+                Product Category Name
+              </FormFieldLabel>
               <AppSelect
                 options={categoryOptions}
                 value={values.main_product}
@@ -627,8 +805,14 @@ export function GCQuickQuotationFormClient({
               <FormFieldError message={errors.main_product} />
             </div>
 
-            <div>
-              <FormFieldLabel required>Product Name</FormFieldLabel>
+            <div data-error-key="product_type">
+              <FormFieldLabel
+                required
+                tooltip="Required. FG Varishtha Bima restricts members to Self (60+ yrs) and Spouse (maximum 2 members)."
+                tooltipLabel="Product name validation rules"
+              >
+                Product Name
+              </FormFieldLabel>
               <AppSelect
                 options={productOptions}
                 value={values.product_type}
@@ -655,8 +839,14 @@ export function GCQuickQuotationFormClient({
           brandTone="crimson"
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-            <div>
-              <FormFieldLabel required>Sub Product Name</FormFieldLabel>
+            <div data-error-key="cover_type">
+              <FormFieldLabel
+                required
+                tooltip="Required. Select the sub-product / cover variant to load eligible Sum Insured amounts."
+                tooltipLabel="Sub product validation rules"
+              >
+                Sub Product Name
+              </FormFieldLabel>
               <AppSelect
                 options={subProductOptions}
                 value={values.cover_type}
@@ -673,8 +863,14 @@ export function GCQuickQuotationFormClient({
               <FormFieldError message={errors.cover_type} />
             </div>
 
-            <div>
-              <FormFieldLabel required>Pincode</FormFieldLabel>
+            <div data-error-key="pincode">
+              <FormFieldLabel
+                required
+                tooltip="Required. Enter a valid 6-digit Indian postal pincode (cannot start with 0, e.g., 380015)."
+                tooltipLabel="Pincode validation rules"
+              >
+                Pincode
+              </FormFieldLabel>
               <Input
                 type="text"
                 inputMode="numeric"
@@ -686,22 +882,32 @@ export function GCQuickQuotationFormClient({
                   clearError("pincode");
                 }}
                 placeholder="Enter 6-digit pincode"
-                className="h-11 rounded-lg border-[#CBD5E1]"
+                className={cn(
+                  "h-11 rounded-lg border-[#CBD5E1]",
+                  errors.pincode && "border-[var(--error)]"
+                )}
               />
               <FormFieldError message={errors.pincode} />
             </div>
 
-            <div>
-              <FormFieldLabel required>Duration</FormFieldLabel>
+            <div data-error-key="duration">
+              <FormFieldLabel
+                required
+                tooltip="Required. Choose a policy tenure of 1, 2, or 3 years."
+                tooltipLabel="Duration validation rules"
+              >
+                Duration
+              </FormFieldLabel>
               <AppSelect
                 options={GC_DURATION_OPTIONS}
                 value={values.duration}
-                onChange={(val) =>
+                onChange={(val) => {
                   setValues((prev) => ({
                     ...prev,
                     duration: val as "1" | "2" | "3",
-                  }))
-                }
+                  }));
+                  clearError("duration");
+                }}
                 placeholder="Select Duration"
                 searchable={false}
                 error={Boolean(errors.duration)}
@@ -719,8 +925,12 @@ export function GCQuickQuotationFormClient({
             icon={Shield}
             brandTone="crimson"
           >
-            <div className="w-full sm:max-w-sm">
-              <FormFieldLabel required>
+            <div className="w-full sm:max-w-sm" data-error-key="family_sum_insured">
+              <FormFieldLabel
+                required
+                tooltip="Required for Family Floater. The selected Sum Insured is shared across all covered family members."
+                tooltipLabel="Family sum insured validation rules"
+              >
                 Total Coverage Amount (Shared by All Members)
               </FormFieldLabel>
               <AppSelect
@@ -801,30 +1011,76 @@ export function GCQuickQuotationFormClient({
           brandTone="crimson"
         >
           <div className="mb-3.5 sm:mb-4 flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 sm:px-4 py-2.5">
-            <label className="inline-flex items-center gap-2 text-[11.5px] sm:text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none min-w-0">
-              <Checkbox
-                checked={values.include_names}
-                onCheckedChange={(checked) =>
-                  setValues((prev) => ({
-                    ...prev,
-                    include_names: Boolean(checked),
-                  }))
-                }
-                className="border-[#C83E4D]/60 data-[state=checked]:bg-[#C83E4D] data-[state=checked]:border-[#C83E4D] shrink-0"
+            <div className="inline-flex items-center gap-1.5 min-w-0">
+              <label className="inline-flex items-center gap-2 text-[11.5px] sm:text-xs font-semibold text-[var(--text-primary)] cursor-pointer select-none min-w-0">
+                <Checkbox
+                  checked={values.include_names}
+                  onCheckedChange={(checked) => {
+                    const nextChecked = Boolean(checked);
+                    setValues((prev) => ({
+                      ...prev,
+                      include_names: nextChecked,
+                    }));
+                    if (!nextChecked) {
+                      setErrors((prev) => {
+                        const next = { ...prev };
+                        Object.keys(next).forEach((k) => {
+                          if (/^members\.\d+\.name$/.test(k)) delete next[k];
+                        });
+                        return next;
+                      });
+                    }
+                  }}
+                  className="border-[#C83E4D]/60 data-[state=checked]:bg-[#C83E4D] data-[state=checked]:border-[#C83E4D] shrink-0"
+                />
+                <span className="truncate">Include Member Names</span>
+              </label>
+              <FieldInfoTooltip
+                title="Include Member Names"
+                content="When checked, every member's name becomes required (minimum 3 characters, letters and spaces only)."
+                ariaLabel="Include member names validation info"
+                brandTone="crimson"
               />
-              <span className="truncate">Include Member Names</span>
-            </label>
-            <Button
-              type="button"
-              variant="crimson"
-              size="sm"
-              onClick={handleAddMember}
-              className="h-8 px-2.5 sm:px-3 text-[11.5px] sm:text-xs gap-1 sm:gap-1.5 font-semibold shadow-2xs shrink-0 whitespace-nowrap"
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" />
-              Add Member
-            </Button>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 shrink-0">
+              <FieldInfoTooltip
+                title="Adding Members"
+                content={
+                  isVarishthaBima
+                    ? "FG Varishtha Bima supports at most 2 members (Self 60+ yrs & Spouse)."
+                    : values.family_type === "FLOATER"
+                      ? "Family Floater requires at least 2 members (including Self)."
+                      : "Add another insured member. Floater or multi-member quotes require Self."
+                }
+                ariaLabel="Member limit validation info"
+                brandTone="crimson"
+              />
+              <Button
+                type="button"
+                variant="crimson"
+                size="sm"
+                disabled={isVarishthaBima && values.members.length >= 2}
+                onClick={handleAddMember}
+                className="h-8 px-2.5 sm:px-3 text-[11.5px] sm:text-xs gap-1 sm:gap-1.5 font-semibold shadow-2xs shrink-0 whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                Add Member
+              </Button>
+            </div>
           </div>
+
+          {errors.members && (
+            <div
+              data-error-key="members"
+              role="alert"
+              className="mb-3.5 flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-[#C83E4D] dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{errors.members}</span>
+            </div>
+          )}
+
           <div className="relative space-y-4">
             <AnimatePresence mode="popLayout" initial={false}>
               {values.members
@@ -861,6 +1117,8 @@ export function GCQuickQuotationFormClient({
                       totalMembers={values.members.length}
                       familyType={values.family_type}
                       includeNames={values.include_names}
+                      isVarishthaBima={isVarishthaBima}
+                      coverSelected={Boolean(values.cover_type)}
                       sumInsuredOptions={sumInsuredOptions}
                       isLoadingSumInsured={sumInsuredQuery.isLoading}
                       errors={errors}
@@ -871,7 +1129,6 @@ export function GCQuickQuotationFormClient({
                 ))}
             </AnimatePresence>
           </div>
-          <FormFieldError message={errors.members} />
         </FormSectionCard>
 
         {/* Bottom Action Bar */}

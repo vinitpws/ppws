@@ -20,11 +20,8 @@ import {
 } from "@/components/ui/popover";
 import { features } from "@/components/ui/data-table/data-table-features";
 import { ManagementTableCard } from "@/components/ui/data-table/management-table-card";
-import { MobileRecordCard } from "@/components/ui/data-table/mobile-record-card";
-import {
-  ColumnVisibilityPopover,
-  TagBadge,
-} from "@/components/ui/data-table/table-primitives";
+import { ColumnVisibilityPopover } from "@/components/ui/data-table/table-primitives";
+import { QuotationMobileList } from "@/components/quotation/quotation-mobile-list";
 import { QuotationKpiCards } from "@/components/quotation/quotation-kpi-cards";
 import {
   formatQuotationDateEnIn,
@@ -41,13 +38,9 @@ import {
 import { downloadCsvFile, openPrintReportWindow } from "@/lib/utils/export";
 import type { QuotationItem, QuotationStatusFilter } from "@/types/quotation";
 import {
-  ArrowRight,
-  CheckCircle2,
   ChevronDown,
   FileCheck2,
   FileSpreadsheet,
-  FileText,
-  Loader2,
   Plus,
   Printer,
   RotateCcw,
@@ -476,134 +469,86 @@ export function QuotationDashboardClient() {
           </CardContent>
         </Card>
 
-        <ManagementTableCard
-          table={table}
-          isLoading={
-            !isMounted ||
-            !isPaginationReady ||
-            (!hasCachedUser && meQuery.isLoading) ||
-            listQuery.isLoading
-          }
-          isFetching={listQuery.isFetching}
-          isError={(!hasCachedUser && meQuery.isError) || listQuery.isError}
-          errorMessage={
-            (((!hasCachedUser ? meQuery.error : null) || listQuery.error) as Error)
-              ?.message
-          }
-          onRetry={() => {
-            if (!hasCachedUser && meQuery.isError) void meQuery.refetch();
-            void countsQuery.refetch();
-            void listQuery.refetch();
-          }}
-          pageIndex={pagination.pageIndex}
-          pageSize={pagination.pageSize}
-          pageCount={clientPageCount}
-          totalItems={allItems.length}
-          onPageChange={(newIdx) =>
-            setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
-          }
-          onPageSizeChange={(newSize) =>
-            setPagination({ pageIndex: 0, pageSize: newSize })
-          }
-          onRowClick={handleViewDetails}
-          tableWrapperClassName="[&_th]:px-2 [&_td]:px-2 [&_td]:py-3 xl:[&_th]:px-2.5 xl:[&_td]:px-2.5 2xl:[&_th]:px-3.5 2xl:[&_td]:px-3.5 first:[&_th]:pl-3.5 first:[&_td]:pl-3.5 last:[&_th]:pr-3.5 last:[&_td]:pr-3.5"
-          renderMobileCard={(row: QuotationItem) => {
-            const rawSum = row.sum_insured;
-            const numSum = Number(rawSum);
-            const sumFormatted =
-              rawSum && !isNaN(numSum) && numSum > 0
-                ? `₹${numSum.toLocaleString("en-IN")}`
-                : rawSum || "—";
-            const isBusy = startingPolicyId === row.uuid;
-            const productName = row.product_name?.trim() || "N/A";
-            const rawPlan = (row.plan_name || row.sub_product_name || "").trim();
-            const hasPlan =
-              Boolean(rawPlan) &&
-              rawPlan !== "—" &&
-              rawPlan.toUpperCase() !== "N/A" &&
-              rawPlan.toLowerCase() !== productName.toLowerCase();
-            return (
-              <MobileRecordCard
-                onClick={() => handleViewDetails(row)}
-                className={
-                  row.is_bajaj
-                    ? "border-sky-200/80 bg-sky-50/40 dark:border-sky-900/50 dark:bg-sky-950/20"
-                    : "border-rose-200/80 bg-rose-50/40 dark:border-rose-900/50 dark:bg-rose-950/20"
-                }
-                headerLeft={
-                  <div className="min-w-0">
-                    <span className="font-mono text-xs font-bold text-[var(--primary)]">
-                      {row.unique_code || "—"}
-                    </span>
-                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      {formatQuotationDateEnIn(row.created_at)}
-                    </p>
-                  </div>
-                }
-                headerRight={
-                  <TagBadge tone={row.is_bajaj ? "blue" : "error"} dot>
-                    {row.is_bajaj ? "BAJAJ" : "GENERALI"}
-                  </TagBadge>
-                }
-                title={row.full_name}
-                subtitle={
-                  <span>
-                    {row.mobile} • {productName}
-                    {hasPlan ? ` (${rawPlan})` : ""}
-                  </span>
-                }
-                metrics={[
-                  { label: "Sum Insured", value: sumFormatted },
-                  { label: "Duration", value: row.duration || "—" },
-                ]}
-                footerRight={
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => handleViewDetails(row)}
-                      className="h-8 gap-1 rounded-lg px-2.5 text-xs"
-                    >
-                      <FileText className="h-3.5 w-3.5" />
-                      View
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={row.is_policy_start ? "secondary" : "teal"}
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => void handleStartProposal(row)}
-                      className="h-8 gap-1 rounded-lg px-2.5 text-[11px] font-semibold"
-                    >
-                      {isBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : row.is_policy_start ? (
-                        <>
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
-                          <span>Started</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>PROPOSAL</span>
-                          <ArrowRight className="h-3 w-3" />
-                        </>
-                      )}
-                    </Button>
-                  </>
-                }
-              />
-            );
-          }}
-          getRowClassName={(row: QuotationItem) =>
-            row.is_bajaj
-              ? "hover:bg-sky-50/75 dark:hover:bg-sky-950/25"
-              : "hover:bg-rose-50/75 dark:hover:bg-rose-950/25"
-          }
-          errorTitle="Unable to load quotations"
-          emptyTitle="No quotations found"
-          emptyDescription="Adjust your search or status filter, or create a new quotation."
-        />
+        {/* Desktop / Tablet Data Table */}
+        <div className="hidden md:block">
+          <ManagementTableCard
+            table={table}
+            isLoading={
+              !isMounted ||
+              !isPaginationReady ||
+              (!hasCachedUser && meQuery.isLoading) ||
+              listQuery.isLoading
+            }
+            isFetching={listQuery.isFetching}
+            isError={(!hasCachedUser && meQuery.isError) || listQuery.isError}
+            errorMessage={
+              (((!hasCachedUser ? meQuery.error : null) || listQuery.error) as Error)
+                ?.message
+            }
+            onRetry={() => {
+              if (!hasCachedUser && meQuery.isError) void meQuery.refetch();
+              void countsQuery.refetch();
+              void listQuery.refetch();
+            }}
+            pageIndex={pagination.pageIndex}
+            pageSize={pagination.pageSize}
+            pageCount={clientPageCount}
+            totalItems={allItems.length}
+            onPageChange={(newIdx) =>
+              setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
+            }
+            onPageSizeChange={(newSize) =>
+              setPagination({ pageIndex: 0, pageSize: newSize })
+            }
+            onRowClick={handleViewDetails}
+            tableWrapperClassName="[&_th]:px-2 [&_td]:px-2 [&_td]:py-3 xl:[&_th]:px-2.5 xl:[&_td]:px-2.5 2xl:[&_th]:px-3.5 2xl:[&_td]:px-3.5 first:[&_th]:pl-3.5 first:[&_td]:pl-3.5 last:[&_th]:pr-3.5 last:[&_td]:pr-3.5"
+            getRowClassName={(row: QuotationItem) =>
+              row.is_bajaj
+                ? "hover:bg-sky-50/75 dark:hover:bg-sky-950/25"
+                : "hover:bg-rose-50/75 dark:hover:bg-rose-950/25"
+            }
+            errorTitle="Unable to load quotations"
+            emptyTitle="No quotations found"
+            emptyDescription="Adjust your search or status filter, or create a new quotation."
+          />
+        </div>
+
+        {/* Mobile & Small Tablet Responsive Card List */}
+        <div className="block md:hidden">
+          <QuotationMobileList
+            items={(table.getRowModel().rows ?? []).map((r: any) => r.original)}
+            isLoading={
+              !isMounted ||
+              !isPaginationReady ||
+              (!hasCachedUser && meQuery.isLoading) ||
+              listQuery.isLoading
+            }
+            isFetching={listQuery.isFetching}
+            isError={(!hasCachedUser && meQuery.isError) || listQuery.isError}
+            errorMessage={
+              (((!hasCachedUser ? meQuery.error : null) || listQuery.error) as Error)
+                ?.message
+            }
+            onRetry={() => {
+              if (!hasCachedUser && meQuery.isError) void meQuery.refetch();
+              void countsQuery.refetch();
+              void listQuery.refetch();
+            }}
+            pageIndex={pagination.pageIndex}
+            pageSize={pagination.pageSize}
+            pageCount={clientPageCount}
+            totalItems={allItems.length}
+            onPageChange={(newIdx) =>
+              setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
+            }
+            onPageSizeChange={(newSize) =>
+              setPagination({ pageIndex: 0, pageSize: newSize })
+            }
+            startingPolicyId={startingPolicyId}
+            onViewDetails={handleViewDetails}
+            onStartProposal={(row) => void handleStartProposal(row)}
+          />
+        </div>
       </div>
     </div>
   );

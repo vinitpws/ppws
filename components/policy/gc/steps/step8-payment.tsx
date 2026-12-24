@@ -191,6 +191,17 @@ export function Step8Payment({
 
   const isPaid =
     proposal.payment_status === "SUCCESS" && Boolean(proposal.payment_receipt);
+  const wasPaidOnMountRef = useRef(isPaid);
+  const [justPaid, setJustPaid] = useState(false);
+  const [celebrationKey, setCelebrationKey] = useState(() => (isPaid ? 1 : 0));
+
+  useEffect(() => {
+    if (isPaid && !wasPaidOnMountRef.current) {
+      wasPaidOnMountRef.current = true;
+      setJustPaid(true);
+      setCelebrationKey((k) => k + 1);
+    }
+  }, [isPaid]);
 
   const payableAmount =
     Number(
@@ -310,6 +321,7 @@ export function Step8Payment({
     }
     payuPopupRef.current = null;
 
+    setPayuChoiceOpen(false);
     setDirectStatus("confirming");
     setFailedDetails(null);
 
@@ -437,8 +449,11 @@ export function Step8Payment({
     riskManagerDisplay,
   ]);
 
-  // Helper action to escape a cross-origin stuck popup and verify live DB status
-  const handleCancelAndCheckProcessing = useCallback(async () => {
+  // Helper action when popup closes or is manually checked against live DB status
+  const handleCancelAndCheckProcessing = useCallback(async (fromPopupClose = false) => {
+    if (handledResponseRef.current) return;
+    setPayuChoiceOpen(false);
+    setDirectStatus("confirming");
     setIsRecoveringProcessing(true);
     try {
       if (payuPopupRef.current && !payuPopupRef.current.closed) {
@@ -447,7 +462,13 @@ export function Step8Payment({
       payuPopupRef.current = null;
       setPendingSubmitTarget(null);
 
-      const latestProposal = await getGcProposalById(proposal.policy_uuid);
+      let latestProposal = await getGcProposalById(proposal.policy_uuid);
+      if (latestProposal.payment_status !== "SUCCESS") {
+        latestProposal = await confirmGcPayuDirectPayment(
+          proposal.policy_uuid
+        ).catch(() => latestProposal);
+      }
+
       if (latestProposal.payment_status === "SUCCESS") {
         handledResponseRef.current = true;
         clearPayuCallbackQueryParams({ preserveStepParam: true });
@@ -458,18 +479,21 @@ export function Step8Payment({
         setDirectStatus("idle");
         setPayuChoiceOpen(false);
         onPaymentSuccess(receipt);
-        toast.success("Payment verified in database!");
+        toast.success("Payment verified and confirmed successfully!");
         return;
       }
 
       handleDirectPayuFailure({
-        responseStatus: "Cancelled / Unconfirmed",
+        responseStatus: fromPopupClose
+          ? "Window Closed"
+          : "Cancelled / Unconfirmed",
         transactionId: directPayInfo?.TransactionID || "—",
         pgId: "—",
         proposalNumber: proposalNumberDisplay,
         amount: payableAmount,
-        reason:
-          "Payment was not confirmed at the gateway. Close completed or retry with a fresh Transaction ID.",
+        reason: fromPopupClose
+          ? "Payment window was closed before completion was confirmed. Please try again or check payment status."
+          : "Payment was not confirmed at the gateway. Please retry with a fresh Transaction ID.",
       });
     } catch (err: any) {
       handleDirectPayuFailure({
@@ -559,15 +583,9 @@ export function Step8Payment({
       if (!popup) return;
 
       if (popup.closed) {
-        handleDirectPayuFailure({
-          responseStatus: "Window Closed",
-          transactionId: directPayInfo?.TransactionID || "—",
-          pgId: "—",
-          proposalNumber: proposalNumberDisplay,
-          amount: payableAmount,
-          reason:
-            "Payment window was closed before completion. Please try again or check payment status.",
-        });
+        payuPopupRef.current = null;
+        window.clearInterval(pollTimer);
+        void handleCancelAndCheckProcessing(true);
         return;
       }
 
@@ -606,6 +624,7 @@ export function Step8Payment({
   }, [
     directStatus,
     confirmDirectPayuSuccess,
+    handleCancelAndCheckProcessing,
     handleDirectPayuFailure,
     proposalNumberDisplay,
     payableAmount,
@@ -804,6 +823,7 @@ export function Step8Payment({
         setDirectActionUrl(validation.gatewayUrl);
         setDirectPayInfo(validation.normalizedPayInfo);
         setDirectStatus("processing");
+        setPayuChoiceOpen(false);
         setPendingSubmitTarget(popupBlocked ? "_self" : "generaliPayment");
         toast.info(
           popupBlocked
@@ -817,6 +837,7 @@ export function Step8Payment({
         if (!popupBlocked && popup) {
           popup.location.href = fallbackUrl;
           setDirectStatus("processing");
+          setPayuChoiceOpen(false);
           toast.info("PayU checkout opened. Complete payment in the popup window.");
         } else {
           window.location.href = fallbackUrl;
@@ -935,8 +956,16 @@ export function Step8Payment({
   return (
     <div className="w-full space-y-4">
       <BrandLoaderOverlay
-        open={directStatus === "confirming"}
-        text="Confirming PayU Payment..."
+        open={
+          directStatus === "confirming" ||
+          isRecoveringProcessing ||
+          (isCheckingStatus && payuChoiceOpen)
+        }
+        text={
+          isCheckingStatus
+            ? "Checking PayU Payment Status..."
+            : "Confirming PayU Payment..."
+        }
         subtext="Verifying payment status with Generali Central"
       />
 
@@ -949,6 +978,8 @@ export function Step8Payment({
 
       {isPaid && proposal.payment_receipt ? (
         <GcPayuSuccessCard
+          brand="gc"
+          celebrationKey={celebrationKey}
           receipt={{
             customerName: proposal.payment_receipt.customer_name,
             amount: proposal.payment_receipt.amount || payableAmount,
@@ -958,7 +989,9 @@ export function Step8Payment({
             paidAt: proposal.payment_receipt.paid_at,
             riskManager: riskManagerDisplay || undefined,
             statusLabel: "Success",
-            pillText: "Payment already done",
+            pillText: justPaid
+              ? "Payment verified & confirmed"
+              : "Payment already done",
           }}
           headerActions={
             <>

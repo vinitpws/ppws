@@ -12,6 +12,8 @@ import { PreviewBenefitsCard } from "@/components/quotation/quick/preview-segmen
 import {
   buildGcQuickPayload,
   GC_ZONE_OPTIONS,
+  isVarishthaProductName,
+  validateGcQuickForm,
 } from "@/components/quotation/quick/gc/gc-quick-validation";
 import { handleGcDownloadQuote } from "@/components/quotation/quick/gc/gc-quick-pdf";
 import { useQuickQuotePaths } from "@/components/quotation/quick/quick-quote-paths";
@@ -171,6 +173,26 @@ export function GCQuickQuotationPreviewClient({
       }
     }
 
+    const isVarishthaBima = isVarishthaProductName(sessionState.productName);
+    const validationErrors = validateGcQuickForm(
+      {
+        ...updatedForm,
+        company_uuid: updatedForm.company_uuid || "GENERALI_CENTRAL",
+      },
+      updatedSiOptions,
+      {
+        isVarishthaBima,
+        selectedProductName: sessionState.productName,
+      }
+    );
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error(
+        Object.values(validationErrors)[0] ||
+          "Please fix invalid quotation details before recalculating."
+      );
+      return;
+    }
+
     const resolvedCoverName =
       sessionState.subProducts.find((s) => s.uuid === updatedForm.cover_type)
         ?.sub_product_name || "";
@@ -179,7 +201,10 @@ export function GCQuickQuotationPreviewClient({
       updatedForm,
       resolvedCoverName,
       sessionState.originalPayload,
-      { includeZone: Boolean(patch.zone) }
+      {
+        includeZone: Boolean(patch.zone),
+        isVarishthaBima,
+      }
     );
 
     try {
@@ -402,8 +427,8 @@ export function GCQuickQuotationPreviewClient({
 
         {/* 4-Card KPI Strip (2x2 on mobile, 4-col on 13" MacBook/desktop) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 2xl:gap-4">
-          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
-            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-400">
+          <div data-kpi-card="icon-left" className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span data-kpi-icon="" className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-400">
               <IndianRupee className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
@@ -416,8 +441,8 @@ export function GCQuickQuotationPreviewClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
-            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-400">
+          <div data-kpi-card="icon-left" className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span data-kpi-icon="" className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-400">
               <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
@@ -430,8 +455,8 @@ export function GCQuickQuotationPreviewClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
-            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-400">
+          <div data-kpi-card="icon-left" className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span data-kpi-icon="" className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-400">
               <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
@@ -444,8 +469,8 @@ export function GCQuickQuotationPreviewClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
-            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-400">
+          <div data-kpi-card="icon-left" className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span data-kpi-icon="" className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-400">
               <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">

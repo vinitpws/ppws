@@ -94,6 +94,7 @@ export function QuotationKpiCards({
         return (
           <button
             key={card.key}
+            data-kpi-card=""
             type="button"
             onClick={() => onSelectStatus(card.key)}
             className={cn(
@@ -143,6 +144,7 @@ export function QuotationKpiCards({
             </div>
 
             <div
+              data-kpi-icon=""
               className={cn(
                 "flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl",
                 card.iconBoxClass

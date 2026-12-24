@@ -4,8 +4,14 @@ import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 import { usePathname } from "next/navigation"
 
-function isDashboardPath(pathname: string | null | undefined): boolean {
-  return pathname === "/dashboard" || Boolean(pathname?.startsWith("/dashboard/"))
+function isThemeEnabledPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return true
+  return !(
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/auth")
+  )
 }
 
 function ThemeProvider({
@@ -33,7 +39,7 @@ function DashboardThemeRouteSync() {
   const pathname = usePathname()
 
   React.useEffect(() => {
-    document.documentElement.dataset.dashboardRoute = isDashboardPath(pathname)
+    document.documentElement.dataset.dashboardRoute = isThemeEnabledPath(pathname)
       ? "true"
       : "false"
   }, [pathname])

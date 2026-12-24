@@ -100,6 +100,7 @@ export function StatCard({
 
   return (
     <div
+      data-kpi-card=""
       role="button"
       tabIndex={0}
       aria-pressed={isActive}
@@ -144,6 +145,7 @@ export function StatCard({
       <div className="flex flex-col justify-between min-w-0 flex-1 space-y-1.5">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 pr-3">
           <div
+            data-kpi-icon=""
             className={cn(
               "flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg",
               accent.iconBoxClass

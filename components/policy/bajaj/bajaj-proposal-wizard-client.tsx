@@ -10,6 +10,7 @@ import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
 import { BajajProposalStepper, getBajajViewStepRank } from "@/components/policy/bajaj/bajaj-proposal-stepper";
+import { calculateBajajProposalProgress } from "@/components/policy/proposal-progress.utils";
 import type { AppSelectOption } from "@/components/ui/app-select";
 import { BajajStep1ProposerDetail } from "@/components/policy/bajaj/steps/bajaj-step1-proposer";
 import { BajajStep2AddressDetail } from "@/components/policy/bajaj/steps/bajaj-step2-address";
@@ -454,6 +455,15 @@ export function BajajProposalWizardClient({
     isCalculatingStep5;
 
   const isManualBranch = Boolean(proposal.is_manual || currentStep === "4.1");
+  const isBajajPolicyCompleted = Boolean(
+    proposal.is_issued || proposal.policy_number
+  );
+  const progressMetrics = calculateBajajProposalProgress({
+    proposal,
+    maxReachedStep,
+    isManualBranch,
+    isPolicyCompleted: isBajajPolicyCompleted,
+  });
 
   return (
     <div className="flex flex-col min-h-full">
@@ -513,9 +523,8 @@ export function BajajProposalWizardClient({
           currentStep={currentStep}
           maxReachedStep={maxReachedStep}
           isManualBranch={isManualBranch}
-          isPolicyCompleted={Boolean(
-            proposal.is_issued || proposal.policy_number
-          )}
+          isPolicyCompleted={isBajajPolicyCompleted}
+          progress={progressMetrics}
         />
 
         {currentStep === 1 && (
@@ -671,6 +680,7 @@ export function BajajProposalWizardClient({
             proposal={proposal}
             onBack={() => setPendingBackStep(7)}
             onGoToStep4={() => goToStep(4)}
+            onRefreshProposal={refreshProposalFromApi}
             onPaymentConfirmed={handleStep8Confirmed}
           />
         )}

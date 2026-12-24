@@ -7,9 +7,11 @@ import { AppSelect, type AppSelectOption } from "@/components/ui/app-select";
 import { Button } from "@/components/ui/button";
 import { FormFieldError, FormFieldLabel } from "@/components/ui/form-primitives";
 import {
-  GC_AGE_BAND_OPTIONS,
-  GC_RELATION_OPTIONS,
+  getAllowedGcAgeBandOptions,
+  getAllowedGcRelationOptions,
   inferGenderFromRelation,
+  isGcChildRelation,
+  isValidAgeBandForMember,
 } from "@/components/quotation/quick/gc/gc-quick-validation";
 import { cn } from "@/lib/utils";
 import type { GCFamilyType, GCQuickMemberForm } from "@/types/quick-quotation";
@@ -21,6 +23,8 @@ interface GCQuickMemberCardProps {
   totalMembers: number;
   familyType: GCFamilyType;
   includeNames: boolean;
+  isVarishthaBima?: boolean;
+  coverSelected?: boolean;
   sumInsuredOptions: AppSelectOption[];
   isLoadingSumInsured?: boolean;
   errors: Record<string, string>;
@@ -34,6 +38,8 @@ export function GCQuickMemberCard({
   totalMembers,
   familyType,
   includeNames,
+  isVarishthaBima = false,
+  coverSelected = true,
   sumInsuredOptions,
   isLoadingSumInsured = false,
   errors,
@@ -42,6 +48,22 @@ export function GCQuickMemberCard({
 }: GCQuickMemberCardProps) {
   const isPresent = useIsPresent();
   const errPrefix = `members.${index}`;
+  const relationOptions = getAllowedGcRelationOptions(isVarishthaBima);
+  const ageBandOptions = getAllowedGcAgeBandOptions(
+    member.relation,
+    isVarishthaBima
+  );
+
+  const relationTooltip = isVarishthaBima
+    ? "Required. FG Varishtha Bima only allows Self and Spouse (maximum 2 members)."
+    : "Required. Self, Spouse, Father, and Mother can each be added once; multiple Sons and Daughters are allowed. Floater or multi-member quotes require Self.";
+
+  const ageBandTooltip =
+    isVarishthaBima && member.relation.toUpperCase() === "SELF"
+      ? "Required. Self age band must be 60+ years (60-65 or higher) for FG Varishtha Bima."
+      : isGcChildRelation(member.relation)
+        ? "Required. Dependent child (Son/Daughter) age band must be 25 years or below (0-17 or 18-25)."
+        : "Required. Adult members (Self, Spouse, Father, Mother) must select an age band of 18+ years.";
 
   return (
     <div
@@ -63,7 +85,7 @@ export function GCQuickMemberCard({
                 : `Member #${index + 1}`}
             </span>
             <span className="rounded-full bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[#C83E4D] dark:text-rose-300">
-              {member.relation || "SELF"}
+              {member.relation || "Select Relation"}
             </span>
           </div>
         </div>
@@ -90,8 +112,14 @@ export function GCQuickMemberCard({
       <div className="p-3.5 sm:p-4 2xl:p-5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {includeNames && (
-            <div>
-              <FormFieldLabel required>Member Name</FormFieldLabel>
+            <div data-error-key={`${errPrefix}.name`}>
+              <FormFieldLabel
+                required
+                tooltip="Required when Include Member Names is enabled. Minimum 3 characters; letters and spaces only."
+                tooltipLabel="Member name validation rules"
+              >
+                Member Name
+              </FormFieldLabel>
               <Input
                 type="text"
                 value={member.name}
@@ -99,24 +127,42 @@ export function GCQuickMemberCard({
                 onChange={(e) => onChange(index, { name: e.target.value })}
                 className={cn(
                   "h-11 w-full rounded-lg border-[#CBD5E1] uppercase",
-                  errors[`${errPrefix}.name`] && "border-[#C83E4D]"
+                  errors[`${errPrefix}.name`] && "border-[var(--error)]"
                 )}
               />
               <FormFieldError message={errors[`${errPrefix}.name`]} />
             </div>
           )}
 
-          <div>
-            <FormFieldLabel required>Relation</FormFieldLabel>
+          <div data-error-key={`${errPrefix}.relation`}>
+            <FormFieldLabel
+              required
+              tooltip={relationTooltip}
+              tooltipLabel="Relation validation rules"
+            >
+              Relation
+            </FormFieldLabel>
             <AppSelect
-              options={GC_RELATION_OPTIONS}
-              value={member.relation}
-              onChange={(val) =>
+              options={relationOptions}
+              value={
+                relationOptions.some((o) => o.value === member.relation)
+                  ? member.relation
+                  : ""
+              }
+              onChange={(val) => {
+                const nextAge = isValidAgeBandForMember(
+                  val,
+                  member.age,
+                  isVarishthaBima
+                )
+                  ? member.age
+                  : "";
                 onChange(index, {
                   relation: val,
                   gender: inferGenderFromRelation(val),
-                })
-              }
+                  ...(nextAge !== member.age ? { age: nextAge } : {}),
+                });
+              }}
               placeholder="Select relation"
               searchable={false}
               error={Boolean(errors[`${errPrefix}.relation`])}
@@ -124,12 +170,18 @@ export function GCQuickMemberCard({
             <FormFieldError message={errors[`${errPrefix}.relation`]} />
           </div>
 
-          <div>
-            <FormFieldLabel required>Age Band</FormFieldLabel>
+          <div data-error-key={`${errPrefix}.age`}>
+            <FormFieldLabel
+              required
+              tooltip={ageBandTooltip}
+              tooltipLabel="Age band validation rules"
+            >
+              Age Band
+            </FormFieldLabel>
             <AppSelect
-              options={GC_AGE_BAND_OPTIONS}
+              options={ageBandOptions}
               value={
-                GC_AGE_BAND_OPTIONS.some((o) => o.value === member.age)
+                ageBandOptions.some((o) => o.value === member.age)
                   ? member.age
                   : ""
               }
@@ -142,13 +194,22 @@ export function GCQuickMemberCard({
           </div>
 
           {familyType === "INDIVIDUAL" && (
-            <div>
-              <FormFieldLabel required>Member Sum Insured</FormFieldLabel>
+            <div data-error-key={`${errPrefix}.sum_insured`}>
+              <FormFieldLabel
+                required
+                tooltip="Required for Individual coverage. Dependent members' Sum Insured cannot exceed Self Sum Insured."
+                tooltipLabel="Member sum insured validation rules"
+              >
+                Member Sum Insured
+              </FormFieldLabel>
               <AppSelect
                 options={sumInsuredOptions}
                 value={member.sum_insured}
                 onChange={(val) => onChange(index, { sum_insured: val })}
-                placeholder="Select cover"
+                placeholder={
+                  coverSelected ? "Select cover" : "Select Sub Product First"
+                }
+                disabled={!coverSelected}
                 isLoading={isLoadingSumInsured}
                 error={Boolean(errors[`${errPrefix}.sum_insured`])}
               />

@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PolicyAnimatedLogo } from "@/components/policy/gc/steps/policy-details/gc-policy-animated-logo";
 import { inr } from "@/components/policy/gc/steps/policy-details/gc-policy-shared";
 import { copyPolicyText } from "@/helpers/policy.helper";
 import { useGcProposalQuery } from "@/queries/policy/gc-proposal.queries";
@@ -17,6 +18,7 @@ import type { GcProposalRecord } from "@/types/gc-proposal";
 import type { BajajProposalRecord } from "@/types/bajaj-proposal";
 import {
   CheckCircle2,
+  Clock,
   Copy,
   Landmark,
   Loader2,
@@ -92,8 +94,8 @@ function formatPaymentDateTime(raw?: string | null): string {
 }
 
 /**
- * 12-point scalloped / starburst outer seal rotating smoothly around a solid
- * GC-crimson circle with a drawing checkmark.
+ * 12-point scalloped / starburst outer seal rotating smoothly around a centered
+ * brand logo emblem (matching Step 9) with an animated verification checkmark.
  */
 export function AnimatedScallopedSuccessBadge({
   isSuccess,
@@ -103,11 +105,23 @@ export function AnimatedScallopedSuccessBadge({
   brand?: "gc" | "bajaj";
 }) {
   const isBajaj = brand === "bajaj";
-  // Generate smooth 12-point scalloped/starburst polygon path around (50, 50)
+
+  if (isSuccess) {
+    return (
+      <PolicyAnimatedLogo
+        accentColor={isBajaj ? "#0277BD" : "#C83E4D"}
+        scallopColor={isBajaj ? "#BAE6FD" : "#FADCE0"}
+        logoSrc={isBajaj ? "/icons/BAJAJ.jpeg" : "/icons/gc_logo.png"}
+        logoAlt={isBajaj ? "Bajaj General" : "Generali Central"}
+      />
+    );
+  }
+
+  // Pending state: 12-point scalloped seal in amber
   const points: string[] = [];
   const spikes = 12;
-  const outerR = 46;
-  const innerR = 39;
+  const outerR = 47;
+  const innerR = 39.5;
   for (let i = 0; i < spikes * 2; i++) {
     const r = i % 2 === 0 ? outerR : innerR;
     const angle = (Math.PI * i) / spikes - Math.PI / 2;
@@ -117,22 +131,13 @@ export function AnimatedScallopedSuccessBadge({
   }
 
   return (
-    <div className="relative flex h-20 w-20 items-center justify-center select-none">
-      {/* Subtle pulse glow */}
+    <div className="relative flex h-24 w-24 items-center justify-center select-none">
       <motion.span
         aria-hidden="true"
-        animate={
-          isSuccess
-            ? { scale: [0.92, 1.18, 0.92], opacity: [0.35, 0.08, 0.35] }
-            : undefined
-        }
+        animate={{ scale: [0.95, 1.12, 0.95], opacity: [0.25, 0.06, 0.25] }}
         transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-        className={`absolute inset-1 rounded-full ${
-          isBajaj ? "bg-[#0277BD]/25" : "bg-[#C83E4D]/25"
-        }`}
+        className="absolute inset-1 rounded-full bg-amber-500/25"
       />
-
-      {/* Rotating Scalloped Outer Seal */}
       <motion.svg
         aria-hidden="true"
         viewBox="0 0 100 100"
@@ -147,49 +152,25 @@ export function AnimatedScallopedSuccessBadge({
       >
         <polygon
           points={points.join(" ")}
-          className={
-            isSuccess
-              ? isBajaj
-                ? "fill-[#BAE6FD] dark:fill-sky-950/60"
-                : "fill-[#FADCE0] dark:fill-rose-950/60"
-              : "fill-amber-100 dark:fill-amber-950/50"
-          }
+          fill="#FEF3C7"
           strokeLinejoin="round"
         />
       </motion.svg>
-
-      {/* Solid Inner Circle + Animated Checkmark */}
       <motion.div
-        initial={{ scale: 0.5, opacity: 0 }}
+        initial={{ scale: 0.55, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{
-          delay: 0.08,
-          type: "spring",
-          stiffness: 280,
-          damping: 18,
-        }}
-        className={`relative z-10 flex h-11 w-11 items-center justify-center rounded-full shadow-xs ${
-          isSuccess
-            ? isBajaj
-              ? "bg-[#0277BD] text-white"
-              : "bg-[#C83E4D] text-white"
-            : "bg-amber-500 text-white"
-        }`}
+        transition={{ delay: 0.08, type: "spring", stiffness: 280, damping: 18 }}
+        className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border-2 border-amber-400/50 bg-white p-1.5 shadow-sm dark:bg-[var(--surface)]"
       >
-        <svg
-          viewBox="0 0 24 24"
-          className="h-5 w-5 fill-none stroke-current"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <motion.path
-            d="M5 13l4 4L19 7"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ delay: 0.22, duration: 0.35, ease: "easeOut" }}
-          />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={isBajaj ? "/icons/BAJAJ.jpeg" : "/icons/gc_logo.png"}
+          alt={isBajaj ? "Bajaj General" : "Generali Central"}
+          className="h-9 w-9 rounded-full object-contain"
+        />
+        <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-amber-500 text-white shadow-xs dark:border-[var(--surface)]">
+          <Clock className="h-3 w-3" />
+        </span>
       </motion.div>
     </div>
   );

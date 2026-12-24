@@ -34,26 +34,26 @@ const CRYSTAL_COLORS: Record<
   { core: string; edge: string; glow: string }
 > = {
   white: {
-    core: "rgba(255, 255, 255, 1)",
-    edge: "rgba(226, 232, 240, 0.92)",
-    glow: "rgba(186, 230, 253, 0.34)",
+    core: "rgba(255, 255, 255, 0.98)",
+    edge: "rgba(2, 132, 199, 0.85)",
+    glow: "rgba(56, 189, 248, 0.42)",
   },
   silver: {
-    core: "rgba(241, 245, 249, 0.98)",
-    edge: "rgba(203, 213, 225, 0.9)",
-    glow: "rgba(148, 163, 184, 0.28)",
+    core: "rgba(248, 250, 252, 0.98)",
+    edge: "rgba(14, 165, 233, 0.82)",
+    glow: "rgba(125, 211, 252, 0.45)",
   },
   ice: {
-    core: "rgba(240, 249, 255, 1)",
-    edge: "rgba(186, 230, 253, 0.94)",
-    glow: "rgba(125, 211, 252, 0.36)",
+    core: "rgba(255, 255, 255, 1)",
+    edge: "rgba(3, 105, 161, 0.78)",
+    glow: "rgba(56, 189, 248, 0.38)",
   },
 };
 
 function getParticleCountForWidth(width: number): number {
-  if (width < 640) return 26; // Mobile: 20–30 particles
-  if (width < 1024) return 46; // Tablet: 40–50 particles
-  return 82; // Desktop: 70–90 particles
+  if (width < 640) return 10; // Mobile: calm sparse snowfall
+  if (width < 1024) return 18; // Tablet: balanced gentle snowfall
+  return 30; // Desktop: airy unobtrusive snowfall
 }
 
 function pickDepthLayer(index: number, total: number): DepthLayer {
@@ -81,20 +81,20 @@ function createSnowflakeParticle(
   let driftAmplitude = 18;
 
   if (layer === "background") {
-    radius = 2.0 + Math.random() * 1.6;
-    speedY = 18 + Math.random() * 16;
-    opacity = 0.28 + Math.random() * 0.22;
-    driftAmplitude = 8 + Math.random() * 12;
+    radius = 2.2 + Math.random() * 1.5;
+    speedY = 14 + Math.random() * 12;
+    opacity = 0.36 + Math.random() * 0.2;
+    driftAmplitude = 8 + Math.random() * 10;
   } else if (layer === "middle") {
-    radius = 5.4 + Math.random() * 3.4;
-    speedY = 34 + Math.random() * 24;
-    opacity = 0.5 + Math.random() * 0.26;
-    driftAmplitude = 16 + Math.random() * 20;
+    radius = 5.2 + Math.random() * 3.0;
+    speedY = 26 + Math.random() * 18;
+    opacity = 0.52 + Math.random() * 0.22;
+    driftAmplitude = 14 + Math.random() * 16;
   } else {
-    radius = 9.5 + Math.random() * 5.2;
-    speedY = 56 + Math.random() * 32;
-    opacity = 0.72 + Math.random() * 0.24;
-    driftAmplitude = 24 + Math.random() * 24;
+    radius = 8.8 + Math.random() * 4.4;
+    speedY = 40 + Math.random() * 22;
+    opacity = 0.72 + Math.random() * 0.18;
+    driftAmplitude = 20 + Math.random() * 18;
   }
 
   const rotationDir = Math.random() < 0.5 ? -1 : 1;
@@ -251,17 +251,25 @@ function drawCrystalSnowflake(
     }
   };
 
-  // Pass 1: Subtle icy-blue edge glow
+  // Pass 1: Crisp icy-blue outer frost outline so snowflakes pop on light backgrounds
   ctx.strokeStyle = palette.glow;
-  ctx.lineWidth = baseLineWidth * 2.2;
+  ctx.lineWidth = baseLineWidth * 2.4;
   for (let arm = 0; arm < 6; arm++) {
     ctx.rotate(Math.PI / 3);
     strokeCrystalArm();
   }
 
-  // Pass 2: Crisp silver-white crystalline skeleton
-  ctx.strokeStyle = layer === "foreground" ? palette.core : palette.edge;
-  ctx.lineWidth = baseLineWidth;
+  // Pass 2: Defined sky-blue crystalline skeleton
+  ctx.strokeStyle = palette.edge;
+  ctx.lineWidth = baseLineWidth * 1.15;
+  for (let arm = 0; arm < 6; arm++) {
+    ctx.rotate(Math.PI / 3);
+    strokeCrystalArm();
+  }
+
+  // Pass 3: Bright white inner sparkle highlight
+  ctx.strokeStyle = palette.core;
+  ctx.lineWidth = Math.max(0.55, baseLineWidth * 0.52);
   for (let arm = 0; arm < 6; arm++) {
     ctx.rotate(Math.PI / 3);
     strokeCrystalArm();

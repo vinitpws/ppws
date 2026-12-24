@@ -43,8 +43,12 @@ export function Header() {
     setMounted(true);
   }, []);
 
-  const isDashboardPage =
-    pathname === "/dashboard" || Boolean(pathname?.startsWith("/dashboard/"));
+  const isAuthPage = Boolean(
+    pathname?.startsWith("/login") ||
+      pathname?.startsWith("/forgot-password") ||
+      pathname?.startsWith("/reset-password") ||
+      pathname?.startsWith("/auth")
+  );
 
   const activeTheme = (mounted ? (theme || resolvedTheme || "light") : "light") as
     | "light"
@@ -54,7 +58,7 @@ export function Header() {
     | "sankranti";
 
   const effectiveVisualTheme =
-    !isDashboardPage &&
+    isAuthPage &&
     (activeTheme === "cyberpunk" ||
       activeTheme === "christmas" ||
       activeTheme === "sankranti")
@@ -88,11 +92,11 @@ export function Header() {
     },
     {
       id: "christmas" as const,
-      label: "Christmas",
-      hint: "Winter Night & Snowfall",
+      label: "Winter",
+      hint: "Snowfall & Frost Mounds",
       icon: Snowflake,
-      swatch: "bg-gradient-to-r from-[#0B1426] to-[#E11D48]",
-      iconClass: "text-[#7DD3FC]",
+      swatch: "bg-gradient-to-r from-[#E0F2FE] via-[#FFFFFF] to-[#38BDF8]",
+      iconClass: "text-[#0284C7]",
     },
     {
       id: "sankranti" as const,
@@ -186,7 +190,7 @@ export function Header() {
                     effectiveVisualTheme === "cyberpunk"
                       ? "border-[#00F0FF]/55 bg-[#0C1029] text-[#00F0FF] shadow-[0_0_12px_rgba(0,240,255,0.28)] hover:border-[#00F0FF] hover:bg-[#12183A]"
                       : effectiveVisualTheme === "christmas"
-                        ? "border-[#FACC15]/50 bg-[#0B1426] text-[#7DD3FC] shadow-[0_0_12px_rgba(125,211,252,0.22)] hover:border-[#7DD3FC] hover:bg-[#13203B]"
+                        ? "border-[#38BDF8]/55 bg-[#F0F9FF] text-[#0284C7] shadow-[0_0_10px_rgba(56,189,248,0.2)] hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]"
                         : effectiveVisualTheme === "sankranti"
                           ? "border-[#EA580C]/45 bg-[#FFF7ED] text-[#EA580C] shadow-[0_0_10px_rgba(234,88,12,0.16)] hover:border-[#EA580C] hover:bg-[#FFEDD5]"
                           : "hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
@@ -199,7 +203,7 @@ export function Header() {
                   ) : effectiveVisualTheme === "cyberpunk" ? (
                     <Zap className="h-4 w-4 text-[#00F0FF]" />
                   ) : effectiveVisualTheme === "christmas" ? (
-                    <Snowflake className="h-4 w-4 text-[#7DD3FC]" />
+                    <Snowflake className="h-4 w-4 text-[#0284C7]" />
                   ) : effectiveVisualTheme === "sankranti" ? (
                     <Wind className="h-4 w-4 text-[#EA580C]" />
                   ) : (
@@ -232,7 +236,7 @@ export function Header() {
                             item.id === "cyberpunk" &&
                             "border-[#00F0FF]/45 bg-[#070B1E] shadow-[0_0_8px_rgba(0,240,255,0.22)]",
                             item.id === "christmas" &&
-                            "border-[#FACC15]/45 bg-[#0B1426] shadow-[0_0_8px_rgba(125,211,252,0.22)]",
+                            "border-[#38BDF8]/50 bg-[#F0F9FF] shadow-[0_0_8px_rgba(56,189,248,0.18)]",
                             item.id === "sankranti" &&
                             "border-[#EA580C]/40 bg-[#FFF7ED] shadow-[0_0_8px_rgba(234,88,12,0.16)]"
                           )}
@@ -248,8 +252,8 @@ export function Header() {
                               </span>
                             )}
                             {item.id === "christmas" && (
-                              <span className="rounded px-1 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-[#C81E2B]/12 text-[#C81E2B] border border-[#C81E2B]/35">
-                                XMAS
+                              <span className="rounded px-1 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-sky-500/12 text-[#0284C7] border border-sky-500/35">
+                                SNOW
                               </span>
                             )}
                             {item.id === "sankranti" && (

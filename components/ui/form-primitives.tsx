@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { FieldInfoTooltip } from "@/components/ui/field-info-tooltip";
 import { AlertCircle, type LucideIcon } from "lucide-react";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import { cn } from "@/lib/utils";
@@ -16,19 +17,40 @@ export function FormFieldLabel({
   htmlFor,
   children,
   required = true,
+  tooltip,
+  tooltipTitle,
+  tooltipLabel,
+  brandTone = "crimson",
 }: {
   htmlFor?: string;
   children: React.ReactNode;
   required?: boolean;
+  tooltip?: React.ReactNode;
+  tooltipTitle?: string;
+  tooltipLabel?: string;
+  brandTone?: "crimson" | "teal" | "blue";
 }) {
+  const resolvedTitle =
+    tooltipTitle ?? (typeof children === "string" ? children : undefined);
+
   return (
-    <label
-      htmlFor={htmlFor}
-      className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5"
-    >
-      {children}
-      {required && <span className="ml-0.5 text-[var(--error)]">*</span>}
-    </label>
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label
+        htmlFor={htmlFor}
+        className="block text-xs font-semibold text-[var(--text-primary)]"
+      >
+        {children}
+        {required && <span className="ml-0.5 text-[var(--error)]">*</span>}
+      </label>
+      {tooltip && (
+        <FieldInfoTooltip
+          title={resolvedTitle}
+          content={tooltip}
+          ariaLabel={tooltipLabel}
+          brandTone={brandTone}
+        />
+      )}
+    </div>
   );
 }
 

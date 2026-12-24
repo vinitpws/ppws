@@ -137,7 +137,7 @@ export function BrandLoaderOverlay({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--background)]/75 p-4 will-change-transform"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--background)]/92 p-4"
     >
       <DualRingLoader
         size="lg"

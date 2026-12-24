@@ -235,17 +235,32 @@ export function Step9PolicyIssuance({
   const stepStatus = String(raw?.step_status || "COMPLETED").toUpperCase();
   const policyStatus = String(raw?.status || "ACTIVE").toUpperCase();
 
+  const isIssuingPolicy =
+    issueMutation.isPending ||
+    (!issueError && !policyNumber && !issuance && !proposal.is_issued);
+
   return (
     <div className="space-y-4 sm:space-y-5">
       <GcFirecrackerCelebration triggerKey={celebrationKey} />
 
       <BrandLoaderOverlay
-        open={issueMutation.isPending}
+        open={isIssuingPolicy}
         text="Generating Generali Central Policy..."
         subtext="Finalizing policy issuance and certificate with insurer"
       />
 
-      {issueError && !issuance ? (
+      {isIssuingPolicy ? (
+        <Card className="border-[var(--border)] border-t-4 border-t-[#C83E4D] bg-[var(--surface)] shadow-sm">
+          <CardContent className="p-8 sm:p-12 text-center space-y-2">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Issuing Generali Central Policy...
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Please wait while we confirm policy issuance and generate your certificate.
+            </p>
+          </CardContent>
+        </Card>
+      ) : issueError && !issuance ? (
         <Card className="border-rose-300 bg-rose-50/70 dark:border-rose-800/60 dark:bg-rose-950/25">
           <CardContent className="p-5 sm:p-8 text-center space-y-4">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#C83E4D] text-white">

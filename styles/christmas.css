@@ -1,79 +1,51 @@
-/* ===== Christmas Theme Tokens, Background Video, Snow-Dusted Glass Cards & Santa Flight (Strictly scoped to html.christmas) ===== */
+/* ===== Winter Light Theme Tokens, Snowfall & Frosted Light-Blue KPI Cards ===== */
 
 @layer base {
   html.christmas[data-dashboard-route="true"] {
-    color-scheme: dark;
-    /* Festive Frosted Winter Night Palette over Moonlit Cabin & Christmas Tree Video */
-    --teal: #34D399;
-    --teal-dark: #15803D;
-    --teal-hover: #166534;
-    --teal-light: rgba(52, 211, 153, 0.2);
-    --brand-navy: #060C1A;
+    color-scheme: light;
+    /* Clean Light Winter Palette inspired by Soft Icy Sky & Snow Caps */
+    --teal: #238F83;
+    --teal-dark: #176B64;
+    --teal-hover: #10534E;
+    --teal-light: #DDF2EC;
+    --brand-navy: #0F2942;
 
-    --primary: #E11D48;
-    --primary-hover: #BE123C;
-    --primary-light: rgba(225, 29, 72, 0.22);
+    --primary: #1E88E5;
+    --primary-hover: #1565C0;
+    --primary-light: #D6E9FC;
 
-    --secondary: rgba(250, 204, 21, 0.16);
-    --secondary-hover: rgba(250, 204, 21, 0.26);
-    --secondary-text: #FDE68A;
-    --secondary-light: rgba(52, 211, 153, 0.18);
+    --secondary: #DCECF8;
+    --secondary-hover: #C7E0F3;
+    --secondary-text: #154360;
+    --secondary-light: #E8F5F2;
 
-    /* Translucent Frosted Winter Glass Surfaces so BG Video & Snow Pop Clearly */
-    --background: #060D1C;
-    --surface: rgba(10, 19, 36, 0.78);
-    --surface-secondary: rgba(17, 30, 56, 0.84);
-    --surface-hover: rgba(25, 43, 78, 0.9);
-    --section-blue: rgba(15, 28, 54, 0.76);
-    --section-teal: rgba(10, 34, 42, 0.76);
-    --table-row-hover: rgba(225, 29, 72, 0.14);
+    /* Soft Winter Sky Backdrop */
+    --background: #EEF6FD;
+    --surface: #FFFFFF;
+    --surface-secondary: #E6F2FF;
+    --surface-hover: #D6E9FC;
+    --section-blue: #E6F2FF;
+    --section-teal: #E8F5F2;
+    --table-row-hover: #F1F7FB;
 
-    /* Typography (Snow White & Icy Silver) */
-    --text-primary: #F8FAFC;
-    --text-body: #E2E8F0;
-    --text-secondary: #CBD5E1;
-    --text-muted: #94A3B8;
+    /* Typography (Crisp Deep Navy #0F2942) */
+    --text-primary: #0F2942;
+    --text-body: #334E68;
+    --text-secondary: #486581;
+    --text-muted: #829AB1;
 
-    /* Frosted Icy Borders */
-    --border: rgba(186, 230, 253, 0.22);
-    --border-light: rgba(186, 230, 253, 0.12);
-    --input-border: rgba(148, 163, 184, 0.36);
-    --focus-border: #7DD3FC;
+    /* Light Ice Borders */
+    --border: #D0E4F7;
+    --border-light: #E3EFFB;
+    --input-border: #BFD8F2;
+    --focus-border: #1E88E5;
 
     /* Functional States */
-    --success: #34D399;
-    --warning: #FACC15;
-    --error: #FB7185;
-    --info: #7DD3FC;
+    --success: #15803D;
+    --warning: #B76E12;
+    --error: #C83E4D;
+    --info: #1E88E5;
   }
-}
-
-/* Fixed Background Video Container */
-.christmas-video-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background-color: #060d1c;
-}
-
-.christmas-video-element {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  opacity: 0.92;
-  transform: translate3d(0, 0, 0);
-}
-
-.christmas-video-scrim {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(250, 204, 21, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 80% 80%, rgba(225, 29, 72, 0.1) 0%, transparent 45%),
-    linear-gradient(180deg, rgba(6, 12, 26, 0.38) 0%, rgba(6, 12, 26, 0.52) 100%);
 }
 
 /* Fixed Transparent Canvas Snowfall Layer */
@@ -87,185 +59,155 @@
   background: transparent;
 }
 
-/* Santa Sleigh Upper Sky Track & Falling Gifts */
-.xmas-santa-track {
-  position: fixed;
-  top: 3.75rem;
-  left: 0;
-  z-index: 36;
-  pointer-events: none;
-  backface-visibility: hidden;
-  transform: translate3d(-340px, 8px, 0);
-  animation: xmasSantaFly 18s linear infinite;
-  will-change: transform;
-}
-
-.xmas-santa-bob {
-  backface-visibility: hidden;
-  animation: xmasSantaBob 2.4s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes xmasSantaFly {
+@keyframes xmasKpiSnowDrift {
   0% {
-    transform: translate3d(-340px, 6px, 0);
-  }
-  25% {
-    transform: translate3d(25vw, -5px, 0);
-  }
-  50% {
-    transform: translate3d(54vw, 5px, 0);
-  }
-  75% {
-    transform: translate3d(82vw, -4px, 0);
+    background-position: 0px -36px, 18px -20px, 34px -48px;
   }
   100% {
-    transform: translate3d(calc(100vw + 60px), 4px, 0);
-  }
-}
-
-@keyframes xmasSantaBob {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -6px, 0);
-  }
-}
-
-.xmas-cart-gift-drop {
-  position: fixed;
-  z-index: 35;
-  pointer-events: none;
-  animation: xmasCartGiftFall 7.6s linear forwards;
-  will-change: transform, opacity;
-}
-
-@keyframes xmasCartGiftFall {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.35) rotate(0deg);
-  }
-  7% {
-    opacity: 1;
-    transform: translate3d(5px, 3vh, 0) scale(1) rotate(var(--xmas-sway, 4deg));
-  }
-  38% {
-    opacity: 1;
-    transform: translate3d(-10px, 30vh, 0) scale(1) rotate(calc(var(--xmas-sway, 4deg) * -1));
-  }
-  72% {
-    opacity: 0.96;
-    transform: translate3d(8px, 60vh, 0) scale(0.96) rotate(var(--xmas-sway, 4deg));
-  }
-  90% {
-    opacity: 0.75;
-    transform: translate3d(-4px, 76vh, 0) scale(0.92) rotate(0deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(0, 86vh, 0) scale(0.82) rotate(0deg);
+    background-position: 16px 72px, -12px 88px, 46px 64px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .christmas-video-element {
-    opacity: 0.78;
-  }
-  .xmas-santa-track,
-  .xmas-santa-bob,
-  .xmas-cart-gift-drop {
+  html.christmas[data-dashboard-route="true"] [data-kpi-card]::before {
     animation: none;
-    display: none;
   }
 }
 
-/* Scoped Dashboard Shell Frosted Glass & Snow-Cap Cards */
+/* Scoped Light Winter Polish */
 html.christmas[data-dashboard-route="true"] ::selection {
-  background: rgba(225, 29, 72, 0.35);
-  color: #ffffff;
+  background: rgba(30, 136, 229, 0.2);
+  color: #0F2942;
 }
 
 html.christmas[data-dashboard-route="true"] ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(225, 29, 72, 0.55), rgba(52, 211, 153, 0.55));
+  background: linear-gradient(180deg, rgba(66, 165, 245, 0.65), rgba(30, 136, 229, 0.55));
 }
 
 html.christmas[data-dashboard-route="true"] ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #e11d48, #34d399);
-}
-
-html.christmas[data-dashboard-route="true"] [data-dashboard-shell] {
-  z-index: 1;
-  background-color: rgba(6, 12, 26, 0.28);
+  background: linear-gradient(180deg, #1E88E5, #42A5F5);
 }
 
 html.christmas[data-dashboard-route="true"] [data-dashboard-shell] > aside {
-  background: rgba(8, 15, 31, 0.86);
-  border-right-color: rgba(250, 204, 21, 0.22);
-  box-shadow: 4px 0 28px -10px rgba(0, 0, 0, 0.55);
-}
-
-/* Keep light brand logo crisp on dark winter sidebar */
-html.christmas[data-dashboard-route="true"] [data-dashboard-shell] > aside a[aria-label="Prime Wealth Care Dashboard"] {
-  background: rgba(255, 255, 255, 0.94);
-  border-radius: 0.65rem;
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
-  box-shadow: 0 0 14px rgba(186, 230, 253, 0.25);
+  border-right-color: #D0E4F7;
 }
 
 html.christmas[data-dashboard-route="true"] [data-dashboard-shell] header {
-  background: rgba(8, 15, 31, 0.88);
-  border-bottom: 1px solid rgba(250, 204, 21, 0.26);
-  box-shadow: 0 4px 24px -10px rgba(0, 0, 0, 0.55);
+  border-bottom-color: #D0E4F7;
 }
 
 html.christmas[data-dashboard-route="true"] [data-dashboard-shell] footer {
-  background: rgba(8, 15, 31, 0.88);
-  border-top-color: rgba(250, 204, 21, 0.22);
-}
-
-/* Frosted Snow-Dusted Cards UI (pure GPU-light CSS gradients, zero blur lag) */
-html.christmas[data-dashboard-route="true"] [data-dashboard-shell] div[class*="rounded-xl"][class*="border"]:not([role="dialog"]) {
-  background-image:
-    radial-gradient(ellipse 26% 12px at 14% 0%, rgba(255, 255, 255, 0.34) 0%, rgba(224, 242, 254, 0.14) 58%, transparent 100%),
-    radial-gradient(ellipse 32% 14px at 52% 0%, rgba(255, 255, 255, 0.38) 0%, rgba(186, 230, 253, 0.16) 60%, transparent 100%),
-    radial-gradient(ellipse 24% 11px at 88% 0%, rgba(255, 255, 255, 0.32) 0%, rgba(224, 242, 254, 0.14) 58%, transparent 100%),
-    radial-gradient(circle at 18% 24%, rgba(255, 255, 255, 0.32) 0 1.2px, transparent 1.6px),
-    radial-gradient(circle at 76% 18%, rgba(186, 230, 253, 0.38) 0 1.3px, transparent 1.8px),
-    radial-gradient(circle at 90% 72%, rgba(255, 255, 255, 0.24) 0 1.1px, transparent 1.6px),
-    linear-gradient(180deg, rgba(224, 242, 254, 0.08) 0%, rgba(10, 19, 36, 0) 42%);
-  border-color: rgba(186, 230, 253, 0.26);
-  border-top-color: rgba(240, 249, 255, 0.65);
-  box-shadow:
-    inset 0 2px 5px rgba(255, 255, 255, 0.28),
-    inset 0 14px 22px -16px rgba(186, 230, 253, 0.45),
-    0 12px 28px -12px rgba(0, 0, 0, 0.55);
-}
-
-html.christmas[data-dashboard-route="true"] table thead {
-  background: linear-gradient(90deg, rgba(225, 29, 72, 0.18), rgba(21, 128, 61, 0.16));
-  border-bottom-color: rgba(250, 204, 21, 0.26);
-}
-
-html.christmas[data-dashboard-route="true"] table tbody tr:hover {
-  background-color: rgba(225, 29, 72, 0.14);
+  border-top-color: #D0E4F7;
 }
 
 html.christmas[data-dashboard-route="true"] input:focus,
 html.christmas[data-dashboard-route="true"] textarea:focus {
-  box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.25), 0 0 12px rgba(125, 211, 252, 0.2);
+  box-shadow: 0 0 0 2px rgba(30, 136, 229, 0.22);
 }
 
-html.christmas[data-dashboard-route="true"] [role="dialog"] {
-  background: rgba(10, 19, 36, 0.95);
-  border-color: rgba(250, 204, 21, 0.32);
-  box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.85), 0 0 26px -10px rgba(225, 29, 72, 0.28);
+/* ===== All KPI Cards: Soft Light-Blue Gradient + Full-Width Top Snow Cap + Connected Full-Width Twin Mountains ===== */
+html.christmas[data-dashboard-route="true"] [data-kpi-card] {
+  position: relative;
+  overflow: hidden;
+  border-color: #C7E0F8;
+  background-color: #EFF7FF;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'%3E%3Cpath d='M0,0 L400,0 L400,15 C382,21 364,11 342,16 C318,22 296,10 270,15 C244,20 222,9 198,14 C172,20 148,10 124,15 C100,20 76,9 52,15 C30,20 14,12 0,16 Z' fill='%23CFE6FC'/%3E%3Cpath d='M0,0 L400,0 L400,12 C382,17 364,8 342,13 C318,18 296,7 270,12 C244,17 222,7 198,11 C172,17 148,7 124,12 C100,17 76,6 52,12 C30,17 14,9 0,13 Z' fill='%23FFFFFF'/%3E%3C/svg%3E"),
+    linear-gradient(135deg, #F4F9FF 0%, #E6F2FF 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: top center, center;
+  background-size: 100% 20px, 100% 100%;
+  box-shadow: 0 8px 24px -12px rgba(30, 136, 229, 0.22);
 }
 
-html.christmas[data-dashboard-route="true"] .splash-overlay {
-  background:
-    radial-gradient(circle at 22% 20%, rgba(250, 204, 21, 0.14), transparent 45%),
-    radial-gradient(circle at 80% 80%, rgba(225, 29, 72, 0.18), transparent 45%),
-    linear-gradient(145deg, #060d1c 0%, #140f24 55%, #071915 100%);
+html.christmas[data-dashboard-route="true"] [data-kpi-card]:hover {
+  border-color: #9ECAFA;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'%3E%3Cpath d='M0,0 L400,0 L400,15 C382,21 364,11 342,16 C318,22 296,10 270,15 C244,20 222,9 198,14 C172,20 148,10 124,15 C100,20 76,9 52,15 C30,20 14,12 0,16 Z' fill='%23CFE6FC'/%3E%3Cpath d='M0,0 L400,0 L400,12 C382,17 364,8 342,13 C318,18 296,7 270,12 C244,17 222,7 198,11 C172,17 148,7 124,12 C100,17 76,6 52,12 C30,17 14,9 0,13 Z' fill='%23FFFFFF'/%3E%3C/svg%3E"),
+    linear-gradient(135deg, #EDF6FF 0%, #DCEDFE 100%);
+}
+
+html.christmas[data-dashboard-route="true"] [data-kpi-card] > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Subtle Sparse Animated Snowflakes Inside KPI Cards */
+html.christmas[data-dashboard-route="true"] [data-kpi-card]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle at 18% 26%, rgba(255, 255, 255, 0.96) 0 1.8px, rgba(66, 165, 245, 0.36) 2.3px, transparent 3.1px),
+    radial-gradient(circle at 58% 48%, rgba(255, 255, 255, 0.9) 0 1.5px, rgba(30, 136, 229, 0.3) 2px, transparent 2.7px),
+    radial-gradient(circle at 82% 30%, rgba(255, 255, 255, 0.95) 0 1.9px, rgba(66, 165, 245, 0.38) 2.4px, transparent 3.2px);
+  background-size: 165px 120px, 200px 140px, 215px 155px;
+  animation: xmasKpiSnowDrift 8.5s linear infinite;
+}
+
+/* Full-Width Connected Curvy Twin Snow-Capped Mountains Together + Rolling Snow Mound */
+html.christmas[data-dashboard-route="true"] [data-kpi-card]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 54px;
+  z-index: 1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: bottom center;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 72' preserveAspectRatio='none'%3E%3C!-- Unified Full-Width Twin Mountain Silhouette (Connected Saddle) --%3E%3Cpath d='M0,72 L0,48 C38,44 76,16 128,16 C168,16 188,36 212,33 C238,30 264,7 306,7 C348,7 374,34 400,44 L400,72 Z' fill='%23AEDBFF' fill-opacity='0.68'/%3E%3C!-- Shaded Alpine Slopes on Both Connected Peaks --%3E%3Cpath d='M128,16 C168,16 188,36 212,33 L212,68 L136,68 C144,48 138,28 128,16 Z' fill='%2389C8FC' fill-opacity='0.44'/%3E%3Cpath d='M306,7 C348,7 374,34 400,44 L400,68 L312,68 C324,46 318,20 306,7 Z' fill='%2374BEFA' fill-opacity='0.48'/%3E%3C!-- Connected Snow Caps Across Both Summits --%3E%3Cpath d='M78,34 C96,21 112,16 128,16 C144,16 158,22 174,32 C158,36 146,29 130,33 C114,37 98,30 78,34 Z' fill='%23FFFFFF' fill-opacity='0.96'/%3E%3Cpath d='M254,28 C274,14 290,7 306,7 C322,7 338,15 358,29 C342,34 328,25 310,30 C292,35 274,25 254,28 Z' fill='%23FFFFFF' fill-opacity='0.98'/%3E%3C!-- Foreground Full-Width Rolling Snow Mound Fill --%3E%3Cpath d='M0,51 C72,38 140,54 206,44 C272,34 338,50 400,41 L400,72 L0,72 Z' fill='%23E6F2FF' fill-opacity='0.9'/%3E%3Cpath d='M0,57 C78,45 148,59 224,49 C294,40 350,55 400,47 L400,72 L0,72 Z' fill='%23FFFFFF' fill-opacity='0.98'/%3E%3Cpath d='M0,57 C78,45 148,59 224,49 C294,40 350,55 400,47' fill='none' stroke='%2393C5FD' stroke-width='1.1' stroke-opacity='0.78'/%3E%3C/svg%3E");
+}
+
+/* Blue Gradient KPI Icon Badge (#1E88E5 -> #42A5F5) with White Icon + Top Snow Cap & Bottom Snow Mound */
+html.christmas[data-dashboard-route="true"] [data-kpi-icon] {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1E88E5 0%, #42A5F5 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 4px 12px -3px rgba(30, 136, 229, 0.42);
+}
+
+html.christmas[data-dashboard-route="true"] [data-kpi-icon] > * {
+  position: relative;
+  z-index: 2;
+  color: #FFFFFF;
+}
+
+/* Small SVG Snow Cap Along Top of Blue Icon Badge */
+html.christmas[data-dashboard-route="true"] [data-kpi-icon]::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: -1px;
+  height: 9px;
+  z-index: 1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 14' preserveAspectRatio='none'%3E%3Cpath d='M0,8 C6,2 14,1 24,3 C32,0 41,1 48,4 C52,3 54,6 56,8 C49,10 43,7 37,9 C31,11 24,7 17,9 C11,11 5,8 0,8 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+}
+
+/* Snow Mound Fill at the Bottom of Blue Icon Badge */
+html.christmas[data-dashboard-route="true"] [data-kpi-icon]::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 10px;
+  z-index: 1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: bottom center;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 16' preserveAspectRatio='none'%3E%3Cpath d='M0,9 C16,2 28,11 44,5 C52,2 58,7 64,6 L64,16 L0,16 Z' fill='%23BAE6FD' fill-opacity='0.88'/%3E%3Cpath d='M0,12 C18,5 32,14 48,8 C56,5 60,9 64,8 L64,16 L0,16 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
 }

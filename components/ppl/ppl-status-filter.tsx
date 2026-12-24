@@ -165,6 +165,7 @@ export function PplRmStatusFilter({
         return (
           <button
             key={tab.key}
+            data-kpi-card=""
             type="button"
             onClick={() => onChange(tab.value)}
             aria-pressed={isActive}
@@ -180,6 +181,7 @@ export function PplRmStatusFilter({
                 {tab.label}
               </span>
               <span
+                data-kpi-icon=""
                 className={cn(
                   "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base",
                   config.bgClass,

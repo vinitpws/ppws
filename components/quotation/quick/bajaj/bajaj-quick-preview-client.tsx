@@ -385,8 +385,8 @@ export function BajajQuickQuotationPreviewClient({
 
         {/* 4-Card KPI Strip (2x2 on mobile, 4-col on desktop/13" MacBook) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 2xl:gap-4">
-          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
-            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+          <div data-kpi-card="icon-left" className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span data-kpi-icon="" className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
               <Hash className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
@@ -399,8 +399,8 @@ export function BajajQuickQuotationPreviewClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
-            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+          <div data-kpi-card="icon-left" className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span data-kpi-icon="" className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
               <ReceiptText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
@@ -413,8 +413,8 @@ export function BajajQuickQuotationPreviewClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
-            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+          <div data-kpi-card="icon-left" className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span data-kpi-icon="" className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
               <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">
@@ -427,8 +427,8 @@ export function BajajQuickQuotationPreviewClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
-            <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+          <div data-kpi-card="icon-left" className="flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+            <span data-kpi-icon="" className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
               <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <div className="min-w-0">

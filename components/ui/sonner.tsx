@@ -24,18 +24,15 @@ export function Toaster({ ...props }: ToasterProps) {
     pathname?.startsWith("/auth")
   );
 
-  const isDashboardPage =
-    pathname === "/dashboard" || Boolean(pathname?.startsWith("/dashboard/"));
+  const isThemeActive = !isAuthPage;
 
   const currentTheme = mounted ? (theme || resolvedTheme || "light") : "light";
-  const isCyberpunk = isDashboardPage && currentTheme === "cyberpunk";
-  const isChristmas = isDashboardPage && currentTheme === "christmas";
-  const isSankranti = isDashboardPage && currentTheme === "sankranti";
+  const isCyberpunk = isThemeActive && currentTheme === "cyberpunk";
+  const isChristmas = isThemeActive && currentTheme === "christmas";
+  const isSankranti = isThemeActive && currentTheme === "sankranti";
   const isDark =
     !isAuthPage &&
-    (currentTheme === "dark" ||
-      (isDashboardPage &&
-        (currentTheme === "cyberpunk" || currentTheme === "christmas")));
+    (currentTheme === "dark" || (isThemeActive && currentTheme === "cyberpunk"));
   const effectiveTheme: "light" | "dark" = isDark ? "dark" : "light";
 
   return (
@@ -50,7 +47,7 @@ export function Toaster({ ...props }: ToasterProps) {
           toast: isCyberpunk
             ? "group toast group-[.toaster]:!bg-[#0C1029] group-[.toaster]:!text-[#F0F9FF] group-[.toaster]:!border-[#00F0FF]/40 group-[.toaster]:!shadow-[0_0_24px_rgba(0,240,255,0.22)] group-[.toaster]:!rounded-2xl font-sans text-sm"
             : isChristmas
-              ? "group toast group-[.toaster]:!bg-[#0B1426]/95 group-[.toaster]:!text-[#F8FAFC] group-[.toaster]:!border-[#FACC15]/40 group-[.toaster]:!shadow-[0_12px_28px_rgba(0,0,0,0.65)] group-[.toaster]:!rounded-2xl font-sans text-sm"
+              ? "group toast group-[.toaster]:!bg-white group-[.toaster]:!text-[#173F5F] group-[.toaster]:!border-[#7DD3FC] group-[.toaster]:!shadow-[0_10px_28px_rgba(14,165,233,0.16)] group-[.toaster]:!rounded-2xl font-sans text-sm"
               : isSankranti
                 ? "group toast group-[.toaster]:!bg-[#FFFDF8] group-[.toaster]:!text-[#3B1A08] group-[.toaster]:!border-[#EA580C]/40 group-[.toaster]:!shadow-[0_8px_24px_rgba(234,88,12,0.15)] group-[.toaster]:!rounded-2xl font-sans text-sm"
                 : isDark
@@ -59,7 +56,7 @@ export function Toaster({ ...props }: ToasterProps) {
           description: isCyberpunk
             ? "group-[.toast]:!text-[#8BA3D4] text-xs"
             : isChristmas
-              ? "group-[.toast]:!text-[#CBD5E1] text-xs"
+              ? "group-[.toast]:!text-[#475569] text-xs"
               : isSankranti
                 ? "group-[.toast]:!text-[#854D27] text-xs"
                 : isDark

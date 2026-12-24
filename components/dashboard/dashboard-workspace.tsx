@@ -360,6 +360,7 @@ export function DashboardWorkspace() {
             return (
               <Card
                 key={item.title}
+                data-kpi-card=""
                 className="group border border-[var(--border)] bg-[var(--surface)] hover:shadow-md hover:border-[var(--primary)]/35 transition-all duration-200 rounded-xl"
               >
                 <CardHeader className="flex flex-row items-start justify-between gap-2 pb-1.5 sm:pb-2 p-3.5 sm:p-4 2xl:p-5">
@@ -367,6 +368,7 @@ export function DashboardWorkspace() {
                     {item.title}
                   </CardTitle>
                   <div
+                    data-kpi-icon=""
                     className={cn(
                       "flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105",
                       isTeal

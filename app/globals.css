@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "../styles/christmas.css";
 
-@custom-variant dark (&:where(.dark, .dark *, .cyberpunk[data-dashboard-route="true"], .cyberpunk[data-dashboard-route="true"] *, .christmas[data-dashboard-route="true"], .christmas[data-dashboard-route="true"] *));
+@custom-variant dark (&:where(.dark, .dark *, .cyberpunk[data-dashboard-route="true"], .cyberpunk[data-dashboard-route="true"] *));
 @custom-variant cyberpunk (&:where(.cyberpunk[data-dashboard-route="true"], .cyberpunk[data-dashboard-route="true"] *));
 @custom-variant christmas (&:where(.christmas[data-dashboard-route="true"], .christmas[data-dashboard-route="true"] *));
 
@@ -690,6 +690,26 @@ input:focus-visible {
     }
   }
 
+  @keyframes drawerSlideInBottom {
+    from {
+      transform: translate3d(0, 100%, 0);
+    }
+
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes drawerSlideOutBottom {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+
+    to {
+      transform: translate3d(0, 100%, 0);
+    }
+  }
+
   @keyframes drawerFadeIn {
     from {
       opacity: 0;
@@ -724,6 +744,14 @@ input:focus-visible {
 
   .drawer-content-right[data-state="closed"] {
     animation: drawerSlideOutRight 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .drawer-content-bottom[data-state="open"] {
+    animation: drawerSlideInBottom 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .drawer-content-bottom[data-state="closed"] {
+    animation: drawerSlideOutBottom 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   /* ===== Dual Ring Loader ===== */
