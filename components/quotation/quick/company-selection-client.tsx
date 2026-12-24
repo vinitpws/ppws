@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DualRingLoader } from "@/components/ui/dual-ring-loader";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { BajajCategoryModal } from "@/components/quotation/quick/bajaj/bajaj-category-modal";
 import { useQuickQuotePaths } from "@/components/quotation/quick/quick-quote-paths";
 import { useQuotationCompaniesQuery } from "@/queries/quotation/quick-quotation.queries";
@@ -95,6 +96,19 @@ export function QuickQuotationCompanyClient({
 
   return (
     <div className="p-3.5 sm:p-5 2xl:p-6 w-full space-y-3.5 sm:space-y-4 2xl:space-y-5">
+      <Breadcrumb
+        homeHref={paths.isPublic ? paths.quotationHome : "/dashboard"}
+        items={
+          paths.isPublic
+            ? [{ label: "Quick Quotation" }]
+            : [
+                { label: "Dashboard", href: "/dashboard" },
+                { label: "Quote", href: "/admin/quotations" },
+                { label: "Quick Quotation" },
+              ]
+        }
+      />
+
       {/* Top Navigation Row (Outside Header Card) */}
       <div className="flex items-center justify-between gap-2">
         <Button

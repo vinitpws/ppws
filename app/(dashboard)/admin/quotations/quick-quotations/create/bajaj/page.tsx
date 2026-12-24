@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { BajajQuickQuotationFormClient } from "@/components/quotation/quick/bajaj/bajaj-quick-form-client";
+import { BajajQuickOrTravelEntry } from "@/components/quotation/quick/bajaj/bajaj-quick-or-travel-entry";
 
 export const metadata: Metadata = {
   title: "Bajaj Quick Quotation | Prime Wealth Care",
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function BajajQuickQuotationCreatePage() {
   return (
     <Suspense fallback={null}>
-      <BajajQuickQuotationFormClient />
+      <BajajQuickOrTravelEntry />
     </Suspense>
   );
 }

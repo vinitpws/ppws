@@ -12,6 +12,7 @@ export interface QuickQuotePaths {
   gcPreview: string;
   bajajPreview: string;
   bajajTravelForm: string;
+  bajajTravelPreview: string;
   quotationHome: string;
 }
 
@@ -62,8 +63,11 @@ export function useQuickQuotePaths(forcePublic?: boolean): QuickQuotePaths {
       ? "/admin/bajaj-quick-quotation/quick-preview"
       : "/admin/bajaj-quick-quotation/preview",
     bajajTravelForm: isPublic
-      ? "/quick-quotations/create/bajaj?category=TRAVEL"
+      ? "/quick-quotations/travel/create/bajaj"
       : "/admin/quotation/travel/create/bajaj",
+    bajajTravelPreview: isPublic
+      ? "/quick-quotations/travel/bajaj/preview"
+      : "/admin/quotation/travel/bajaj/preview",
     quotationHome,
   };
 }

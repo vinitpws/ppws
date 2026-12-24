@@ -7,6 +7,7 @@ interface PageHeaderProps {
   badge?: React.ReactNode;
   actions?: React.ReactNode;
   breadcrumbs?: { label: string; href?: string }[];
+  breadcrumbHomeHref?: string;
 }
 
 export function PageHeader({
@@ -15,10 +16,13 @@ export function PageHeader({
   badge,
   actions,
   breadcrumbs,
+  breadcrumbHomeHref,
 }: PageHeaderProps) {
   return (
     <div className="flex flex-col gap-2.5 sm:gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5">
-      {breadcrumbs && <Breadcrumb items={breadcrumbs} />}
+      {breadcrumbs && (
+        <Breadcrumb items={breadcrumbs} homeHref={breadcrumbHomeHref} />
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">

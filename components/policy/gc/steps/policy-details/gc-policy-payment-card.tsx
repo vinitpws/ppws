@@ -185,6 +185,17 @@ export function GcPolicyPaymentAndAddressSection({
 
               <DetailField label="Payment Date" value={paymentDate} />
               <DetailField label="Payment Status" value={paymentStatus} />
+              <DetailField
+                label="Risk Manager"
+                value={
+                  (typeof raw?.risk_manager === "string"
+                    ? raw.risk_manager
+                    : raw?.risk_manager?.name) ||
+                  raw?.risk_manager_name ||
+                  raw?.rm_name ||
+                  "—"
+                }
+              />
 
               {paymentMode === "FIBE" && (
                 <>

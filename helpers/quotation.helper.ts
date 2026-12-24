@@ -103,6 +103,65 @@ export function dobFromAge(ageStr: string): string {
 }
 
 /**
+ * Generates a valid random `DD-MM-YYYY` date of birth whose completed age today equals `ageVal`.
+ */
+export function generateRandomDobFromAge(
+  ageVal: string | number,
+  minDaysForZero = 92
+): string {
+  const trimmed = String(ageVal ?? "").trim();
+  if (!trimmed) return "";
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < 0 || num > 120) return "";
+
+  const age = Math.floor(num);
+  const today = new Date();
+  const latest =
+    age === 0
+      ? new Date(
+          today.getFullYear(),
+          today.getMonth(),
+          today.getDate() - minDaysForZero,
+          12,
+          0,
+          0
+        )
+      : new Date(
+          today.getFullYear() - age,
+          today.getMonth(),
+          today.getDate(),
+          12,
+          0,
+          0
+        );
+
+  const earliest = new Date(
+    today.getFullYear() - age - 1,
+    today.getMonth(),
+    today.getDate() + 1,
+    12,
+    0,
+    0
+  );
+
+  const totalDays = Math.max(
+    0,
+    Math.floor((latest.getTime() - earliest.getTime()) / (1000 * 60 * 60 * 24))
+  );
+  const offset = totalDays > 0 ? Math.floor(Math.random() * (totalDays + 1)) : 0;
+  const chosen = new Date(
+    earliest.getFullYear(),
+    earliest.getMonth(),
+    earliest.getDate() + offset
+  );
+
+  const dd = String(chosen.getDate()).padStart(2, "0");
+  const mm = String(chosen.getMonth() + 1).padStart(2, "0");
+  const yyyy = chosen.getFullYear();
+  return `${dd}-${mm}-${yyyy}`;
+}
+
+/**
  * Converts UI DOB (`DD-MM-YYYY` or `DD/MM/YYYY`) to DB ISO format (`YYYY-MM-DD`).
  */
 export function formatDobIso(dob: string): string {

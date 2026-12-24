@@ -8,6 +8,11 @@ import { Button } from "@/components/ui/button";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
 import { formatDatePartsToDdMmYyyy } from "@/components/policy/gc/gc-proposal.utils";
+import { PolicyCreationFailedView } from "@/components/policy/gc/policy-creation-failed-view";
+import {
+  hasActiveRetryCooldown,
+  useRetryCooldown,
+} from "@/hooks/use-retry-cooldown";
 import { GcFilePreviewDialog } from "@/components/policy/gc/steps/gc-file-upload-field";
 import { GcFirecrackerCelebration } from "@/components/policy/gc/steps/policy-details/gc-firecracker-celebration";
 import { GcPolicyAnimatedLogo } from "@/components/policy/gc/steps/policy-details/gc-policy-animated-logo";
@@ -31,7 +36,6 @@ import type {
   GcProposalRecord,
 } from "@/types/gc-proposal";
 import {
-  AlertTriangle,
   ArrowLeft,
   Building2,
   Calendar,
@@ -42,7 +46,6 @@ import {
   Download,
   IndianRupee,
   PartyPopper,
-  RefreshCw,
   Shield,
   ShieldCheck,
   UserCheck,
@@ -51,16 +54,34 @@ import { toast } from "sonner";
 
 interface Step9PolicyIssuanceProps {
   proposal: GcProposalRecord;
+  isProposalLoading?: boolean;
+  step9ResetKey?: number;
   onIssued: (result: GcPolicyIssuanceResult) => void;
+}
+
+const INVALID_POLICY_NUMBERS = new Set(["", "ISSUED", "PENDING", "NULL", "NONE", "N/A"]);
+
+function hasRealPolicyNumber(val?: string | null): boolean {
+  const normalized = String(val || "").trim().toUpperCase();
+  return !INVALID_POLICY_NUMBERS.has(normalized);
 }
 
 export function Step9PolicyIssuance({
   proposal,
+  isProposalLoading = false,
+  step9ResetKey = 0,
   onIssued,
 }: Step9PolicyIssuanceProps) {
   const issueMutation = useGcIssuePolicyMutation(proposal.policy_uuid);
   const autoTriggeredRef = useRef(false);
   const celebratedRef = useRef(false);
+  const cooldownKey = `gc_step9_retry_cooldown_${proposal.policy_uuid}`;
+  const {
+    remainingSeconds,
+    isCoolingDown,
+    startCooldown,
+    clearCooldown,
+  } = useRetryCooldown(cooldownKey, 30);
 
   const [issueError, setIssueError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -72,41 +93,75 @@ export function Step9PolicyIssuance({
     title: string;
   } | null>(null);
 
-  const triggerIssuance = useCallback(async () => {
-    setIssueError("");
-    try {
-      const result = await issueMutation.mutateAsync();
-      onIssued(result);
-      toast.success(`Policy ${result.policy_number} issued successfully!`);
-    } catch (err: any) {
-      const msg = err?.message || "Failed to issue policy with insurer.";
-      setIssueError(msg);
-      toast.error(msg);
-    }
-  }, [issueMutation, onIssued]);
-
   useEffect(() => {
-    if (
-      !proposal.is_issued &&
-      !proposal.issuance &&
-      !proposal.is_existing_policy &&
-      !autoTriggeredRef.current
-    ) {
-      autoTriggeredRef.current = true;
-      void triggerIssuance();
-    }
-  }, [
-    proposal.is_issued,
-    proposal.issuance,
-    proposal.is_existing_policy,
-    triggerIssuance,
-  ]);
+    autoTriggeredRef.current = false;
+  }, [step9ResetKey]);
 
   const issuance = proposal.issuance;
   const raw = proposal.raw || {};
-  const policyNumber =
-    issuance?.policy_number ||
-    String(raw?.policy_number || proposal.step41?.policy_number || "").trim();
+  const policyNumber = hasRealPolicyNumber(issuance?.policy_number)
+    ? String(issuance?.policy_number).trim()
+    : hasRealPolicyNumber(raw?.policy_number)
+      ? String(raw.policy_number).trim()
+      : hasRealPolicyNumber(proposal.step41?.policy_number)
+        ? String(proposal.step41.policy_number).trim()
+        : "";
+
+  const triggerIssuance = useCallback(
+    async (options?: { fromRetry?: boolean }) => {
+      const fromRetry = Boolean(options?.fromRetry);
+      setIssueError("");
+      try {
+        const result = await issueMutation.mutateAsync();
+        const issuedNo = hasRealPolicyNumber(result.policy_number)
+          ? String(result.policy_number).trim()
+          : "";
+
+        if (!issuedNo) {
+          const msg =
+            result.message ||
+            "Policy number could not be generated. Please retry.";
+          setIssueError(msg);
+          toast.error(msg);
+          if (fromRetry) {
+            startCooldown();
+          }
+          return;
+        }
+
+        clearCooldown();
+        onIssued({ ...result, policy_number: issuedNo });
+        toast.success(`Policy ${issuedNo} issued successfully!`);
+      } catch (err: any) {
+        const msg = err?.message || "Failed to issue policy with insurer.";
+        setIssueError(msg);
+        toast.error(msg);
+        if (fromRetry) {
+          startCooldown();
+        }
+      }
+    },
+    [clearCooldown, issueMutation, onIssued, startCooldown]
+  );
+
+  useEffect(() => {
+    if (isProposalLoading) return;
+    if (
+      !policyNumber &&
+      !proposal.is_existing_policy &&
+      !autoTriggeredRef.current &&
+      !hasActiveRetryCooldown(cooldownKey)
+    ) {
+      autoTriggeredRef.current = true;
+      void triggerIssuance({ fromRetry: false });
+    }
+  }, [
+    cooldownKey,
+    isProposalLoading,
+    policyNumber,
+    proposal.is_existing_policy,
+    triggerIssuance,
+  ]);
 
   // Trigger firecracker burst once policy number is ready
   useEffect(() => {
@@ -236,8 +291,29 @@ export function Step9PolicyIssuance({
   const policyStatus = String(raw?.status || "ACTIVE").toUpperCase();
 
   const isIssuingPolicy =
-    issueMutation.isPending ||
-    (!issueError && !policyNumber && !issuance && !proposal.is_issued);
+    issueMutation.isPending || Boolean(isProposalLoading && !policyNumber);
+
+  const rawSyncMessage = String(
+    raw?.pending_proposal_reason || raw?.message || raw?.error || ""
+  ).trim();
+  const hasSyncIssue = Boolean(
+    !policyNumber &&
+      rawSyncMessage &&
+      /(sync|pending|fail|error|unable|not generated)/i.test(rawSyncMessage)
+  );
+  const policyCreatedButNoNumber = Boolean(
+    !isIssuingPolicy &&
+      !issueError &&
+      !policyNumber &&
+      !proposal.is_existing_policy
+  );
+  const effectiveApiError =
+    issueError ||
+    (hasSyncIssue
+      ? rawSyncMessage
+      : policyCreatedButNoNumber
+        ? "Policy number could not be generated. Please retry."
+        : "");
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -260,37 +336,18 @@ export function Step9PolicyIssuance({
             </p>
           </CardContent>
         </Card>
-      ) : issueError && !issuance ? (
-        <Card className="border-rose-300 bg-rose-50/70 dark:border-rose-800/60 dark:bg-rose-950/25">
-          <CardContent className="p-5 sm:p-8 text-center space-y-4">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#C83E4D] text-white">
-              <AlertTriangle className="h-6 w-6" />
-            </span>
-            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-              Policy Issuance Failed
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
-              {issueError}
-            </p>
-            <div className="flex flex-col-reverse sm:flex-row justify-center gap-2.5 sm:gap-3">
-              <Link href="/admin/policy" className="w-full sm:w-auto">
-                <Button type="button" variant="outline" className="w-full sm:w-auto gap-1.5">
-                  <ArrowLeft className="h-4 w-4" />
-                  Policy Dashboard
-                </Button>
-              </Link>
-              <Button
-                type="button"
-                isLoading={issueMutation.isPending}
-                onClick={() => void triggerIssuance()}
-                className="w-full sm:w-auto gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Retry Issuance
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      ) : effectiveApiError ? (
+        <PolicyCreationFailedView
+          error={effectiveApiError}
+          onRetry={
+            !proposal.is_existing_policy
+              ? () => void triggerIssuance({ fromRetry: true })
+              : undefined
+          }
+          isRetrying={issueMutation.isPending}
+          isCoolingDown={isCoolingDown}
+          remainingSeconds={remainingSeconds}
+        />
       ) : (
         <>
           {/* 1. Clean Centered Success Hero Banner + Animated Logo + Policy Number */}

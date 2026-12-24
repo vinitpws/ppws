@@ -79,6 +79,7 @@ export function GcProposalWizardClient({
   );
   const [pendingBackStep, setPendingBackStep] =
     useState<GcProposalViewStep | null>(null);
+  const [step9AttemptKey, setStep9AttemptKey] = useState(0);
   const hydratedRef = React.useRef(false);
 
   const syncStepQueryParam = React.useCallback((step: GcProposalViewStep) => {
@@ -92,14 +93,26 @@ export function GcProposalWizardClient({
     if (proposalQuery.data && !hydratedRef.current) {
       hydratedRef.current = true;
       setProposal(proposalQuery.data);
-      const apiStep: GcProposalViewStep = proposalQuery.data.is_issued
+      const hasHydratedPolicyNo = Boolean(
+        proposalQuery.data.issuance?.policy_number?.trim() ||
+          String(
+            proposalQuery.data.raw?.policy_number ||
+              proposalQuery.data.step41?.policy_number ||
+              ""
+          ).trim()
+      );
+      const isHydratedIssued = Boolean(
+        (proposalQuery.data.is_issued && hasHydratedPolicyNo) ||
+          proposalQuery.data.is_existing_policy
+      );
+      const apiStep: GcProposalViewStep = isHydratedIssued
         ? 9
         : proposalQuery.data.current_step;
       const apiRank = getViewStepRank(apiStep);
       const initRank = initialStep ? getViewStepRank(initialStep) : 1;
       const resolvedMax: GcProposalViewStep =
         initRank > apiRank ? (initialStep as GcProposalViewStep) : apiStep;
-      const startStep: GcProposalViewStep = proposalQuery.data.is_issued
+      const startStep: GcProposalViewStep = isHydratedIssued
         ? 9
         : initialStep === "4.1" && proposalQuery.data.is_non_stp
           ? "4.1"
@@ -779,12 +792,13 @@ export function GcProposalWizardClient({
   };
 
   const handleIssued = (result: GcPolicyIssuanceResult) => {
+    const validPolicyNumber = Boolean(String(result.policy_number || "").trim());
     setProposal((prev) =>
       prev
         ? {
             ...prev,
-            is_issued: true,
-            issuance: result,
+            is_issued: validPolicyNumber,
+            issuance: validPolicyNumber ? result : prev.issuance,
           }
         : prev
     );
@@ -796,9 +810,16 @@ export function GcProposalWizardClient({
       currentStep === "4.1"
   );
 
+  const hasPolicyNumber = Boolean(
+    proposal.issuance?.policy_number?.trim() ||
+      String(
+        proposal.raw?.policy_number || proposal.step41?.policy_number || ""
+      ).trim()
+  );
+
   const isGcPolicyCompleted = Boolean(
-    proposal.is_issued ||
-      proposal.issuance?.policy_number ||
+    (proposal.is_issued && hasPolicyNumber) ||
+      hasPolicyNumber ||
       proposal.is_existing_policy
   );
 
@@ -997,13 +1018,18 @@ export function GcProposalWizardClient({
             proposal={proposal}
             onPaymentSuccess={handlePaymentSuccess}
             onBack={() => requestBackToStep(7)}
-            onNext={() => goToStep(9)}
+            onNext={() => {
+              setStep9AttemptKey((k) => k + 1);
+              goToStep(9);
+            }}
           />
         )}
 
         {currentStep === 9 && (
           <Step9PolicyIssuance
             proposal={proposal}
+            isProposalLoading={proposalQuery.isFetching}
+            step9ResetKey={step9AttemptKey}
             onIssued={handleIssued}
           />
         )}

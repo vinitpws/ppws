@@ -102,7 +102,6 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
           "/admin/bajaj-quick-quotation",
           "/admin/generali-central-quick-quotation",
           "/admin/quick-quotations",
-          "/admin/quotation/travel",
         ],
       },
       {
@@ -113,6 +112,12 @@ export const SIDEBAR_MENU_ITEMS: NavItem[] = [
           "/admin/quotations/full-quotations",
           "/admin/quotation/full-quotations",
         ],
+      },
+      {
+        title: "Travel Quotation",
+        href: "/admin/quotation/travel/create/bajaj",
+        matchPrefix: true,
+        activePathPrefixes: ["/admin/quotation/travel"],
       },
     ],
   },

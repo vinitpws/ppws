@@ -1123,7 +1123,7 @@ export async function issueGcPolicyApi(
 
   return {
     policy_number: String(
-      d?.policy_number || d?.policy_no || "ISSUED"
+      d?.policy_number || d?.policy_no || d?.PolicyNo || ""
     ).trim(),
     policy_pdf_url: String(
       d?.policy_pdf || d?.pdf_url || d?.aws_path || ""
@@ -1133,6 +1133,7 @@ export async function issueGcPolicyApi(
     end_date: d?.policy_end_date ? String(d.policy_end_date) : undefined,
     client_name: d?.client_name ? String(d.client_name) : undefined,
     premium: toNum(d?.amount ?? d?.total_premium) || undefined,
+    message: String(d?.message || res.message || "").trim() || undefined,
   };
 }
 

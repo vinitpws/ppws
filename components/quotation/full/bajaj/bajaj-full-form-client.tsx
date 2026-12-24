@@ -1252,9 +1252,17 @@ export function BajajFullQuotationFormClient() {
         title="Bajaj Full Quotation"
         description="Comprehensive Bajaj General Insurance full quotation with automated pincode zone, riders, occupation & BMI calculation."
         breadcrumbs={[
-          { label: "Home", href: "/admin/quotations" },
-          { label: "Quote", href: "/admin/quotations/full-quotations/create" },
-          { label: "Bajaj Full Quote" },
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Quote", href: "/admin/quotations" },
+          {
+            label: "Full Quotation",
+            href: "/admin/quotations/full-quotations/create",
+          },
+          {
+            label: "Bajaj",
+            href: "/admin/quotations/full-quotations/create",
+          },
+          { label: "Health" },
         ]}
         badge={
           <div className="flex items-center gap-2">

@@ -125,7 +125,13 @@ export function FieldInfoTooltip({
               <DrawerClose asChild>
                 <Button
                   type="button"
-                  variant={brandTone === "crimson" ? "crimson" : "teal"}
+                  variant={
+                    brandTone === "crimson"
+                      ? "crimson"
+                      : brandTone === "blue"
+                        ? "blue"
+                        : "teal"
+                  }
                   size="sm"
                   className="w-full h-10 rounded-xl font-semibold"
                 >
@@ -139,13 +145,24 @@ export function FieldInfoTooltip({
     );
   }
 
+  const desktopIconColor =
+    brandTone === "blue"
+      ? "text-[#93C5FD]"
+      : brandTone === "teal"
+        ? "text-[#99F6E4]"
+        : "text-[#FECDD3]";
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>{buttonNode}</TooltipTrigger>
-      <TooltipContent side="top" className="max-w-xs space-y-1">
+      <TooltipContent
+        side="top"
+        brandTone={brandTone}
+        className="max-w-xs space-y-1"
+      >
         {title && (
-          <div className="flex items-center gap-1.5 border-b border-white/15 pb-1 text-[11px] font-bold tracking-wide text-white">
-            <Info className="h-3 w-3 shrink-0 text-[#FACC15]" />
+          <div className="flex items-center gap-1.5 border-b border-white/20 pb-1 text-[11px] font-bold tracking-wide text-white">
+            <Info className={cn("h-3 w-3 shrink-0", desktopIconColor)} />
             <span>{title}</span>
           </div>
         )}

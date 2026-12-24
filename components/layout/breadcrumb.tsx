@@ -7,14 +7,20 @@ interface BreadcrumbItem {
   href?: string;
 }
 
-export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
+export function Breadcrumb({
+  items,
+  homeHref = "/dashboard",
+}: {
+  items: BreadcrumbItem[];
+  homeHref?: string;
+}) {
   return (
     <nav
       aria-label="Breadcrumb"
       className="flex items-center space-x-1.5 text-[11px] sm:text-xs text-[var(--text-muted)] select-none overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <Link
-        href="/dashboard"
+        href={homeHref}
         className="flex items-center shrink-0 hover:text-[var(--text-primary)] transition-colors"
       >
         <Home className="h-3.5 w-3.5" />

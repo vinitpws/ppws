@@ -31,6 +31,14 @@ import {
   normalizeProposalInput,
 } from "@/components/policy/gc/gc-proposal.utils";
 import {
+  autoFillGcNominees,
+  getDefaultGenderForGcRelation,
+  getGcMemberFullNameUpper,
+  normalizeGcNomineeRelationCode,
+  normalizeGcRelationCode,
+  type GcNomineeSnapshot,
+} from "@/components/policy/gc/gc-nominee.utils";
+import {
   isValidAadhaar,
   isValidPan,
   sanitizeAadhaar,
@@ -82,50 +90,11 @@ const YES_NO_OPTIONS = [
   { label: "YES", value: "YES" },
 ];
 
-type NomineeAutoFillSnapshot = {
-  name: string;
-  dob: GcDateParts;
-  relation: string;
-};
-
 type NomineeManualOverride = {
   name?: boolean;
   dob?: boolean;
   relation?: boolean;
 };
-
-function normalizeMemberRelation(relation?: string): string {
-  return String(relation || "").trim().toUpperCase();
-}
-
-function isSelfMemberRelation(relation?: string): boolean {
-  return normalizeMemberRelation(relation) === "SELF";
-}
-
-function isSpouseMemberRelation(relation?: string): boolean {
-  const rel = normalizeMemberRelation(relation);
-  return rel === "SPOU" || rel === "SPOUSE";
-}
-
-function getMemberFullNameUpper(member: GcStep4MemberValues): string {
-  return [member.first_name, member.middle_name, member.last_name]
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join(" ")
-    .toUpperCase();
-}
-
-function isEmptyDateParts(parts?: GcDateParts): boolean {
-  return !parts || (!parts.day && !parts.month && !parts.year);
-}
-
-function areDatePartsEqual(a?: GcDateParts, b?: GcDateParts): boolean {
-  return (
-    (a?.day || "") === (b?.day || "") &&
-    (a?.month || "") === (b?.month || "") &&
-    (a?.year || "") === (b?.year || "")
-  );
-}
 
 interface Step4FamilyDetailProps {
   members: GcStep4MemberValues[];
@@ -171,8 +140,9 @@ export function Step4FamilyDetail({
     title: string;
   } | null>(null);
 
-  const lastAutoNomineeRef = useRef<Record<string, NomineeAutoFillSnapshot>>({});
+  const lastAutoNomineeRef = useRef<Record<string, GcNomineeSnapshot>>({});
   const manualNomineeOverrideRef = useRef<Record<string, NomineeManualOverride>>({});
+  const previousFamilyNamesRef = useRef<Set<string>>(new Set());
   const onChangeMembersRef = useRef(onChangeMembers);
   onChangeMembersRef.current = onChangeMembers;
 
@@ -287,11 +257,23 @@ export function Step4FamilyDetail({
         ? (normalizeProposalInput(field, rawVal) as GcStep4MemberValues[K])
         : rawVal;
 
+    const headMember =
+      members.find((m) => normalizeGcRelationCode(m.relation) === "SELF") ||
+      members[0];
+
+    const inferredGender =
+      field === "relation"
+        ? getDefaultGenderForGcRelation(String(val || ""), headMember?.gender)
+        : "";
+
     const nextMembers = members.map((m, i) =>
       i === mIdx
         ? {
             ...m,
             [field]: val,
+            ...(field === "relation" && inferredGender
+              ? { gender: inferredGender }
+              : {}),
             ...(field === "relation" && val === "PROPOSER"
               ? { is_proposer_only: true }
               : field === "relation"
@@ -302,6 +284,9 @@ export function Step4FamilyDetail({
     );
     onChangeMembers(nextMembers);
     clearMemberError(mIdx, field);
+    if (field === "relation" && inferredGender) {
+      clearMemberError(mIdx, "gender");
+    }
   };
 
   const updateNomineeField = (
@@ -311,7 +296,11 @@ export function Step4FamilyDetail({
     rawVal: any
   ) => {
     const val =
-      typeof rawVal === "string" ? rawVal.toUpperCase() : rawVal;
+      field === "nominee_relation"
+        ? normalizeGcNomineeRelationCode(String(rawVal || ""))
+        : typeof rawVal === "string"
+          ? rawVal.toUpperCase()
+          : rawVal;
 
     const targetMember = members[mIdx];
     if (nIdx === 0 && targetMember) {
@@ -342,109 +331,30 @@ export function Step4FamilyDetail({
     clearMemberError(mIdx, `nominees.${nIdx}.${field}`);
   };
 
-  // Auto-fill primary nominee between SELF and SPOUSE members (and vice versa)
+  // Auto-fill and sync primary nominee across family members using shared pairing rules
   useEffect(() => {
-    const selfIdx = members.findIndex((m) => isSelfMemberRelation(m.relation));
-    const spouseIdx = members.findIndex(
-      (m, i) => i !== selfIdx && isSpouseMemberRelation(m.relation)
-    );
-    if (selfIdx === -1 || spouseIdx === -1) return;
+    const result = autoFillGcNominees(members, {
+      previousFamilyNames: previousFamilyNamesRef.current,
+      lastAutoByMemberId: lastAutoNomineeRef.current,
+      manualOverrideByMemberId: manualNomineeOverrideRef.current,
+    });
 
-    const pairs: Array<{ targetIdx: number; source: GcStep4MemberValues }> = [
-      { targetIdx: selfIdx, source: members[spouseIdx] },
-      { targetIdx: spouseIdx, source: members[selfIdx] },
-    ];
+    lastAutoNomineeRef.current = result.nextLastAutoByMemberId;
 
-    let changed = false;
-    const clearedErrors: Array<{ mIdx: number; keys: string[] }> = [];
-    const nextMembers = [...members];
-
-    for (const { targetIdx, source } of pairs) {
-      const target = nextMembers[targetIdx];
-      const existingNom = target.nominees[0] ?? createEmptyNominee(0);
-      const hadNoNominees = target.nominees.length === 0;
-      const overrides = manualNomineeOverrideRef.current[target.id] ?? {};
-      const lastAuto = lastAutoNomineeRef.current[target.id];
-
-      const sourceName = getMemberFullNameUpper(source);
-      const sourceDob: GcDateParts = {
-        day: source.dob?.day || "",
-        month: source.dob?.month || "",
-        year: source.dob?.year || "",
-      };
-      const targetRelation = "SPOU";
-
-      const currentName = existingNom.nominee_name.trim().toUpperCase();
-      const canSyncName =
-        !overrides.name &&
-        (currentName === "" ||
-          (lastAuto !== undefined && currentName === lastAuto.name) ||
-          (sourceName !== "" && currentName === sourceName));
-
-      const canSyncDob =
-        !overrides.dob &&
-        (isEmptyDateParts(existingNom.nominee_dob) ||
-          (lastAuto !== undefined &&
-            areDatePartsEqual(existingNom.nominee_dob, lastAuto.dob)) ||
-          (!isEmptyDateParts(sourceDob) &&
-            areDatePartsEqual(existingNom.nominee_dob, sourceDob)));
-
-      const currentRel = existingNom.nominee_relation.trim().toUpperCase();
-      const canSyncRel =
-        !overrides.relation &&
-        (currentRel === "" ||
-          (lastAuto !== undefined && currentRel === lastAuto.relation) ||
-          currentRel === targetRelation);
-
-      const nextName = canSyncName ? sourceName : existingNom.nominee_name;
-      const nextDob = canSyncDob ? sourceDob : existingNom.nominee_dob;
-      const nextRel = canSyncRel ? targetRelation : existingNom.nominee_relation;
-
-      lastAutoNomineeRef.current[target.id] = {
-        name: canSyncName ? nextName : lastAuto?.name ?? "",
-        dob: canSyncDob ? nextDob : lastAuto?.dob ?? { day: "", month: "", year: "" },
-        relation: canSyncRel ? nextRel : lastAuto?.relation ?? "",
-      };
-
-      const nameChanged = nextName !== existingNom.nominee_name;
-      const dobChanged = !areDatePartsEqual(nextDob, existingNom.nominee_dob);
-      const relChanged = nextRel !== existingNom.nominee_relation;
-
-      if (hadNoNominees || nameChanged || dobChanged || relChanged) {
-        changed = true;
-        const updatedNom = {
-          ...existingNom,
-          nominee_name: nextName,
-          nominee_dob: nextDob,
-          nominee_relation: nextRel,
-        };
-        nextMembers[targetIdx] = {
-          ...target,
-          nominees: hadNoNominees
-            ? [updatedNom]
-            : [updatedNom, ...target.nominees.slice(1)],
-        };
-
-        const keysToClear: string[] = [];
-        if (nameChanged && nextName.trim()) keysToClear.push("nominees.0.nominee_name");
-        if (dobChanged && nextDob.day && nextDob.month && nextDob.year) {
-          keysToClear.push("nominees.0.nominee_dob");
-        }
-        if (relChanged && nextRel.trim()) {
-          keysToClear.push("nominees.0.nominee_relation");
-        }
-        if (keysToClear.length > 0) {
-          clearedErrors.push({ mIdx: targetIdx, keys: keysToClear });
-        }
-      }
+    // Record known family names so subsequent edits/removals preserve external manual overrides
+    for (const m of members) {
+      const fullName = getGcMemberFullNameUpper(m);
+      if (fullName) previousFamilyNamesRef.current.add(fullName);
     }
 
-    if (changed) {
-      onChangeMembersRef.current(nextMembers);
-      if (clearedErrors.length > 0) {
+    if (result.changed) {
+      onChangeMembersRef.current(result.members);
+      const errorEntries = Object.entries(result.clearedErrorKeysByIndex);
+      if (errorEntries.length > 0) {
         setErrorsByIndex((prev) => {
           let nextErrs: Record<number, FieldErrors> | null = null;
-          for (const { mIdx, keys } of clearedErrors) {
+          for (const [idxStr, keys] of errorEntries) {
+            const mIdx = Number(idxStr);
             const mErrs = (nextErrs ?? prev)[mIdx];
             if (!mErrs) continue;
             let updatedMemberErrs: FieldErrors | null = null;

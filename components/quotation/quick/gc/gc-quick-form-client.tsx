@@ -14,7 +14,7 @@ import {
   FormFieldLabel,
   FormSectionCard,
 } from "@/components/ui/form-primitives";
-import Link from "next/link";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { GCQuickMemberCard } from "@/components/quotation/quick/gc/gc-quick-member-card";
 import {
   buildGcQuickPayload,
@@ -627,28 +627,22 @@ export function GCQuickQuotationFormClient({
             <span>Back</span>
           </Button>
 
-          <nav
-            aria-label="Breadcrumb"
-            className="inline-flex items-center gap-1 rounded-full border border-[#FECDD3] dark:border-rose-900/60 bg-[#FDF2F4] dark:bg-rose-950/40 px-3 py-1 text-[11px] font-medium text-[#9F2432] dark:text-rose-200 overflow-x-auto max-w-full"
-          >
-            <Link
-              href={paths.quotationHome}
-              className="hover:underline whitespace-nowrap"
-            >
-              Home
-            </Link>
-            <ChevronRight className="h-3 w-3 shrink-0 opacity-60" />
-            <Link
-              href={paths.companySelect}
-              className="hover:underline whitespace-nowrap"
-            >
-              Quote
-            </Link>
-            <ChevronRight className="h-3 w-3 shrink-0 opacity-60" />
-            <span className="font-bold whitespace-nowrap">
-              Generali Central
-            </span>
-          </nav>
+          <Breadcrumb
+            homeHref={paths.isPublic ? paths.quotationHome : "/dashboard"}
+            items={
+              paths.isPublic
+                ? [
+                    { label: "Quick Quotation", href: paths.companySelect },
+                    { label: "Generali Central" },
+                  ]
+                : [
+                    { label: "Dashboard", href: "/dashboard" },
+                    { label: "Quote", href: "/admin/quotations" },
+                    { label: "Quick Quotation", href: paths.companySelect },
+                    { label: "Generali Central" },
+                  ]
+            }
+          />
         </div>
 
         <section className="rounded-2xl bg-gradient-to-r from-[#C83E4D] via-[#BA3241] to-[#9F2432] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">

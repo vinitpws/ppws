@@ -20,8 +20,16 @@ import {
   createEmptyBajajMember,
   isLockedDefaultBajajRider,
   normalizeBajajRelation,
+  resolveSelfCoveredFlag,
   syncBajajAddonFlags,
 } from "@/components/quotation/quick/bajaj/bajaj-quick-validation";
+import {
+  applyFamilyTypeChange,
+  applyMemberChange,
+  applyProductChange,
+  applySelfCoveredToggle,
+  applySubProductChange,
+} from "@/components/quotation/quick/bajaj/bajaj-quick-handlers";
 import { isHiddenBajajUiRider } from "@/utils/external-medical-aid";
 import {
   extractPostOffices,
@@ -82,6 +90,8 @@ function createInitialBajajValues(): BajajQuickFormValues {
     state: "",
     zone: "",
     duration: "1",
+    policy_period: "1200",
+    selfcoveredflag: "Y",
     sum_insured: "",
     payment_frequency: "FULL",
     policy_start_date: defaultDates.policy_start_date,
@@ -438,44 +448,28 @@ export function BajajQuickQuotationFormClient({
   };
 
   const handleFamilyTypeChange = (nextType: BajajFamilyType) => {
-    setValues((prev) => {
-      if (nextType === "FAMILY") {
-        const si = prev.sum_insured || prev.members[0]?.sum_insured || "";
-        return {
-          ...prev,
-          family_type: nextType,
-          sum_insured: si,
-          members: prev.members.map((m) => ({ ...m, sum_insured: si })),
-        };
-      }
-      return { ...prev, family_type: nextType };
-    });
-    clearError("sum_insured");
+    const result = applyFamilyTypeChange(values, nextType, errors);
+    setValues(result.values);
+    setErrors(result.errors);
   };
 
   const handleProductChange = (uuid: string) => {
-    setValues((prev) => ({
-      ...prev,
-      product_uuid: uuid,
-      sub_product_uuid: "",
-      sum_insured: "",
-      selected_riders: [],
-      rider_flags: {},
-      members: prev.members.map((m) => ({ ...m, sum_insured: "" })),
-    }));
-    clearError("product_uuid");
+    const result = applyProductChange(values, uuid, errors);
+    setValues(result.values);
+    setErrors(result.errors);
   };
 
   const handleSubProductChange = (uuid: string) => {
-    setValues((prev) => ({
-      ...prev,
-      sub_product_uuid: uuid,
-      sum_insured: "",
-      selected_riders: [],
-      rider_flags: {},
-      members: prev.members.map((m) => ({ ...m, sum_insured: "" })),
-    }));
-    clearError("sub_product_uuid");
+    const subObj = (subProductsQuery.data ?? []).find((s) => s.uuid === uuid);
+    const result = applySubProductChange(
+      values,
+      uuid,
+      subObj?.sub_product_name || "",
+      subObj?.raw,
+      errors
+    );
+    setValues(result.values);
+    setErrors(result.errors);
   };
 
   const handleToggleRider = (rider: BajajRiderOption) => {
@@ -529,10 +523,25 @@ export function BajajQuickQuotationFormClient({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const validationErrors = BajajQuickValidation(values, {
-      includeNames: Boolean(values.include_names),
-      sumInsuredOptions,
-    });
+    const selectedSubProductObj = (subProductsQuery.data ?? []).find(
+      (s) => s.uuid === values.sub_product_uuid
+    );
+    const subProductName =
+      selectedSubProductObj?.sub_product_name || "PLAN 9";
+
+    const durationNum = Number(values.duration) || 1;
+    const validationErrors = BajajQuickValidation(
+      {
+        ...values,
+        policy_period: String(durationNum * 1200),
+      },
+      {
+        includeNames: Boolean(values.include_names),
+        sumInsuredOptions,
+        subProductName,
+        subProductRaw: selectedSubProductObj?.raw,
+      }
+    );
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       const firstErr =
@@ -541,12 +550,6 @@ export function BajajQuickQuotationFormClient({
       toast.error(firstErr);
       return;
     }
-
-    const selectedSubProductObj = (subProductsQuery.data ?? []).find(
-      (s) => s.uuid === values.sub_product_uuid
-    );
-    const subProductName =
-      selectedSubProductObj?.sub_product_name || "PLAN 9";
 
     const selectedProductObj = (productsQuery.data ?? []).find(
       (p) => p.uuid === values.product_uuid
@@ -632,11 +635,22 @@ export function BajajQuickQuotationFormClient({
       <PageHeader
         title="Bajaj Quick Quotation"
         description="Instant Bajaj General Insurance quotation with automated pincode zone & rider calculation."
-        breadcrumbs={[
-          { label: "Home", href: paths.quotationHome },
-          { label: "Quote", href: paths.companySelect },
-          { label: "Bajaj Quick Quote" },
-        ]}
+        breadcrumbHomeHref={paths.isPublic ? paths.quotationHome : "/dashboard"}
+        breadcrumbs={
+          paths.isPublic
+            ? [
+                { label: "Quick Quotation", href: paths.companySelect },
+                { label: "Bajaj", href: paths.companySelect },
+                { label: "Health" },
+              ]
+            : [
+                { label: "Dashboard", href: "/dashboard" },
+                { label: "Quote", href: "/admin/quotations" },
+                { label: "Quick Quotation", href: paths.companySelect },
+                { label: "Bajaj", href: paths.companySelect },
+                { label: "Health" },
+              ]
+        }
         badge={
           <span className="inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EAF3FA] px-2.5 py-0.5 text-xs font-semibold text-[#205F99]">
             BAJAJ GENERAL INSURANCE
@@ -719,6 +733,8 @@ export function BajajQuickQuotationFormClient({
                           setValues((prev) => ({
                             ...prev,
                             business_type: opt.id,
+                            specific_disease_waiting_period:
+                              opt.id === "PORTABILITY" ? "24" : "12",
                           }));
                           clearError("business_type");
                         }}
@@ -858,6 +874,7 @@ export function BajajQuickQuotationFormClient({
             setValues((prev) => ({
               ...prev,
               duration: dur,
+              policy_period: String((Number(dur) || 1) * 1200),
               policy_start_date: dates.policy_start_date,
               policy_end_date: dates.policy_end_date,
             }));
@@ -889,6 +906,12 @@ export function BajajQuickQuotationFormClient({
         {/* 3. Members Details */}
         <BajajQuickMemberSection
           familyType={values.family_type}
+          selfCovered={resolveSelfCoveredFlag(values)}
+          onToggleSelfCovered={(checked) => {
+            const result = applySelfCoveredToggle(values, checked, errors);
+            setValues(result.values);
+            setErrors(result.errors);
+          }}
           includeNames={Boolean(values.include_names)}
           onToggleIncludeNames={(checked) =>
             setValues((prev) => ({ ...prev, include_names: checked }))
@@ -924,56 +947,22 @@ export function BajajQuickQuotationFormClient({
             clearError("members");
           }}
           onMemberChange={(idx, patch: Partial<BajajQuickMemberForm>) => {
-            const ridersData = ridersQuery.data ?? [];
-            let instaAutoCleared = false;
+            const result = applyMemberChange(
+              values,
+              idx,
+              patch,
+              undefined,
+              ridersQuery.data ?? [],
+              errors
+            );
+            setValues(result.values);
+            setErrors(result.errors);
 
-            setValues((prev) => {
-              const next = [...prev.members];
-              next[idx] = { ...next[idx], ...patch };
-
-              const anyOver55 = next.some(
-                (m) => Number(m.age) > BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE
-              );
-
-              if (anyOver55) {
-                const instaRider = ridersData.find(
-                  (r) => r.flagKey === "instaShield"
-                );
-                if (
-                  instaRider &&
-                  prev.selected_riders.includes(instaRider.uuid)
-                ) {
-                  instaAutoCleared = true;
-                  const nextSelected = prev.selected_riders.filter(
-                    (id) => id !== instaRider.uuid
-                  );
-                  const synced = syncBajajAddonFlags(
-                    nextSelected,
-                    ridersData,
-                    prev.rider_flags
-                  );
-                  return {
-                    ...prev,
-                    members: next,
-                    selected_riders: nextSelected,
-                    rider_flags: synced.rider_flags,
-                    addon23: synced.addon23,
-                    addon24: synced.addon24,
-                    addon25: synced.addon25,
-                  };
-                }
-              }
-
-              return { ...prev, members: next };
-            });
-
-            if (instaAutoCleared) {
+            if (result.instaAutoCleared) {
               toast.info(
                 `Insta Shield rider unchecked because member age exceeds ${BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE} years.`
               );
             }
-            clearError("members");
-            Object.keys(patch).forEach((k) => clearError(`members.${idx}.${k}`));
           }}
         />
 

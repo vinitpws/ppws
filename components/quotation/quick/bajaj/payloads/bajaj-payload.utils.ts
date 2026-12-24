@@ -3,6 +3,7 @@ import { buildExternalMedicalAidPayload } from "@/utils/external-medical-aid";
 import {
   ageFromDob,
   formatDobIso,
+  generateRandomDobFromAge,
   toNumericValue,
 } from "@/helpers/quotation.helper";
 import type {
@@ -213,9 +214,14 @@ export function buildBajajVariantPayload(
   const hasSpouse = orderedMembers.some((m) =>
     isBajajSpouseRelationValue(m.relation)
   );
-  const hasSelfCover = orderedMembers.some(
+  const memberHasSelf = orderedMembers.some(
     (m) => normalizeBajajRelationValue(m.relation) === "SELF"
   );
+  const hasSelfCover =
+    values.selfcoveredflag !== undefined
+      ? values.selfcoveredflag === true ||
+        String(values.selfcoveredflag).toUpperCase() === "Y"
+      : memberHasSelf;
   const isSelfCoverFlag: "Y" | "N" = hasSelfCover ? "Y" : "N";
   const isProposerFlag: "Y" | "N" = hasSelfCover ? "N" : "Y";
 
@@ -321,15 +327,22 @@ export function buildBajajVariantPayload(
       ? ridersObject
       : buildBajajRidersMap(values, options?.ridersList, isPlan9, resolvedSi);
 
+    const resolvedDobStr =
+      (m.dob || "").trim() || generateRandomDobFromAge(m.age);
+    const resolvedAgeNum =
+      String(m.age ?? "").trim() !== ""
+        ? toNumericValue(m.age)
+        : toNumericValue(ageFromDob(resolvedDobStr));
+
     return {
-      dob: formatDobIso(m.dob),
+      dob: formatDobIso(resolvedDobStr),
       sum_insured: String(resolvedSi),
       relation: normalizedRel,
       isselfcover: memberIsSelfCover,
       is_proposer: memberIsProposer,
       member_id: idx + 1,
       name: (m.name || `MEMBER ${idx + 1}`).toUpperCase(),
-      age: toNumericValue(ageFromDob(m.dob) || m.age),
+      age: resolvedAgeNum,
       gender: (m.gender || inferBajajGenderValue(normalizedRel)).toUpperCase(),
       is_head: idx === 0,
       ...(m.height ? { height: m.height } : {}),

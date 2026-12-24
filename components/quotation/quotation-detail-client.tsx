@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { formatQuotationDateEnIn } from "@/components/quotation/quotation-columns";
 import {
   QuotationDetailSections,
@@ -164,6 +165,14 @@ export function QuotationDetailClient() {
     <div className="flex flex-col min-h-full">
       {/* Enhanced Sticky Top Header */}
       <div className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xs px-3.5 py-3 sm:px-5 sm:py-3.5 2xl:px-6 shadow-2xs space-y-2.5">
+        <Breadcrumb
+          items={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: "Quote", href: "/admin/quotations" },
+            { label: "Quotation Dashboard", href: "/admin/quotations" },
+            { label: quotation.unique_code || "Details" },
+          ]}
+        />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-4">
           {/* Left: Back + Single-line Quotation Number + Badges */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0 flex-1">

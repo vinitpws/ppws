@@ -448,6 +448,7 @@ export function PolicyDetailDrawer({
         open={proofOpen}
         onOpenChange={setProofOpen}
         policyUuid={policy.uuid}
+        riskManagerName={policy.rm_name}
       />
     </Drawer>
   );

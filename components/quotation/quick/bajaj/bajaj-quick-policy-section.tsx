@@ -113,6 +113,10 @@ export function BajajQuickPolicyDetailsSection({
       !selectedSubProductName.toUpperCase().includes("PLAN 2") &&
       Boolean(values.sub_product_uuid));
 
+  const durationOptions = isPlan9Selected
+    ? BAJAJ_DURATION_OPTIONS
+    : BAJAJ_DURATION_OPTIONS.filter((opt) => Number(opt.value) <= 3);
+
   const visibleRiders = riders.filter((r) => {
     if (isHiddenBajajUiRider(r)) return false;
     return isPlan9Selected ? true : !isExternalMedicalAidRider(r);
@@ -129,7 +133,13 @@ export function BajajQuickPolicyDetailsSection({
         {/* Product & Cover Row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <FormFieldLabel required>Product Name</FormFieldLabel>
+            <FormFieldLabel
+              required
+              tooltip="Select the Bajaj health product matching your chosen Family Type (Floater vs Individual)."
+              brandTone="blue"
+            >
+              Product Name
+            </FormFieldLabel>
             <AppSelect
               options={productOptions}
               value={values.product_uuid}
@@ -142,7 +152,13 @@ export function BajajQuickPolicyDetailsSection({
           </div>
 
           <div>
-            <FormFieldLabel required>Sub Product / Plan Variant</FormFieldLabel>
+            <FormFieldLabel
+              required
+              tooltip="Select the plan variant (Plan 1/2 supports 1–3 year tenure; MHCP Plan 9 supports 1–5 years)."
+              brandTone="blue"
+            >
+              Sub Product / Plan Variant
+            </FormFieldLabel>
             <AppSelect
               options={subProductOptions}
               value={values.sub_product_uuid}
@@ -161,7 +177,11 @@ export function BajajQuickPolicyDetailsSection({
 
           {values.family_type === "FAMILY" && (
             <div>
-              <FormFieldLabel required>
+              <FormFieldLabel
+                required
+                tooltip="Shared Sum Insured across all covered family members in Family Floater plans."
+                brandTone="blue"
+              >
                 Family Sum Insured (Shared Cover)
               </FormFieldLabel>
               <AppSelect
@@ -187,9 +207,15 @@ export function BajajQuickPolicyDetailsSection({
           <SectionSubHeader title="Tenure" />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <FormFieldLabel required>Tenure</FormFieldLabel>
+              <FormFieldLabel
+                required
+                tooltip="Choose 1–3 years for Plan 1/2 or 1–5 years for MHCP Plan 9."
+                brandTone="blue"
+              >
+                Tenure
+              </FormFieldLabel>
               <AppSelect
-                options={BAJAJ_DURATION_OPTIONS}
+                options={durationOptions}
                 value={values.duration}
                 onChange={(val) =>
                   onDurationChange(val as "1" | "2" | "3" | "4" | "5")
@@ -208,7 +234,13 @@ export function BajajQuickPolicyDetailsSection({
           <SectionSubHeader title="Location Details" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <FormFieldLabel required>Pincode</FormFieldLabel>
+              <FormFieldLabel
+                required
+                tooltip="Enter a valid 6-digit Indian pincode (cannot start with 0) to auto-resolve City, State, and Bajaj Zone."
+                brandTone="blue"
+              >
+                Pincode
+              </FormFieldLabel>
               <div className="relative">
                 <Input
                   type="text"

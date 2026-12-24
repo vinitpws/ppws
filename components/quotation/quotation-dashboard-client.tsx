@@ -41,6 +41,7 @@ import {
   ChevronDown,
   FileCheck2,
   FileSpreadsheet,
+  Plane,
   Plus,
   Printer,
   RotateCcw,
@@ -383,6 +384,24 @@ export function QuotationDashboardClient() {
                     </p>
                     <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                       Comprehensive quote with all detail
+                    </p>
+                  </div>
+                </Link>
+
+                <Link
+                  href="/admin/quotation/travel/create/bajaj"
+                  onClick={() => setNewQuoteOpen(false)}
+                  className="mt-1 flex w-full items-start gap-3 rounded-lg p-2.5 text-left transition-colors hover:bg-[var(--section-teal)] cursor-pointer"
+                >
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#205F99]">
+                    <Plane className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">
+                      Travel Quotation
+                    </p>
+                    <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                      International &amp; regional travel plans
                     </p>
                   </div>
                 </Link>

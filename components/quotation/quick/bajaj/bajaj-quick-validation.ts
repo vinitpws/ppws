@@ -9,6 +9,7 @@ import {
   computeDefaultPolicyDates,
   dobFromAge,
   formatDateDDMMYYYY,
+  generateRandomDobFromAge,
   getNumericSumInsured,
   parseStrictDob,
   validateMemberRelationDuplicates,
@@ -53,6 +54,8 @@ export const BAJAJ_RELATION_OPTIONS: AppSelectOption[] = [
   { label: "Uncle", value: "UNCLE" },
   { label: "Aunt", value: "AUNT" },
 ];
+
+export const RELATION_OPTIONS = BAJAJ_RELATION_OPTIONS;
 
 export const BAJAJ_DURATION_OPTIONS: AppSelectOption[] = [
   { label: "1 Year", value: "1" },
@@ -162,6 +165,7 @@ export {
   computeDefaultPolicyDates,
   dobFromAge,
   formatDateDDMMYYYY,
+  generateRandomDobFromAge,
   getNumericSumInsured,
   parseStrictDob,
   validateMemberRelationDuplicates,
@@ -181,14 +185,126 @@ export function isBajajSpouseRelation(relation?: string): boolean {
   return upper === "SPOUSE" || upper === "WIFE" || upper === "HUSBAND";
 }
 
-export function isBajajChildRelation(relation?: string): boolean {
-  const upper = normalizeBajajRelation(relation);
+export function isChildRelation(relation?: string): boolean {
+  const norm = String(relation ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z]/g, "");
   return (
-    upper === "SON" ||
-    upper === "DAUGHTER" ||
-    upper === "GRAND-SON" ||
-    upper === "GRAND-DAUGHTER"
+    norm === "SON" ||
+    norm === "DAUGHTER" ||
+    norm === "DAUG" ||
+    norm === "GRANDSON" ||
+    norm === "GRANDDAUGHTER" ||
+    norm === "CHILD"
   );
+}
+
+export const isBajajChildRelation = isChildRelation;
+
+/**
+ * Calculates age in completed years from a DOB string or day/month/year parts.
+ */
+export function calculateAgeFromDob(
+  dobOrDay: string | number,
+  monthArg?: string | number,
+  yearArg?: string | number
+): number | null {
+  if (monthArg !== undefined && yearArg !== undefined) {
+    const day = Number(dobOrDay);
+    const month = Number(monthArg);
+    const year = Number(yearArg);
+    if (
+      !Number.isInteger(day) ||
+      !Number.isInteger(month) ||
+      !Number.isInteger(year) ||
+      day < 1 ||
+      day > 31 ||
+      month < 1 ||
+      month > 12 ||
+      year < 1900 ||
+      year > new Date().getFullYear()
+    ) {
+      return null;
+    }
+    const testDate = new Date(year, month - 1, day);
+    if (
+      testDate.getFullYear() !== year ||
+      testDate.getMonth() !== month - 1 ||
+      testDate.getDate() !== day
+    ) {
+      return null;
+    }
+    const today = new Date();
+    let age = today.getFullYear() - year;
+    const mDiff = today.getMonth() - (month - 1);
+    if (mDiff < 0 || (mDiff === 0 && today.getDate() < day)) {
+      age--;
+    }
+    return age >= 0 ? age : null;
+  }
+
+  const raw = String(dobOrDay ?? "").trim();
+  if (!raw) return null;
+  const isoMatch = /^(\d{4})[-\/](\d{2})[-\/](\d{2})$/.exec(raw);
+  const dmy = isoMatch
+    ? `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`
+    : raw;
+  const derived = ageFromDob(dmy);
+  if (derived === "") return null;
+  const n = Number(derived);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function isMemberAgeOver55(
+  memberOrAge:
+    | number
+    | string
+    | Pick<BajajQuickMemberForm, "age" | "dob" | "dob_day" | "dob_month" | "dob_year">
+): boolean {
+  if (typeof memberOrAge === "number" || typeof memberOrAge === "string") {
+    const n = Number(memberOrAge);
+    return Number.isFinite(n) && n > BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE;
+  }
+  const dobAge = memberOrAge.dob
+    ? calculateAgeFromDob(memberOrAge.dob)
+    : memberOrAge.dob_day && memberOrAge.dob_month && memberOrAge.dob_year
+      ? calculateAgeFromDob(
+          memberOrAge.dob_day,
+          memberOrAge.dob_month,
+          memberOrAge.dob_year
+        )
+      : null;
+  const resolved =
+    dobAge !== null ? dobAge : Number(memberOrAge.age ?? "");
+  return (
+    Number.isFinite(resolved) &&
+    resolved > BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE
+  );
+}
+
+export function getDerivedMaritalStatus(
+  members: Array<{ relation?: string }> = []
+): "M" | "S" {
+  return members.some((m) => isBajajSpouseRelation(m.relation)) ? "M" : "S";
+}
+
+export function resolveSelfCoveredFlag(values: {
+  selfcoveredflag?: "Y" | "N" | boolean;
+  members?: Array<{ relation?: string }>;
+}): boolean {
+  if (values.selfcoveredflag !== undefined) {
+    return (
+      values.selfcoveredflag === true ||
+      String(values.selfcoveredflag).trim().toUpperCase() === "Y"
+    );
+  }
+  if (values.members && values.members.length > 0) {
+    return values.members.some(
+      (m) => normalizeBajajRelation(m.relation) === "SELF"
+    );
+  }
+  return true;
 }
 
 export function isBajajParentRelation(relation?: string): boolean {
@@ -361,22 +477,38 @@ export function extractBajajPremiums(pq: ParsedBajajQuickQuote) {
 export function createBajajQuickSchema(options?: {
   includeNames?: boolean;
   sumInsuredOptions?: AppSelectOption[];
+  subProductName?: string;
+  subProductRaw?: Record<string, any>;
 }) {
   const includeNames = Boolean(options?.includeNames);
   const sumInsuredOptions = options?.sumInsuredOptions ?? [];
   const currentYear = new Date().getFullYear();
+  const planVariant = detectBajajPlanVariant(
+    options?.subProductName,
+    options?.subProductRaw
+  );
+  const maxDuration =
+    planVariant === "PLAN_1" || planVariant === "PLAN_2" ? 3 : 5;
 
   const memberSchema = z.object({
     id: z.string(),
     name: z.string().optional().default(""),
-    age: z.string().optional().default(""),
+    member_name: z.string().optional(),
+    age: z.union([z.string(), z.number()]).optional().default(""),
     dob: z.string().optional().default(""),
-    gender: z.enum(["M", "F"]),
+    dob_day: z.string().optional(),
+    dob_month: z.string().optional(),
+    dob_year: z.string().optional(),
+    gender: z.enum(["M", "F"]).optional().default("M"),
     relation: z
       .string()
       .trim()
       .refine((v) => Boolean(v) && v !== "__", "Relation is required"),
     sum_insured: z.string().optional().default(""),
+    is_head: z.boolean().optional(),
+    riders: z.array(z.string()).optional(),
+    instaShield: z.enum(["Y", "N"]).optional(),
+    insta_shield_conditions: z.record(z.string(), z.any()).nullable().optional(),
     height: z.string().optional(),
     weight: z.string().optional(),
     bmi: z.string().optional(),
@@ -388,26 +520,33 @@ export function createBajajQuickSchema(options?: {
       category_uuid: z
         .string()
         .trim()
-        .min(1, "Category is required"),
-      business_type: z.enum(["NEW BUSINESS", "PORTABILITY"], {
-        message: "Business type is required",
-      }),
+        .min(1, "Product category is required"),
+      business_type: z.enum(
+        ["NEW BUSINESS", "PORTABILITY", "NEW", "PORT"],
+        { message: "Business type is required" }
+      ),
       family_type: z.enum(["FAMILY", "INDIVIDUAL"], {
         message: "Family type is required",
       }),
       product_uuid: z.string().trim().min(1, "Product is required"),
-      sub_product_uuid: z.string().trim().min(1, "Sub product is required"),
-      pincode: z
+      sub_product_uuid: z
         .string()
         .trim()
-        .regex(REGEX_PATTERNS.PINCODE, "Enter a valid 6-digit pincode"),
+        .min(1, "Sub product cover is required"),
+      pincode: z.string().optional().default(""),
+      pin_code: z.string().optional(),
       duration: z
-        .string()
-        .trim()
+        .union([z.string(), z.number()])
         .refine(
-          (val) => Number(val) >= 1,
+          (val) => Number(val) >= 1 && Number.isInteger(Number(val)),
           "Policy term is required"
+        )
+        .refine(
+          (val) => Number(val) <= maxDuration,
+          `Tenure cannot exceed ${maxDuration} years for this plan`
         ),
+      policy_period: z.string().optional(),
+      selfcoveredflag: z.union([z.enum(["Y", "N"]), z.boolean()]).optional(),
       sum_insured: z.string().optional().default(""),
       include_names: z.boolean().optional(),
       members: z
@@ -419,22 +558,85 @@ export function createBajajQuickSchema(options?: {
         ),
     })
     .superRefine((data, ctx) => {
-      // 1. Floater vs Individual Sum Insured & Member Counts
+      // 0. Pincode & Policy Period validation
+      const rawPin = String(data.pincode || data.pin_code || "").trim();
+      if (!rawPin) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["pincode"],
+          message: "Pincode is required",
+        });
+      } else if (!/^\d+$/.test(rawPin)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["pincode"],
+          message: "Pincode must contain only numbers",
+        });
+      } else if (rawPin.length !== 6) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["pincode"],
+          message: "Pincode must be 6 digits",
+        });
+      } else if (!REGEX_PATTERNS.INDIAN_PINCODE.test(rawPin)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["pincode"],
+          message: "Enter a valid 6-digit Indian pincode",
+        });
+      }
+
+      if (data.policy_period !== undefined) {
+        const expectedPeriod = String((Number(data.duration) || 1) * 1200);
+        if (String(data.policy_period).trim() !== expectedPeriod) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["duration"],
+            message: `Policy period must match duration (${expectedPeriod})`,
+          });
+        }
+      }
+
+      // 1. Self Covered & Floater vs Individual Sum Insured & Member Counts
+      const isSelfCovered = resolveSelfCoveredFlag({
+        selfcoveredflag: data.selfcoveredflag,
+        members: data.members,
+      });
+
       if (data.family_type === "FAMILY") {
         if (!data.sum_insured || data.sum_insured.trim() === "__") {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["sum_insured"],
-            message: "Sum insured is required",
+            message: "Please select Sum Insured",
           });
         }
-        if (data.members.length < 2) {
+        if (isSelfCovered && data.members.length < 2) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members"],
             message: "At least 2 members are required for Floater family type",
           });
+        } else if (!isSelfCovered && data.members.length < 3) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["members"],
+            message:
+              "At least 3 members are required when Self Cover is not selected for Floater family type",
+          });
         }
+      }
+
+      const hasSelfMember = data.members.some(
+        (m) => normalizeBajajRelation(m.relation) === "SELF"
+      );
+      if (isSelfCovered && !hasSelfMember) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["members"],
+          message:
+            "At least one member must have Self relation when Self Cover is selected",
+        });
       }
 
       // 2. Duplicate relation enforcement + adult/child count rules
@@ -456,7 +658,7 @@ export function createBajajQuickSchema(options?: {
         const r = normalizeBajajRelation(m.relation);
         return r === "SELF" || isBajajSpouseRelation(r);
       });
-      if (data.family_type === "FAMILY" && !hasAdult) {
+      if (data.family_type === "FAMILY" && isSelfCovered && !hasAdult) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["members"],
@@ -470,7 +672,9 @@ export function createBajajQuickSchema(options?: {
         (m) => normalizeBajajRelation(m.relation) === "SELF"
       );
       const headMember =
-        selfIndex >= 0 ? data.members[selfIndex] : data.members[0];
+        selfIndex >= 0
+          ? data.members[selfIndex]
+          : data.members.find((m) => m.is_head) || data.members[0];
       const selfSI = getNumericSumInsured(
         headMember?.sum_insured,
         sumInsuredOptions
@@ -480,120 +684,210 @@ export function createBajajQuickSchema(options?: {
       const spouseMember = data.members.find((m) =>
         isBajajSpouseRelation(m.relation)
       );
-      const selfBirth = selfMember ? parseStrictDob(selfMember.dob) : null;
-      const spouseBirth = spouseMember ? parseStrictDob(spouseMember.dob) : null;
+      const selfBirth = selfMember?.dob ? parseStrictDob(selfMember.dob) : null;
+      const spouseBirth = spouseMember?.dob
+        ? parseStrictDob(spouseMember.dob)
+        : null;
+
+      const ADULT_REQUIRED_RELATIONS = new Set([
+        "SELF",
+        "SPOUSE",
+        "FATHER",
+        "MOTHER",
+        "FATHERINLAW",
+        "MOTHERINLAW",
+      ]);
 
       // 3. Per-member field & cross-field age/name/SI rules
       data.members.forEach((m, idx) => {
         const rel = normalizeBajajRelation(m.relation);
+        const relNorm = rel.replace(/[^A-Z]/g, "");
 
         // Name check when includeNames is enabled
         if (includeNames) {
-          const trimmedName = (m.name || "").trim();
+          const trimmedName = String(m.member_name ?? m.name ?? "").trim();
           if (trimmedName.length < 3) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "name"],
-              message: "Member name must be at least 3 characters",
+              message: "Name must be at least 3 characters",
             });
+            if (m.member_name !== undefined) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["members", idx, "member_name"],
+                message: "Name must be at least 3 characters",
+              });
+            }
           } else if (!isValidAlphaName(trimmedName)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "name"],
-              message: "Member name must contain letters and spaces only",
+              message: "Numbers and special characters are not allowed",
             });
+            if (m.member_name !== undefined) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["members", idx, "member_name"],
+                message: "Numbers and special characters are not allowed",
+              });
+            }
           }
         }
 
-        // Strict DOB range & calendar validity check
+        // Age & DOB check (accepts dob, dob_day+dob_month+dob_year, or numeric age 0..120)
         const dobTrimmed = (m.dob || "").trim();
-        const dobMatch = REGEX_PATTERNS.DATE_DMY_FLEX.exec(dobTrimmed);
+        const hasSplitDob = Boolean(
+          m.dob_day?.trim() || m.dob_month?.trim() || m.dob_year?.trim()
+        );
+        const rawAgeStr = String(m.age ?? "").trim();
+        const hasRawAge = rawAgeStr !== "";
 
-        if (!dobTrimmed) {
+        let resolvedAge: number | null = null;
+        let resolvedBirthDate: Date | null = null;
+
+        if (dobTrimmed) {
+          const dobMatch = REGEX_PATTERNS.DATE_DMY_FLEX.exec(dobTrimmed);
+          if (!dobMatch) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["members", idx, "dob"],
+              message: "Use DD-MM-YYYY format",
+            });
+          } else {
+            const day = Number(dobMatch[1]);
+            const month = Number(dobMatch[2]);
+            const year = Number(dobMatch[3]);
+            const outOfRange =
+              day < 1 ||
+              day > 31 ||
+              month < 1 ||
+              month > 12 ||
+              year < 1900 ||
+              year > currentYear;
+
+            const birthDate = outOfRange ? null : parseStrictDob(dobTrimmed);
+            if (!birthDate) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["members", idx, "dob"],
+                message: "Invalid date",
+              });
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["members", idx, "dob_day"],
+                message: "Invalid date",
+              });
+            } else {
+              resolvedBirthDate = birthDate;
+              resolvedAge = calculateAgeFromDob(dobTrimmed);
+            }
+          }
+        } else if (hasSplitDob) {
+          const splitAge = calculateAgeFromDob(
+            m.dob_day || "",
+            m.dob_month || "",
+            m.dob_year || ""
+          );
+          if (splitAge === null) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["members", idx, "dob_day"],
+              message: "Invalid date",
+            });
+          } else {
+            resolvedAge = splitAge;
+          }
+        } else if (hasRawAge) {
+          const numericAge = Number(rawAgeStr);
+          if (!Number.isFinite(numericAge) || numericAge < 0 || numericAge > 120) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["members", idx, "age"],
+              message: "Please select a valid age",
+            });
+          } else {
+            resolvedAge = numericAge;
+          }
+        } else {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["members", idx, "dob"],
             message: "Date of Birth is required",
           });
-        } else if (!dobMatch) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ["members", idx, "dob"],
-            message: "Use DD-MM-YYYY format",
+            path: ["members", idx, "age"],
+            message: "Age is required",
           });
-        } else {
-          const day = Number(dobMatch[1]);
-          const month = Number(dobMatch[2]);
-          const year = Number(dobMatch[3]);
-          const outOfRange =
-            day < 1 ||
-            day > 31 ||
-            month < 1 ||
-            month > 12 ||
-            year < 1900 ||
-            year > currentYear;
+        }
 
-          const birthDate = outOfRange ? null : parseStrictDob(dobTrimmed);
-          if (!birthDate) {
+        if (resolvedAge !== null) {
+          if (resolvedAge < 0 || resolvedAge > 120) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
-              path: ["members", idx, "dob"],
-              message: "Enter a valid past Date of Birth (DD/MM/YYYY)",
+              path: ["members", idx, "age"],
+              message: "Please select a valid age",
             });
-          } else {
-            const derivedAge = Number(ageFromDob(dobTrimmed));
-            const ageDays = ageInDaysFromDob(dobTrimmed);
-
-            if (isBajajChildRelation(rel)) {
-              if (ageDays === null || ageDays < BAJAJ_CHILD_MIN_DAYS) {
+          } else if (isChildRelation(rel)) {
+            const ageDays = dobTrimmed ? ageInDaysFromDob(dobTrimmed) : null;
+            if (ageDays !== null && ageDays < BAJAJ_CHILD_MIN_DAYS) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["members", idx, "dob"],
+                message: "Son/Daughter must be at least 3 months (91 days) old",
+              });
+            } else if (resolvedAge > BAJAJ_CHILD_MAX_AGE) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["members", idx, "age"],
+                message: "Child age must be less than 30",
+              });
+              if (dobTrimmed) {
                 ctx.addIssue({
                   code: z.ZodIssueCode.custom,
                   path: ["members", idx, "dob"],
-                  message: "Son/Daughter must be at least 3 months (91 days) old",
-                });
-              } else if (isNaN(derivedAge) || derivedAge > BAJAJ_CHILD_MAX_AGE) {
-                ctx.addIssue({
-                  code: z.ZodIssueCode.custom,
-                  path: ["members", idx, "dob"],
-                  message: `Son/Daughter age must not exceed ${BAJAJ_CHILD_MAX_AGE} years`,
-                });
-              } else if (
-                (selfBirth && birthDate <= selfBirth) ||
-                (spouseBirth && birthDate <= spouseBirth)
-              ) {
-                ctx.addIssue({
-                  code: z.ZodIssueCode.custom,
-                  path: ["members", idx, "dob"],
-                  message: "Child must be younger than Self/Spouse",
-                });
-              }
-            } else if (isBajajParentRelation(rel)) {
-              if (
-                isNaN(derivedAge) ||
-                derivedAge < BAJAJ_ADULT_MIN_AGE ||
-                derivedAge > BAJAJ_ADULT_MAX_AGE
-              ) {
-                ctx.addIssue({
-                  code: z.ZodIssueCode.custom,
-                  path: ["members", idx, "dob"],
-                  message: "Parent age must be between 18 and 99 years",
-                });
-              } else if (selfBirth && birthDate >= selfBirth) {
-                ctx.addIssue({
-                  code: z.ZodIssueCode.custom,
-                  path: ["members", idx, "dob"],
-                  message: "Father/Mother must be older than Self",
+                  message: "Child age must be less than 30",
                 });
               }
             } else if (
-              isNaN(derivedAge) ||
-              derivedAge < BAJAJ_ADULT_MIN_AGE ||
-              derivedAge > BAJAJ_ADULT_MAX_AGE
+              resolvedBirthDate &&
+              ((selfBirth && resolvedBirthDate <= selfBirth) ||
+                (spouseBirth && resolvedBirthDate <= spouseBirth))
             ) {
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ["members", idx, "dob"],
-                message: "Self/Spouse age must be between 18 and 99 years",
+                message: "Child must be younger than Self/Spouse",
+              });
+            }
+          } else if (ADULT_REQUIRED_RELATIONS.has(relNorm)) {
+            if (resolvedAge < BAJAJ_ADULT_MIN_AGE) {
+              const msg = isBajajParentRelation(rel)
+                ? "Parent age must be between 18 and 99 years"
+                : "Adult member must be at least 18 years old";
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["members", idx, "age"],
+                message: msg,
+              });
+              if (dobTrimmed) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  path: ["members", idx, "dob"],
+                  message: msg,
+                });
+              }
+            } else if (
+              isBajajParentRelation(rel) &&
+              resolvedBirthDate &&
+              selfBirth &&
+              resolvedBirthDate >= selfBirth
+            ) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["members", idx, "dob"],
+                message: "Father/Mother must be older than Self",
               });
             }
           }
@@ -606,7 +900,7 @@ export function createBajajQuickSchema(options?: {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["members", idx, "sum_insured"],
-              message: "Member sum insured is required",
+              message: "Please select Sum Insured",
             });
           } else if (
             selfSI > 0 &&
@@ -630,6 +924,8 @@ export function BajajQuickValidation(
   options?: {
     includeNames?: boolean;
     sumInsuredOptions?: AppSelectOption[];
+    subProductName?: string;
+    subProductRaw?: Record<string, any>;
   }
 ): Record<string, string> {
   const schema = createBajajQuickSchema(options);
@@ -660,11 +956,17 @@ export function buildBajajEditFormData(
     zone: getZoneCodeValue(fd.zone) || fd.zone,
     members: (fd.members || []).map((m, idx) => {
       const normalizedRel = normalizeBajajRelation(m.relation);
+      const resolvedDob = (
+        m.dob ||
+        generateRandomDobFromAge(m.age) ||
+        dobFromAge(m.age)
+      ).replace(/\//g, "-");
       return {
         ...m,
         id: m.id || `bj_edit_${idx}_${Date.now()}`,
         relation: normalizedRel,
-        dob: (m.dob || dobFromAge(m.age)).replace(/\//g, "-"),
+        dob: resolvedDob,
+        age: m.age || ageFromDob(resolvedDob),
         gender: m.gender || inferBajajGender(normalizedRel),
       };
     }),

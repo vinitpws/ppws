@@ -6,6 +6,10 @@ import {
   normalizeProposalInput,
   parseAnyDateToParts,
 } from "@/components/policy/gc/gc-proposal.utils";
+import {
+  autoFillGcNominees,
+  normalizeGcRelationCode as normalizeSharedGcRelationCode,
+} from "@/components/policy/gc/gc-nominee.utils";
 import { validateAadhaarField, validatePanField } from "@/lib/regex";
 import type {
   GcRenewDetailsPayload,
@@ -76,7 +80,7 @@ export function normalizeIsoDateString(raw: unknown): string {
 
 /**
  * Ensures member relations are uppercased and auto-fills missing primary nominees
- * (SELF <-> SPOUSE bidirectional sync, and fallback to SELF for children/parents).
+ * using the shared GC nominee pairing rules.
  */
 export function fixStep4NomineesAndRelations(
   members: GcStep4MemberValues[],
@@ -84,90 +88,11 @@ export function fixStep4NomineesAndRelations(
 ): GcStep4MemberValues[] {
   const normalized = members.map((m) => ({
     ...m,
-    relation: String(m.relation || "").trim().toUpperCase(),
+    relation: normalizeSharedGcRelationCode(m.relation),
     nominees: Array.isArray(m.nominees) ? [...m.nominees] : [],
   }));
 
-  const selfMember = normalized.find((m) => m.relation === "SELF") || normalized[0];
-  const spouseMember = normalized.find(
-    (m) => m.relation === "SPOU" || m.relation === "SPOUSE"
-  );
-
-  const getFullName = (m?: GcStep4MemberValues) =>
-    m
-      ? [m.first_name, m.middle_name, m.last_name]
-          .map((x) => x.trim())
-          .filter(Boolean)
-          .join(" ")
-          .toUpperCase()
-      : "";
-
-  const selfName =
-    getFullName(selfMember) ||
-    [step1?.first_name, step1?.middle_name, step1?.last_name]
-      .filter(Boolean)
-      .join(" ")
-      .toUpperCase();
-  const selfDob =
-    selfMember?.dob?.day ? selfMember.dob : step1?.dob || { day: "", month: "", year: "" };
-
-  return normalized.map((m) => {
-    const primary = m.nominees[0];
-    const hasNominee = Boolean(
-      primary &&
-        (primary.nominee_name.trim() ||
-          primary.nominee_relation.trim() ||
-          primary.nominee_dob?.day)
-    );
-
-    if (hasNominee) {
-      return m;
-    }
-
-    if (m.relation === "SELF" && spouseMember) {
-      return {
-        ...m,
-        nominees: [
-          {
-            id: primary?.id || `nom-${m.id}-0`,
-            nominee_name: getFullName(spouseMember),
-            nominee_dob: { ...spouseMember.dob },
-            nominee_relation: "SPOUSE",
-          },
-        ],
-      };
-    }
-
-    if ((m.relation === "SPOUSE" || m.relation === "SPOU") && selfMember) {
-      return {
-        ...m,
-        nominees: [
-          {
-            id: primary?.id || `nom-${m.id}-0`,
-            nominee_name: selfName,
-            nominee_dob: { ...selfDob },
-            nominee_relation: "SPOUSE",
-          },
-        ],
-      };
-    }
-
-    if (m.relation !== "SELF" && selfName && selfDob.day) {
-      return {
-        ...m,
-        nominees: [
-          {
-            id: primary?.id || `nom-${m.id}-0`,
-            nominee_name: selfName,
-            nominee_dob: { ...selfDob },
-            nominee_relation: "",
-          },
-        ],
-      };
-    }
-
-    return m;
-  });
+  return autoFillGcNominees(normalized, { step1 }).members;
 }
 
 export function buildPrefilledFieldsSet(record: GcProposalRecord): Set<string> {
@@ -814,7 +739,7 @@ export function buildStep4MembersFromRenewalQuote(
 ): GcStep4MemberValues[] {
   if (quote.members.length === 0) return existingMembers;
 
-  return quote.members.map((qm, idx) => {
+  const builtMembers = quote.members.map((qm, idx) => {
     const existing = existingMembers[idx] || createEmptyMember(idx);
     const hasName = Boolean(existing.first_name?.trim());
     const nameParts = qm.memberName
@@ -851,4 +776,6 @@ export function buildStep4MembersFromRenewalQuote(
         (qm.netPremium > 0 ? String(qm.netPremium) : ""),
     };
   });
+
+  return autoFillGcNominees(builtMembers).members;
 }

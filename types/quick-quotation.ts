@@ -133,11 +133,19 @@ export type BajajPaymentFrequency =
 export interface BajajQuickMemberForm {
   id: string;
   name: string;
+  member_name?: string;
   age: string;
   dob: string;
+  dob_day?: string;
+  dob_month?: string;
+  dob_year?: string;
   gender: "M" | "F";
   relation: string;
   sum_insured: string;
+  is_head?: boolean;
+  riders?: string[];
+  instaShield?: "Y" | "N";
+  insta_shield_conditions?: Record<string, any> | null;
   height?: string;
   weight?: string;
   bmi?: string;
@@ -193,6 +201,11 @@ export interface BajajQuickFormValues {
   state: string;
   zone: string;
   duration: "1" | "2" | "3" | "4" | "5";
+  policy_period?: string;
+  plan?: string;
+  sub_plan?: string;
+  sub_product_type?: string;
+  selfcoveredflag?: "Y" | "N" | boolean;
   sum_insured: string;
   payment_frequency?: BajajPaymentFrequency;
   policy_start_date?: string;

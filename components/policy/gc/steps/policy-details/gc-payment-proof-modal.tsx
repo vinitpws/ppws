@@ -2,9 +2,11 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -14,6 +16,7 @@ import { PolicyAnimatedLogo } from "@/components/policy/gc/steps/policy-details/
 import { inr } from "@/components/policy/gc/steps/policy-details/gc-policy-shared";
 import { copyPolicyText } from "@/helpers/policy.helper";
 import { useGcProposalQuery } from "@/queries/policy/gc-proposal.queries";
+import { getRiskManagerNameByUuid } from "@/queries/policy/policy.queries";
 import type { GcProposalRecord } from "@/types/gc-proposal";
 import type { BajajProposalRecord } from "@/types/bajaj-proposal";
 import {
@@ -23,6 +26,7 @@ import {
   Landmark,
   Loader2,
   ReceiptText,
+  X,
 } from "lucide-react";
 
 export function GcPaymentGatewayBadge({
@@ -248,7 +252,24 @@ export interface GcPaymentProofModalProps {
   bajajProposal?: BajajProposalRecord | null;
   brand?: "gc" | "bajaj";
   policyUuid?: string;
+  riskManagerName?: string;
   isLoading?: boolean;
+}
+
+function extractRiskManagerText(val: unknown): string {
+  if (!val) return "";
+  if (typeof val === "string") return val.replace(/\s+/g, " ").trim();
+  if (typeof val === "object") {
+    const obj = val as Record<string, unknown>;
+    const combined = [obj.first_name, obj.middle_name, obj.last_name]
+      .filter((p) => typeof p === "string" && p.trim())
+      .join(" ");
+    if (combined) return combined.replace(/\s+/g, " ").trim();
+    return String(obj.name || obj.full_name || obj.rm_name || "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  return "";
 }
 
 export function GcPaymentProofModal({
@@ -258,6 +279,7 @@ export function GcPaymentProofModal({
   bajajProposal,
   brand: explicitBrand,
   policyUuid,
+  riskManagerName: explicitRiskManagerName,
   isLoading: externalLoading = false,
 }: GcPaymentProofModalProps) {
   const pathname = usePathname() || "";
@@ -365,13 +387,39 @@ export function GcPaymentProofModal({
     raw?.payment_date || receipt?.paid_at
   );
 
-  const riskManager = String(
-    raw?.risk_manager ||
-    raw?.risk_manager_name ||
-    gcProposal?.step1?.rm_name ||
-    bajajProposal?.step1?.risk_manager_name ||
-    ""
+  const directRiskManager =
+    extractRiskManagerText(raw?.risk_manager) ||
+    extractRiskManagerText(raw?.risk_manager_name) ||
+    extractRiskManagerText(raw?.rm_name) ||
+    extractRiskManagerText(raw?.assigned_rm) ||
+    extractRiskManagerText(raw?.proposer?.risk_manager) ||
+    extractRiskManagerText(gcProposal?.step1?.rm_name) ||
+    extractRiskManagerText(bajajProposal?.step1?.risk_manager_name) ||
+    extractRiskManagerText(
+      explicitRiskManagerName && explicitRiskManagerName !== "—"
+        ? explicitRiskManagerName
+        : ""
+    );
+
+  const resolvedRmUuid = String(
+    raw?.risk_manager_uuid ||
+      raw?.rm_uuid ||
+      raw?.proposer?.risk_manager_uuid ||
+      gcProposal?.step1?.rm_uuid ||
+      bajajProposal?.step1?.risk_manager_uuid ||
+      ""
   ).trim();
+
+  const rmLookupQuery = useQuery({
+    queryKey: ["leader", "risk-manager-detail", resolvedRmUuid],
+    enabled: Boolean(open && !directRiskManager && resolvedRmUuid),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+    queryFn: () => getRiskManagerNameByUuid(resolvedRmUuid),
+  });
+
+  const riskManager =
+    directRiskManager || String(rmLookupQuery.data || "").trim();
 
   const fibeOrderStatus = String(
     raw?.fibe_order_status || "DISBURSED"
@@ -394,7 +442,17 @@ export function GcPaymentProofModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden bg-[var(--surface)]">
+      <DialogContent
+        hideCloseButton
+        className="sm:max-w-[600px] p-0 overflow-visible bg-[var(--surface)]"
+      >
+        <DialogClose
+          aria-label="Close"
+          className="absolute -top-3 -right-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] shadow-md transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+        >
+          <X className="h-4 w-4" />
+        </DialogClose>
+
         <DialogHeader className="sr-only">
           <DialogTitle>Proof of Payment</DialogTitle>
           <DialogDescription>
@@ -403,7 +461,7 @@ export function GcPaymentProofModal({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 px-6">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl py-16 px-6">
             <Loader2
               className={`h-8 w-8 animate-spin ${
                 isBajaj ? "text-[#0277BD]" : "text-[#C83E4D]"
@@ -414,9 +472,9 @@ export function GcPaymentProofModal({
             </p>
           </div>
         ) : (
-          <div className="max-h-[88dvh] sm:max-h-[85vh] overflow-y-auto">
+          <div className="max-h-[88dvh] sm:max-h-[85vh] overflow-y-auto rounded-2xl">
             {/* Centered Clean White Receipt Header */}
-            <div className="border-b border-[var(--border-light)] bg-[var(--surface)] px-4 sm:px-6 pt-5 pb-5 sm:pb-6 text-center">
+            <div className="border-b border-[var(--border-light)] bg-[var(--surface)] px-4 sm:px-6 pt-6 pb-5 sm:pb-6 text-center">
               {/* Centered Brand Logo Pill */}
               <div className="flex justify-center mb-4">
                 {isGeneraliCentral ? (

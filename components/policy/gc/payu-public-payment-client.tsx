@@ -59,6 +59,7 @@ interface PublicReceipt {
   amount: string | number;
   proposalNo: string;
   time: string;
+  riskManager?: string;
 }
 
 type PagePhase =
@@ -225,6 +226,13 @@ export function GcPublicPayuPaymentClient({
               "-"
           ) || "-",
         time: String(raw.payment_date || new Date().toLocaleString("en-IN")),
+        riskManager:
+          String(
+            raw.risk_manager ||
+              raw.risk_manager_name ||
+              raw.rm_name ||
+              ""
+          ).trim() || undefined,
       };
     },
     [decodedJwt?.amount, effectiveId, queryParams?.PGTransactionID, queryParams?.TransactionID, queryParams?.mihpayid, queryParams?.txnid]
@@ -697,6 +705,7 @@ export function GcPublicPayuPaymentClient({
             gatewayId: receipt?.pgId || "—",
             proposalNumber: receipt?.proposalNo || effectiveId || "—",
             paidAt: receipt?.time || "",
+            riskManager: receipt?.riskManager,
             statusLabel: "Success",
             pillText: "Payment already done",
           }}
@@ -836,6 +845,7 @@ export function GcPublicPayuPaymentClient({
             gatewayId: receipt.pgId,
             proposalNumber: receipt.proposalNo,
             paidAt: receipt.time,
+            riskManager: receipt.riskManager,
             statusLabel: "Success",
             pillText: "Payment Confirmed",
           }}

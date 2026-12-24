@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getRiskManagerNameByUuid } from "@/queries/policy/policy.queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -497,9 +499,26 @@ export function BajajStep8Payment({
   const resolvedPaidAt =
     confirmedSuccess?.paidAt ||
     String(raw.payment_date || proposal.updated_at || "");
+  const directRiskManager = String(
+    (typeof raw.risk_manager === "string"
+      ? raw.risk_manager
+      : raw.risk_manager?.name) ||
+      raw.risk_manager_name ||
+      proposal.step1.risk_manager_name ||
+      ""
+  ).trim();
+  const rmUuidForLookup = String(
+    raw.risk_manager_uuid || proposal.step1.risk_manager_uuid || ""
+  ).trim();
+  const rmLookupQuery = useQuery({
+    queryKey: ["leader", "risk-manager-detail", rmUuidForLookup],
+    enabled: Boolean(!directRiskManager && rmUuidForLookup),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+    queryFn: () => getRiskManagerNameByUuid(rmUuidForLookup),
+  });
   const resolvedRiskManager =
-    String(raw.risk_manager || proposal.step1.risk_manager_name || "").trim() ||
-    undefined;
+    directRiskManager || String(rmLookupQuery.data || "").trim() || undefined;
 
   return (
     <div className="space-y-4 sm:space-y-5">

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getRiskManagerNameByUuid } from "@/queries/policy/policy.queries";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -232,9 +234,26 @@ export function Step8Payment({
   const proposalNumberDisplay =
     proposal.proposal_number ||
     String(proposal.raw?.proposal_id || proposal.policy_uuid);
-  const riskManagerDisplay = String(
-    proposal.raw?.risk_manager || proposal.step1.rm_name || ""
+  const directRiskManagerDisplay = String(
+    (typeof proposal.raw?.risk_manager === "string"
+      ? proposal.raw.risk_manager
+      : proposal.raw?.risk_manager?.name) ||
+      proposal.raw?.risk_manager_name ||
+      proposal.step1.rm_name ||
+      ""
   ).trim();
+  const rmUuidForLookup = String(
+    proposal.raw?.risk_manager_uuid || proposal.step1.rm_uuid || ""
+  ).trim();
+  const rmLookupQuery = useQuery({
+    queryKey: ["leader", "risk-manager-detail", rmUuidForLookup],
+    enabled: Boolean(!directRiskManagerDisplay && rmUuidForLookup),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+    queryFn: () => getRiskManagerNameByUuid(rmUuidForLookup),
+  });
+  const riskManagerDisplay =
+    directRiskManagerDisplay || String(rmLookupQuery.data || "").trim();
 
   // Live 1s countdown for shareable link expiry & consumed session lock
   useEffect(() => {

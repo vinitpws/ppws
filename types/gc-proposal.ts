@@ -302,6 +302,7 @@ export interface GcPolicyIssuanceResult {
   end_date?: string;
   client_name?: string;
   premium?: number;
+  message?: string;
 }
 
 export interface GcProposalRecord {

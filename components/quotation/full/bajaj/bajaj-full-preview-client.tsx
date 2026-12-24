@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/ui/app-select";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { AgentDetailsPopup } from "@/components/quotation/quick/agent-details-popup";
 import {
   DURATION_OPTIONS,
@@ -724,6 +725,26 @@ export function BajajFullQuotationPreviewClient() {
       />
 
       <div className="p-3 sm:p-4 2xl:p-6 w-full space-y-3.5 sm:space-y-4 2xl:space-y-5">
+        <Breadcrumb
+          items={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: "Quote", href: "/admin/quotations" },
+            {
+              label: "Full Quotation",
+              href: "/admin/quotations/full-quotations/create",
+            },
+            {
+              label: "Bajaj",
+              href: "/admin/quotations/full-quotations/create",
+            },
+            {
+              label: "Health",
+              href: "/admin/quotation/full-quotations/create/bajaj?edit=1",
+            },
+            { label: "Preview" },
+          ]}
+        />
+
         {/* Top Mobile/Desktop Back Strip (Outside Hero Banner) */}
         <div className="flex items-center justify-between gap-2">
           <Button

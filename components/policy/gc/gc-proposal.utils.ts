@@ -1,5 +1,9 @@
 import type { AppSelectOption } from "@/components/ui/app-select";
 import { isValidHttpUrl, isValidUuid } from "@/lib/regex";
+import {
+  autoFillGcNominees,
+  normalizeGcNomineeRelationCode,
+} from "@/components/policy/gc/gc-nominee.utils";
 import type {
   GcAddressBlock,
   GcDateParts,
@@ -88,8 +92,8 @@ export const NOMINEE_RELATION_OPTIONS: AppSelectOption[] = [
   { label: "DAUGHTER", value: "DAUG" },
   { label: "FATHER", value: "FATH" },
   { label: "MOTHER", value: "MOTH" },
-  { label: "BROTHER", value: "BROTHER" },
-  { label: "SISTER", value: "SISTER" },
+  { label: "BROTHER", value: "BROT" },
+  { label: "SISTER", value: "SIST" },
   { label: "OTHER", value: "OTHER" },
 ];
 
@@ -885,11 +889,9 @@ export function mapProposalApiToRecord(
                   nominee_dob: parseAnyDateToParts(
                     n?.nominee_dob || n?.dob
                   ),
-                  nominee_relation: String(
+                  nominee_relation: normalizeGcNomineeRelationCode(
                     n?.nominee_relation || n?.relation || ""
-                  )
-                    .trim()
-                    .toUpperCase(),
+                  ),
                 }))
               : [createEmptyNominee(0)];
 
@@ -1103,6 +1105,8 @@ export function mapProposalApiToRecord(
         })
       : [createEmptyMember(0)];
 
+  const syncedMembers = autoFillGcNominees(members, { step1 }).members;
+
   const ckycVerified = Boolean(
     d?.ckyc_verified ||
       d?.is_ckyc_verified ||
@@ -1213,16 +1217,16 @@ export function mapProposalApiToRecord(
     is_non_stp: members.some((m) => m.medical_loading_enabled),
     is_existing_policy: Boolean(
       d?.is_existing_policy ||
-        String(d?.client_status || "").toUpperCase() === "EXISTING" &&
-          Boolean(d?.policy_number)
+        (String(d?.client_status || "").toUpperCase() === "EXISTING" &&
+          Boolean(d?.policy_number))
     ),
-    is_issued: Boolean(d?.policy_number || d?.is_issued),
+    is_issued: Boolean(String(d?.policy_number || "").trim()),
     ckyc_verified: ckycVerified,
     payment_status,
     step1,
     step2,
     step3,
-    members,
+    members: syncedMembers,
     step41,
     premium_breakdown: hydratedPremiumBreakdown,
     ckyc: {
