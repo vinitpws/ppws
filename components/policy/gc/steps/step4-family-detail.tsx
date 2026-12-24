@@ -100,6 +100,8 @@ interface Step4FamilyDetailProps {
   members: GcStep4MemberValues[];
   subProductUuid: string;
   productName?: string;
+  planType?: string;
+  requirePrimaryPanUploadAndIncome?: boolean;
   isExistingPolicy: boolean;
   onChangeMembers: (next: GcStep4MemberValues[]) => void;
   onToggleExistingPolicy: (next: boolean) => void;
@@ -117,6 +119,8 @@ export function Step4FamilyDetail({
   members,
   subProductUuid,
   productName = "FG HEALTH ABSOLUTE",
+  planType,
+  requirePrimaryPanUploadAndIncome = false,
   isExistingPolicy,
   onChangeMembers,
   onToggleExistingPolicy,
@@ -126,6 +130,10 @@ export function Step4FamilyDetail({
   onSaveExistingPolicy,
   isSaving,
 }: Step4FamilyDetailProps) {
+  const isFloaterPlan = useMemo(() => {
+    const upper = String(planType || "").trim().toUpperCase();
+    return upper.includes("FAMILY") || upper.includes("FLOATER");
+  }, [planType]);
   const [openIndex, setOpenIndex] = useState<number>(0);
   const [errorsByIndex, setErrorsByIndex] = useState<
     Record<number, FieldErrors>
@@ -266,24 +274,43 @@ export function Step4FamilyDetail({
         ? getDefaultGenderForGcRelation(String(val || ""), headMember?.gender)
         : "";
 
-    const nextMembers = members.map((m, i) =>
-      i === mIdx
-        ? {
-            ...m,
-            [field]: val,
-            ...(field === "relation" && inferredGender
-              ? { gender: inferredGender }
+    const nextMembers = members.map((m, i) => {
+      if (i === mIdx) {
+        return {
+          ...m,
+          [field]: val,
+          ...(field === "relation" && inferredGender
+            ? { gender: inferredGender }
+            : {}),
+          ...(field === "relation" && val === "PROPOSER"
+            ? { is_proposer_only: true }
+            : field === "relation"
+              ? { is_proposer_only: false }
               : {}),
-            ...(field === "relation" && val === "PROPOSER"
-              ? { is_proposer_only: true }
-              : field === "relation"
-                ? { is_proposer_only: false }
-                : {}),
-          }
-        : m
-    );
+        };
+      }
+      if (field === "sum_insured" && isFloaterPlan) {
+        return { ...m, sum_insured: String(val || "") };
+      }
+      return m;
+    });
     onChangeMembers(nextMembers);
     clearMemberError(mIdx, field);
+    if (field === "sum_insured" && isFloaterPlan) {
+      setErrorsByIndex((prev) => {
+        let changed = false;
+        const copy = { ...prev };
+        members.forEach((_, idx) => {
+          if (copy[idx]?.sum_insured) {
+            changed = true;
+            const mCopy = { ...copy[idx] };
+            delete mCopy.sum_insured;
+            copy[idx] = mCopy;
+          }
+        });
+        return changed ? copy : prev;
+      });
+    }
     if (field === "relation" && inferredGender) {
       clearMemberError(mIdx, "gender");
     }
@@ -377,7 +404,11 @@ export function Step4FamilyDetail({
 
   const handleAddMember = () => {
     const nextIdx = members.length;
-    onChangeMembers([...members, createEmptyMember(nextIdx)]);
+    const newMember = createEmptyMember(nextIdx);
+    if (isFloaterPlan && members[0]?.sum_insured) {
+      newMember.sum_insured = members[0].sum_insured;
+    }
+    onChangeMembers([...members, newMember]);
     setOpenIndex(nextIdx);
   };
 
@@ -532,8 +563,10 @@ export function Step4FamilyDetail({
   const finalizeAllMembersAndAdvance = async (
     latestMembers: GcStep4MemberValues[]
   ) => {
-    const { errorsByIndex: allErrs, firstInvalidIndex } =
-      validateAllGcMembers(latestMembers);
+    const { errorsByIndex: allErrs, firstInvalidIndex } = validateAllGcMembers(
+      latestMembers,
+      { requirePrimaryPanUploadAndIncome }
+    );
 
     if (firstInvalidIndex !== null) {
       setErrorsByIndex(allErrs);
@@ -616,7 +649,9 @@ export function Step4FamilyDetail({
 
   const handleMemberNext = async (idx: number) => {
     const member = members[idx];
-    const errs = validateGcMember(member, idx);
+    const errs = validateGcMember(member, idx, {
+      requirePrimaryPanUploadAndIncome,
+    });
 
     if (Object.keys(errs).length > 0) {
       setErrorsByIndex((prev) => ({ ...prev, [idx]: errs }));
@@ -1049,8 +1084,13 @@ export function Step4FamilyDetail({
                       </div>
 
                       <div>
-                        <FormFieldLabel required={false}>
-                          Gross Income (Optional)
+                        <FormFieldLabel
+                          required={idx === 0 && requirePrimaryPanUploadAndIncome}
+                        >
+                          Gross Income
+                          {idx === 0 && requirePrimaryPanUploadAndIncome
+                            ? ""
+                            : " (Optional)"}
                         </FormFieldLabel>
                         <Input
                           inputMode="numeric"
@@ -1063,7 +1103,9 @@ export function Step4FamilyDetail({
                             )
                           }
                           placeholder="Annual income"
+                          error={mErrors.gross_income}
                         />
+                        <FormFieldError message={mErrors.gross_income} />
                       </div>
                     </div>
 
@@ -1197,12 +1239,19 @@ export function Step4FamilyDetail({
                         </div>
 
                         <GcFileUploadField
-                          label="PAN Upload (Optional)"
-                          required={false}
+                          label={
+                            idx === 0 && requirePrimaryPanUploadAndIncome
+                              ? "PAN Upload"
+                              : "PAN Upload (Optional)"
+                          }
+                          required={
+                            idx === 0 && requirePrimaryPanUploadAndIncome
+                          }
                           placeholder="Choose PAN file..."
                           fileUrl={member.pan_url}
                           fileUuid={member.pan_uuid}
                           isBusy={uploadingKey === `${idx}-pan_file`}
+                          error={mErrors.pan_url}
                           onSelectFile={(file) =>
                             void handleFileUpload(idx, "pan_file", file)
                           }

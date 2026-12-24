@@ -22,6 +22,48 @@ import type {
 
 export type FieldErrors = Record<string, string>;
 
+const GC_STRICT_EMAIL_REGEX =
+  /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
+
+export function validateGcDobParts(
+  parts: GcDateParts,
+  label = "Date of birth"
+): string | undefined {
+  const dd = (parts?.day || "").trim();
+  const mm = (parts?.month || "").trim();
+  const yyyy = (parts?.year || "").trim();
+
+  if (!dd || !mm || !yyyy) {
+    return `${label} is required.`;
+  }
+  if (!/^\d{1,2}$/.test(dd) || !/^\d{1,2}$/.test(mm) || !/^\d{4}$/.test(yyyy)) {
+    return `${label} must be numeric.`;
+  }
+
+  const day = Number(dd);
+  const month = Number(mm);
+  const year = Number(yyyy);
+  const currentYear = new Date().getFullYear();
+
+  if (year < 1900 || year > currentYear) {
+    return `${label} year must be between 1900 and ${currentYear}.`;
+  }
+  if (month < 1 || month > 12) {
+    return `${label} month must be between 01 and 12.`;
+  }
+
+  const daysInMonth = new Date(year, month, 0).getDate();
+  if (day < 1 || day > daysInMonth) {
+    return `${label} is not a valid calendar date.`;
+  }
+
+  const date = new Date(year, month - 1, day);
+  if (date.getTime() > Date.now()) {
+    return `${label} cannot be in the future.`;
+  }
+  return undefined;
+}
+
 export function validateGcStep1(values: GcStep1ProposerValues): FieldErrors {
   const errors: FieldErrors = {};
 
@@ -46,14 +88,15 @@ export function validateGcStep1(values: GcStep1ProposerValues): FieldErrors {
   });
   if (mobileErr) errors.mobile = mobileErr;
 
-  const emailErr = validateEmailField(values.email, {
-    required: true,
-    label: "Email Address",
-  });
-  if (emailErr) errors.email = emailErr;
-
-  if (!values.rm_uuid.trim()) {
-    errors.rm_uuid = "Risk Manager is required.";
+  const trimmedEmail = values.email.trim();
+  if (!trimmedEmail) {
+    errors.email = "Email Address is required.";
+  } else if (!GC_STRICT_EMAIL_REGEX.test(trimmedEmail)) {
+    const fallbackErr = validateEmailField(trimmedEmail, {
+      required: true,
+      label: "Email Address",
+    });
+    errors.email = fallbackErr || "Please enter a valid Email Address.";
   }
 
   const pinErr = validatePincodeField(values.pincode, {
@@ -68,19 +111,20 @@ export function validateGcStep1(values: GcStep1ProposerValues): FieldErrors {
   if (!values.marital_status.trim()) {
     errors.marital_status = "Marital Status is required.";
   }
-  if (
-    (values.dob.day || values.dob.month || values.dob.year) &&
-    !isValidDateParts(values.dob)
-  ) {
-    errors.dob = "Enter a valid Date of Birth.";
+  if (values.dob.day || values.dob.month || values.dob.year) {
+    const dobErr = validateGcDobParts(values.dob, "Date of Birth");
+    if (dobErr) errors.dob = dobErr;
   }
   if (
-    (values.anniversary_date.day ||
-      values.anniversary_date.month ||
-      values.anniversary_date.year) &&
-    !isValidDateParts(values.anniversary_date)
+    values.anniversary_date.day ||
+    values.anniversary_date.month ||
+    values.anniversary_date.year
   ) {
-    errors.anniversary_date = "Enter a valid Anniversary Date.";
+    const annErr = validateGcDobParts(
+      values.anniversary_date,
+      "Anniversary Date"
+    );
+    if (annErr) errors.anniversary_date = annErr;
   }
 
   return errors;
@@ -121,28 +165,29 @@ export function validateGcStep2(values: GcStep2AddressValues): FieldErrors {
     errors["home.city"] = "Home City is required.";
   }
 
-  // Work Address
-  if (values.work.flat_house_no.trim().length > 30) {
+  // Work Address (sync from Home when same_as_home is enabled)
+  const work = values.same_as_home ? values.home : values.work;
+  if (work.flat_house_no.trim().length > 30) {
     errors["work.flat_house_no"] = "Maximum 30 characters allowed.";
   }
-  if (!values.work.area.trim()) {
+  if (!work.area.trim()) {
     errors["work.area"] = "Work Area is required.";
-  } else if (values.work.area.trim().length > 30) {
+  } else if (work.area.trim().length > 30) {
     errors["work.area"] = "Maximum 30 characters allowed.";
   }
-  if (values.work.landmark.trim().length > 30) {
+  if (work.landmark.trim().length > 30) {
     errors["work.landmark"] = "Maximum 30 characters allowed.";
   }
-  const workPinErr = validatePincodeField(values.work.pincode, {
+  const workPinErr = validatePincodeField(work.pincode, {
     required: true,
     label: "Work Pincode",
   });
   if (workPinErr) errors["work.pincode"] = workPinErr;
 
-  if (!values.work.state.trim()) {
+  if (!work.state.trim()) {
     errors["work.state"] = "Work State is required.";
   }
-  if (!values.work.city.trim()) {
+  if (!work.city.trim()) {
     errors["work.city"] = "Work City is required.";
   }
 
@@ -165,17 +210,36 @@ export function validateGcStep3(values: GcStep3PlanValues): FieldErrors {
   if (!values.sub_product_uuid.trim()) {
     errors.sub_product_uuid = "Sub-Product is required.";
   }
-  if (!values.policy_term.trim()) {
-    errors.policy_term = "Policy Term is required.";
+  const term = values.policy_term.trim();
+  if (!term || (term !== "1" && term !== "2" && term !== "3")) {
+    errors.policy_term = "Policy Term must be 1, 2, or 3 years.";
+  }
+
+  if (Array.isArray(values.riders) && values.riders.length > 0) {
+    values.riders.forEach((rider, idx) => {
+      if (!rider.rider_name?.trim()) {
+        errors[`riders.${idx}.rider_name`] = "Rider name is required.";
+      }
+      const prem = String(rider.rider_premium ?? "").trim();
+      if (!prem || !isValidDecimalNumber(prem) || Number(prem) < 0) {
+        errors[`riders.${idx}.rider_premium`] = "Valid rider premium is required.";
+      }
+    });
   }
 
   return errors;
 }
 
+export interface ValidateGcMemberOptions {
+  requirePrimaryPanUploadAndIncome?: boolean;
+}
+
 export function validateGcMember(
   member: GcStep4MemberValues,
-  index: number
+  index: number,
+  options: ValidateGcMemberOptions = {}
 ): FieldErrors {
+  const { requirePrimaryPanUploadAndIncome = false } = options;
   const errors: FieldErrors = {};
 
   if (!member.first_name.trim()) {
@@ -190,8 +254,9 @@ export function validateGcMember(
   if (!member.occupation.trim()) {
     errors.occupation = "Occupation is required.";
   }
-  if (!isValidDateParts(member.dob)) {
-    errors.dob = "Valid Date of Birth is required.";
+  const dobErr = validateGcDobParts(member.dob, "Date of birth");
+  if (dobErr) {
+    errors.dob = dobErr;
   }
   if (!member.height.trim() || Number(member.height) <= 0) {
     errors.height = "Valid Height (cm) is required.";
@@ -212,6 +277,13 @@ export function validateGcMember(
     errors.sum_insured = "Sum Insured is required.";
   }
 
+  if (index === 0 && requirePrimaryPanUploadAndIncome) {
+    const incomeStr = member.gross_income.trim();
+    if (!incomeStr || !isValidDecimalNumber(incomeStr) || Number(incomeStr) <= 0) {
+      errors.gross_income = "Gross Annual Income is required.";
+    }
+  }
+
   // First member requires Aadhaar 12 digits + Front & Back uploads + PAN Number
   const aadhaarErr = validateAadhaarField(member.aadhaar_number, {
     required: index === 0,
@@ -225,6 +297,9 @@ export function validateGcMember(
     }
     if (!member.aadhaar_back_uuid?.trim()) {
       errors.aadhaar_back_url = "Aadhaar Back upload is required.";
+    }
+    if (requirePrimaryPanUploadAndIncome && !member.pan_uuid?.trim()) {
+      errors.pan_url = "PAN Card upload is required.";
     }
   }
 
@@ -242,9 +317,12 @@ export function validateGcMember(
       if (!nom.nominee_name.trim()) {
         errors[`nominees.${nIdx}.nominee_name`] = "Nominee Name is required.";
       }
-      if (!isValidDateParts(nom.nominee_dob)) {
-        errors[`nominees.${nIdx}.nominee_dob`] =
-          "Valid Nominee Date of Birth is required.";
+      const nomDobErr = validateGcDobParts(
+        nom.nominee_dob,
+        "Nominee date of birth"
+      );
+      if (nomDobErr) {
+        errors[`nominees.${nIdx}.nominee_dob`] = nomDobErr;
       }
       if (!nom.nominee_relation.trim()) {
         errors[`nominees.${nIdx}.nominee_relation`] =
@@ -256,7 +334,10 @@ export function validateGcMember(
   return errors;
 }
 
-export function validateAllGcMembers(members: GcStep4MemberValues[]): {
+export function validateAllGcMembers(
+  members: GcStep4MemberValues[],
+  options: ValidateGcMemberOptions = {}
+): {
   errorsByIndex: Record<number, FieldErrors>;
   firstInvalidIndex: number | null;
 } {
@@ -264,7 +345,7 @@ export function validateAllGcMembers(members: GcStep4MemberValues[]): {
   let firstInvalidIndex: number | null = null;
 
   members.forEach((member, idx) => {
-    const errs = validateGcMember(member, idx);
+    const errs = validateGcMember(member, idx, options);
     if (Object.keys(errs).length > 0) {
       errorsByIndex[idx] = errs;
       if (firstInvalidIndex === null) firstInvalidIndex = idx;

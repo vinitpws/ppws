@@ -223,8 +223,12 @@ export function Step2AddressDetail({
   const updateAddressField = (
     target: "home" | "work",
     field: keyof GcAddressBlock,
-    rawVal: string
+    rawVal: string,
+    inputEl?: HTMLInputElement | null
   ) => {
+    const selStart = inputEl?.selectionStart ?? null;
+    const selEnd = inputEl?.selectionEnd ?? null;
+
     let val = rawVal;
     let pincodeCleared = false;
     if (field === "pincode") {
@@ -237,6 +241,15 @@ export function Step2AddressDetail({
       }
     } else {
       val = normalizeProposalInput(field, rawVal);
+      if (inputEl && selStart !== null && selEnd !== null && val !== rawVal) {
+        requestAnimationFrame(() => {
+          try {
+            inputEl.setSelectionRange(selStart, selEnd);
+          } catch {
+            // Ignore selection errors on unmounted inputs
+          }
+        });
+      }
     }
 
     const updatedBlock: GcAddressBlock = {
@@ -370,7 +383,7 @@ export function Step2AddressDetail({
               <Input
                 value={values.home.state}
                 onChange={(e) =>
-                  updateAddressField("home", "state", e.target.value)
+                  updateAddressField("home", "state", e.target.value, e.target)
                 }
                 placeholder="STATE"
                 error={errors["home.state"]}
@@ -383,7 +396,7 @@ export function Step2AddressDetail({
               <Input
                 value={values.home.city}
                 onChange={(e) =>
-                  updateAddressField("home", "city", e.target.value)
+                  updateAddressField("home", "city", e.target.value, e.target)
                 }
                 placeholder="CITY"
                 error={errors["home.city"]}
@@ -495,7 +508,7 @@ export function Step2AddressDetail({
                 disabled={values.same_as_home}
                 value={values.work.state}
                 onChange={(e) =>
-                  updateAddressField("work", "state", e.target.value)
+                  updateAddressField("work", "state", e.target.value, e.target)
                 }
                 placeholder="STATE"
                 error={errors["work.state"]}
@@ -509,7 +522,7 @@ export function Step2AddressDetail({
                 disabled={values.same_as_home}
                 value={values.work.city}
                 onChange={(e) =>
-                  updateAddressField("work", "city", e.target.value)
+                  updateAddressField("work", "city", e.target.value, e.target)
                 }
                 placeholder="CITY"
                 error={errors["work.city"]}

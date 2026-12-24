@@ -169,6 +169,17 @@ export function normalizeProposalInput(
   return value.toUpperCase();
 }
 
+/**
+ * Strips disallowed special characters from GC address strings while preserving
+ * alphanumeric characters, spaces, commas, periods, slashes, and hyphens.
+ */
+export function sanitizeAddress(value: string): string {
+  return String(value ?? "")
+    .replace(/[^a-zA-Z0-9\s,./-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function emptyDateParts(): GcDateParts {
   return { day: "", month: "", year: "" };
 }

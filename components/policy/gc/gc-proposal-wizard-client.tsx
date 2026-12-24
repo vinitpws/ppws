@@ -27,7 +27,9 @@ import { Step9PolicyIssuance } from "@/components/policy/gc/steps/step9-policy-i
 import {
   buildGcMemberPedPayload,
   formatDatePartsToIso,
+  sanitizeAddress,
 } from "@/components/policy/gc/gc-proposal.utils";
+import { autoFillGcNominees } from "@/components/policy/gc/gc-nominee.utils";
 import { isValidUuid } from "@/lib/regex";
 import {
   GcApiError,
@@ -313,8 +315,8 @@ export function GcProposalWizardClient({
           }
         : values;
 
-      // Update any member with relation === "SELF"
-      const syncedMembers = proposal.members.map((m) =>
+      // Update any member with relation === "SELF" and keep paired nominees synced
+      const updatedSelfMembers = proposal.members.map((m) =>
         m.relation === "SELF"
           ? {
               ...m,
@@ -326,6 +328,9 @@ export function GcProposalWizardClient({
             }
           : m
       );
+      const syncedMembers = autoFillGcNominees(updatedSelfMembers, {
+        step1: nextStep1,
+      }).members;
 
       setProposal((prev) =>
         prev ? { ...prev, step1: nextStep1, members: syncedMembers } : prev
@@ -349,31 +354,38 @@ export function GcProposalWizardClient({
   const handleSaveStep2 = async (values: GcStep2AddressValues) => {
     try {
       const work = values.same_as_home ? values.home : values.work;
+      const sanitizedHomeFlat = sanitizeAddress(values.home.flat_house_no);
+      const sanitizedHomeArea = sanitizeAddress(values.home.area);
+      const sanitizedHomeLandmark = sanitizeAddress(values.home.landmark);
+      const sanitizedWorkFlat = sanitizeAddress(work.flat_house_no);
+      const sanitizedWorkArea = sanitizeAddress(work.area);
+      const sanitizedWorkLandmark = sanitizeAddress(work.landmark);
+
       const payload: Record<string, any> = {
         step: "2",
         company_type: "GENERALI_CENTRAL",
-        home_flat_no: values.home.flat_house_no.trim(),
-        home_area: values.home.area.trim(),
+        home_flat_no: sanitizedHomeFlat,
+        home_area: sanitizedHomeArea,
         home_pincode: values.home.pincode.trim(),
         home_city: values.home.city.trim().toUpperCase(),
         home_state: values.home.state.trim().toUpperCase(),
         same_as_home: values.same_as_home,
-        work_area: work.area.trim(),
+        work_area: sanitizedWorkArea,
         work_pincode: work.pincode.trim(),
         work_city: work.city.trim().toUpperCase(),
         work_state: work.state.trim().toUpperCase(),
       };
 
-      if (values.home.landmark.trim()) {
-        payload.home_landmark = values.home.landmark.trim();
-        payload.home_nearby_landmark = values.home.landmark.trim();
+      if (sanitizedHomeLandmark) {
+        payload.home_landmark = sanitizedHomeLandmark;
+        payload.home_nearby_landmark = sanitizedHomeLandmark;
       }
-      if (work.flat_house_no.trim()) {
-        payload.work_flat_no = work.flat_house_no.trim();
+      if (sanitizedWorkFlat) {
+        payload.work_flat_no = sanitizedWorkFlat;
       }
-      if (work.landmark.trim()) {
-        payload.work_landmark = work.landmark.trim();
-        payload.work_nearby_landmark = work.landmark.trim();
+      if (sanitizedWorkLandmark) {
+        payload.work_landmark = sanitizedWorkLandmark;
+        payload.work_nearby_landmark = sanitizedWorkLandmark;
       }
       if (values.reference_name.trim()) {
         payload.reference_name = values.reference_name.trim();
@@ -939,6 +951,8 @@ export function GcProposalWizardClient({
             members={proposal.members}
             subProductUuid={proposal.step3.sub_product_uuid}
             productName={proposal.step3.product_name}
+            planType={proposal.step1.plan_type}
+            requirePrimaryPanUploadAndIncome
             isExistingPolicy={proposal.is_existing_policy}
             onChangeMembers={(members) =>
               setProposal((prev) => (prev ? { ...prev, members } : prev))

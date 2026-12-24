@@ -288,6 +288,8 @@ export function Step1ProposerDetail({
     if (list.length === 0) return;
 
     const currentUser = getStoredUser();
+    const roleUpper = String(currentUser?.role || "").trim().toUpperCase();
+    if (roleUpper === "ADMIN" || roleUpper === "SUPER_ADMIN") return;
     const userUuid = String(currentUser?.uuid || currentUser?.id || "").trim();
     if (!userUuid) return;
 
@@ -515,7 +517,7 @@ export function Step1ProposerDetail({
             </div>
 
             <div>
-              <FormFieldLabel required>Risk Manager</FormFieldLabel>
+              <FormFieldLabel required={false}>Risk Manager</FormFieldLabel>
               <AppSelect
                 options={rmOptions}
                 value={values.rm_uuid}

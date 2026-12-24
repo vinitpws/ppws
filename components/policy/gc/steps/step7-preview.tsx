@@ -80,6 +80,9 @@ export function Step7Preview({
   };
 
   const { step1, step2, step3, members, premium_breakdown, raw } = proposal;
+  const insuredMembers = members.filter(
+    (m) => !m.is_proposer_only && m.relation !== "PROPOSER"
+  );
   const totalPayable =
     Number(
       premium_breakdown?.final_premium ||
@@ -250,7 +253,7 @@ export function Step7Preview({
         <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-sm font-bold">
             <Users className="h-4 w-4 text-[#C83E4D] shrink-0" />
-            Insured Members ({members.length})
+            Insured Members ({insuredMembers.length})
           </CardTitle>
           <Button
             type="button"
@@ -264,7 +267,7 @@ export function Step7Preview({
           </Button>
         </CardHeader>
         <CardContent className="p-3.5 sm:p-5 space-y-3">
-          {members.map((m, idx) => (
+          {insuredMembers.map((m, idx) => (
             <div
               key={m.id}
               className="rounded-xl border border-[var(--border-light)] bg-[var(--background)] p-3.5 sm:p-4 space-y-2.5"
