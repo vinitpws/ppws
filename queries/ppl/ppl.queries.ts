@@ -6,6 +6,7 @@ import {
 import { apiClient } from "@/lib/api/client";
 import { PROSPECT_ENDPOINTS } from "@/lib/api/endpoints/prospect.endpoints";
 import { AUTH_ENDPOINTS } from "@/lib/api/endpoints/auth.endpoints";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import { QUERY_KEYS } from "@/queries/query-keys";
 import {
   PPL_STAGES,
@@ -262,7 +263,7 @@ export function normalizePplProspect(raw: any): PplProspect {
     outcome: a?.outcome || a?.status || "Completed",
     rating: Number(a?.rating || 0) || undefined,
     remarks: a?.remarks || a?.notes || a?.description || "",
-    created_by: a?.created_by || a?.user_name || assignedRm,
+    created_by: sanitizeNonUuidText(a?.created_by || a?.user_name, assignedRm),
   }));
 
   return {
@@ -340,13 +341,14 @@ export function normalizePplProspect(raw: any): PplProspect {
 function normalizePplUser(raw: any): PplUserItem {
   const uuid = String(raw?.uuid || raw?.id || "");
   const name =
-    raw?.name ||
-    raw?.full_name ||
-    raw?.admin_user ||
-    formatFullName(raw?.first_name, raw?.middle_name, raw?.last_name) ||
-    raw?.office_email ||
-    raw?.email ||
-    uuid;
+    sanitizeNonUuidText(
+      raw?.name ||
+        raw?.full_name ||
+        raw?.admin_user ||
+        formatFullName(raw?.first_name, raw?.middle_name, raw?.last_name) ||
+        raw?.office_email ||
+        raw?.email
+    ) || "User";
 
   return {
     uuid,
