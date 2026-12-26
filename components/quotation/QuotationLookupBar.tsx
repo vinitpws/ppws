@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isMobileOrTouchViewport } from "@/components/ui/select";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   dedupeQuotations,
@@ -128,9 +129,11 @@ export function QuotationLookupBar({
     setErrorMessage(null);
     setIsExpanded(true);
     setIsListOpen(true);
-    requestAnimationFrame(() => {
-      searchInputRef.current?.focus();
-    });
+    if (!isMobileOrTouchViewport()) {
+      requestAnimationFrame(() => {
+        searchInputRef.current?.focus();
+      });
+    }
   };
 
   const handleToggleNo = () => {
@@ -145,9 +148,11 @@ export function QuotationLookupBar({
     setErrorMessage(null);
     setIsExpanded(true);
     setIsListOpen(true);
-    requestAnimationFrame(() => {
-      searchInputRef.current?.focus();
-    });
+    if (!isMobileOrTouchViewport()) {
+      requestAnimationFrame(() => {
+        searchInputRef.current?.focus();
+      });
+    }
   };
 
   const handleLoadMore = async () => {
@@ -236,28 +241,33 @@ export function QuotationLookupBar({
       aria-label="Auto-Fill from Quotation"
       className={cn(
         "rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden",
+        isBajajAccent
+          ? "border-t-2 border-t-[#205F99]"
+          : isGcAccent
+            ? "border-t-2 border-t-[#C83E4D]"
+            : "border-t-2 border-t-[var(--primary)]",
         className
       )}
     >
       {/* Top Prompt Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-        <div className="flex items-start gap-3 min-w-0">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           <span
             className={cn(
-              "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border",
+              "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-2xs",
               isBajajAccent
-                ? "border-[#BFDBFE] bg-[#EAF3FA] text-[#205F99]"
+                ? "border-[#BFDBFE] bg-[#EAF3FA] text-[#205F99] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300"
                 : isGcAccent
-                  ? "border-[#FECDD3] bg-[#FDF2F4] text-[#C83E4D]"
+                  ? "border-[#FECDD3] bg-[#FDF2F4] text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
                   : "border-[var(--border)] bg-[var(--section-teal)] text-[var(--primary)]"
             )}
           >
             <FileSearch className="h-4.5 w-4.5" />
           </span>
 
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-bold text-[var(--text-primary)]">
+              <h2 className="text-sm sm:text-[15px] font-bold tracking-tight text-[var(--text-primary)]">
                 Auto-Fill from Quotation
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
@@ -271,20 +281,20 @@ export function QuotationLookupBar({
           </div>
         </div>
 
-        {/* Yes / No Toggle Buttons */}
-        <div className="flex items-center gap-2 shrink-0 self-start lg:self-center">
+        {/* Yes / No Segmented Toggle Controls */}
+        <div className="grid grid-cols-2 lg:inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1 w-full lg:w-auto shrink-0">
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="ghost"
             disabled={disabled}
             aria-pressed={isExpanded}
             onClick={handleToggleYes}
             className={cn(
-              "h-8 px-3.5 text-xs font-semibold rounded-lg transition-colors",
+              "h-8 px-4 text-xs font-semibold rounded-lg border transition-all cursor-pointer",
               isExpanded
-                ? activeYesClass
-                : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
+                ? cn(activeYesClass, "shadow-2xs")
+                : "border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface)]/70 hover:text-[var(--text-primary)]"
             )}
           >
             Yes (હા)
@@ -292,15 +302,15 @@ export function QuotationLookupBar({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="ghost"
             disabled={disabled}
             aria-pressed={!isExpanded}
             onClick={handleToggleNo}
             className={cn(
-              "h-8 px-3.5 text-xs font-semibold rounded-lg transition-colors",
+              "h-8 px-4 text-xs font-semibold rounded-lg border transition-all cursor-pointer",
               !isExpanded
-                ? "border-slate-300 bg-slate-100 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-                : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-muted)]"
+                ? "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] shadow-2xs dark:bg-slate-800 dark:text-slate-100"
+                : "border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface)]/70 hover:text-[var(--text-primary)]"
             )}
           >
             No (ના)
@@ -310,16 +320,24 @@ export function QuotationLookupBar({
 
       {/* Loaded Confirmation Banner */}
       {loadedQuotation && (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-emerald-200 bg-emerald-50/90 px-4 py-2.5 sm:px-5 dark:border-emerald-800/70 dark:bg-emerald-950/35">
-          <div className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-200 truncate">
-              Loaded{" "}
-              <span className="font-mono font-bold">
-                {loadedQuotation.unique_code}
-              </span>{" "}
-              ({loadedQuotation.full_name})
-            </p>
+        <div className="flex items-center justify-between gap-3 flex-nowrap border-t border-emerald-200/90 bg-emerald-50/90 px-4 py-2.5 sm:px-5 dark:border-emerald-800/70 dark:bg-emerald-950/35">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+              <CheckCircle2 className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                  Loaded
+                </span>
+                <span className="inline-flex items-center rounded-md border border-emerald-300/80 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900 shadow-2xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100">
+                  {loadedQuotation.unique_code}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs font-semibold text-emerald-950 dark:text-emerald-100 break-words leading-snug">
+                {loadedQuotation.full_name}
+              </p>
+            </div>
           </div>
           <Button
             type="button"
@@ -327,7 +345,7 @@ export function QuotationLookupBar({
             variant="outline"
             disabled={disabled || isFetchingDetail}
             onClick={handleChangeQuotation}
-            className="h-7 px-2.5 text-xs font-semibold border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200"
+            className="h-8 px-3 shrink-0 rounded-lg text-xs font-semibold border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100 shadow-2xs dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200 cursor-pointer"
           >
             Change
           </Button>
@@ -524,19 +542,22 @@ export function QuotationLookupBar({
                         </div>
 
                         {/* Right: Sum Insured, Duration, Selected Checkmark */}
-                        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                          <div className="text-right">
+                        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-1 sm:pt-0 border-t sm:border-t-0 border-[var(--border)]/60 shrink-0">
+                          <div className="flex items-center gap-2 sm:block sm:text-right">
                             {/* 4. Sum Insured */}
-                            <div className="text-xs font-bold text-[var(--text-primary)]">
+                            <div className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
                               {sumInsuredText}
                             </div>
+                            <span className="text-[var(--text-muted)] sm:hidden">
+                              •
+                            </span>
                             {/* 5. Term Year / Duration */}
                             <div className="text-[11px] font-medium text-[var(--text-secondary)]">
                               {durationText}
                             </div>
                           </div>
 
-                          <div className="w-5 flex items-center justify-center">
+                          <div className="w-5 flex items-center justify-center shrink-0">
                             {isRowLoading ? (
                               <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" />
                             ) : isSelected ? (
