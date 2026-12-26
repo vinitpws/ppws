@@ -18,6 +18,7 @@ export {
   isValidDecimalNumber,
   isValidHttpUrl,
   isValidUuid,
+  sanitizeNonUuidText,
   validateEmailField,
   validatePhoneField,
   validatePincodeField,

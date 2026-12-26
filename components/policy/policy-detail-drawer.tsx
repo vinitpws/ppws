@@ -18,9 +18,11 @@ import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
+  getPolicyDisplayCode,
   getPolicyStageBadge,
   isPolicyTerminallyCancelled,
 } from "@/helpers/policy.helper";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import { parseGcProposalViewStep } from "@/components/policy/gc/gc-proposal.utils";
 import { parseBajajProposalViewStep } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { GcPaymentProofModal } from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
@@ -111,9 +113,9 @@ export function PolicyDetailDrawer({
   if (!policy) return null;
 
   const stage = getPolicyStageBadge(policy.current_status);
-  const primaryCode =
-    policy.policy_number ||
-    (policy.unique_code !== "—" ? policy.unique_code : "");
+  const primaryCode = getPolicyDisplayCode(policy);
+  const cleanProposalNo = sanitizeNonUuidText(policy.proposal_number);
+  const cleanRmName = sanitizeNonUuidText(policy.rm_name);
   const headerTitle = primaryCode || policy.full_name;
 
   return (
@@ -174,52 +176,52 @@ export function PolicyDetailDrawer({
                     : undefined
                 }
               />
-              {policy.proposal_number && (
+              {cleanProposalNo && (
                 <DetailRow
                   label="Proposal #"
-                  value={policy.proposal_number}
+                  value={cleanProposalNo}
                   mono
                   onCopy={() =>
-                    void copyPolicyText(policy.proposal_number, "Proposal number")
+                    void copyPolicyText(cleanProposalNo, "Proposal number")
                   }
                 />
               )}
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <StatusDropdownCell
-                policy={policy}
-                canManageStatus={canManageStatus}
-                onSelectStatus={onRequestStatusToggle}
-              />
-              {isPolicyTerminallyCancelled(policy) && (policy.cancel_reason || policy.cancel_date) && (
-                <span className="text-[11px] font-medium text-red-700 dark:text-red-300">
-                  {policy.cancel_date ? `Cancelled on ${formatPolicyDateEnIn(policy.cancel_date)}` : "Cancelled"}
-                </span>
-              )}
-            </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <StatusDropdownCell
+                  policy={policy}
+                  canManageStatus={canManageStatus}
+                  onSelectStatus={onRequestStatusToggle}
+                />
+                {isPolicyTerminallyCancelled(policy) && (policy.cancel_reason || policy.cancel_date) && (
+                  <span className="text-[11px] font-medium text-red-700 dark:text-red-300">
+                    {policy.cancel_date ? `Cancelled on ${formatPolicyDateEnIn(policy.cancel_date)}` : "Cancelled"}
+                  </span>
+                )}
+              </div>
 
-            {isPolicyTerminallyCancelled(policy) &&
-              (policy.cancel_reason || policy.remaining_premium || policy.cancel_date) && (
-                <div className="mt-3 rounded-xl border border-red-200 bg-red-50/70 p-3 dark:border-red-900/50 dark:bg-red-950/30 space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">
-                    Cancellation Summary
-                  </p>
-                  {policy.cancel_reason && (
-                    <DetailRow label="Reason" value={policy.cancel_reason} />
-                  )}
-                  {policy.remaining_premium && (
-                    <DetailRow
-                      label="Remaining Premium"
-                      value={formatPolicyAmount(policy.remaining_premium)}
-                    />
-                  )}
-                  {policy.cancel_date && (
-                    <DetailRow
-                      label="Cancel Date"
-                      value={formatPolicyDateEnIn(policy.cancel_date)}
-                    />
-                  )}
-                </div>
-              )}
+              {isPolicyTerminallyCancelled(policy) &&
+                (policy.cancel_reason || policy.remaining_premium || policy.cancel_date) && (
+                  <div className="mt-3 rounded-xl border border-red-200 bg-red-50/70 p-3 dark:border-red-900/50 dark:bg-red-950/30 space-y-1">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300">
+                      Cancellation Summary
+                    </p>
+                    {policy.cancel_reason && (
+                      <DetailRow label="Reason" value={policy.cancel_reason} />
+                    )}
+                    {policy.remaining_premium && (
+                      <DetailRow
+                        label="Remaining Premium"
+                        value={formatPolicyAmount(policy.remaining_premium)}
+                      />
+                    )}
+                    {policy.cancel_date && (
+                      <DetailRow
+                        label="Cancel Date"
+                        value={formatPolicyDateEnIn(policy.cancel_date)}
+                      />
+                    )}
+                  </div>
+                )}
             </div>
           </div>
 
@@ -281,7 +283,7 @@ export function PolicyDetailDrawer({
               />
               <DetailRow
                 label="Risk Manager"
-                value={policy.rm_name || "Not Assigned"}
+                value={cleanRmName || "Not Assigned"}
               />
               <DetailRow
                 label="Entry Mode"
@@ -310,10 +312,10 @@ export function PolicyDetailDrawer({
                 Send Email
               </a>
             )}
-            {policy.rm_name && policy.rm_name !== "—" && (
+            {cleanRmName && cleanRmName !== "—" && (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs text-[var(--text-secondary)]">
                 <UserCheck className="h-3.5 w-3.5 text-[var(--teal)]" />
-                RM: {policy.rm_name}
+                RM: {cleanRmName}
               </span>
             )}
           </div>
@@ -364,65 +366,64 @@ export function PolicyDetailDrawer({
               )}
             {(policy.company_type === "GENERALI_CENTRAL" ||
               policy.company_type === "BAJAJ") && (
-              <Link
-                href={(() => {
-                  const isBajaj = policy.company_type === "BAJAJ";
-                  const isGcRenew =
-                    !isBajaj &&
-                    (policy.business_type || "").toLowerCase().includes("renew");
+                <Link
+                  href={(() => {
+                    const isBajaj = policy.company_type === "BAJAJ";
+                    const isGcRenew =
+                      !isBajaj &&
+                      (policy.business_type || "").toLowerCase().includes("renew");
 
-                  if (isGcRenew) {
-                    const rawStep = String(policy.step || "").trim();
-                    const renewStep = policy.policy_number
-                      ? policy.is_manual
-                        ? 5
-                        : 4
-                      : rawStep === "4.1" && policy.is_manual
-                        ? "4.1"
-                        : Math.max(
+                    if (isGcRenew) {
+                      const rawStep = String(policy.step || "").trim();
+                      const renewStep = policy.policy_number
+                        ? policy.is_manual
+                          ? 5
+                          : 4
+                        : rawStep === "4.1" && policy.is_manual
+                          ? "4.1"
+                          : Math.max(
                             1,
                             Math.min(
                               policy.is_manual ? 5 : 4,
                               Number(rawStep) || 1
                             )
                           );
-                    return `/admin/policy/renew/gc/${policy.uuid}?step=${renewStep}${
-                      policy.is_manual ? "&manual=true" : ""
-                    }`;
-                  }
+                      return `/admin/policy/renew/gc/${policy.uuid}?step=${renewStep}${policy.is_manual ? "&manual=true" : ""
+                        }`;
+                    }
 
-                  const basePath = isBajaj
-                    ? `/admin/bajaj-proposal/${policy.uuid}`
-                    : policy.is_manual
-                      ? `/admin/generali-central-manual/${policy.uuid}`
-                      : `/admin/generali-central-proposal/${policy.uuid}`;
-                  const step = policy.policy_number
-                    ? 9
-                    : isBajaj
-                      ? parseBajajProposalViewStep(policy.step)
-                      : parseGcProposalViewStep(policy.step);
-                  return step ? `${basePath}?step=${step}` : basePath;
-                })()}
-                className="flex-1 sm:flex-initial"
-              >
-                <Button
-                  type="button"
-                  size="sm"
-                  className={
-                    policy.company_type === "BAJAJ"
-                      ? "w-full sm:w-auto gap-1.5 bg-[#0B7AC0] text-white hover:bg-[#085A91]"
-                      : "w-full sm:w-auto gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
-                  }
+                    const basePath = isBajaj
+                      ? `/admin/bajaj-proposal/${policy.uuid}`
+                      : policy.is_manual
+                        ? `/admin/generali-central-manual/${policy.uuid}`
+                        : `/admin/generali-central-proposal/${policy.uuid}`;
+                    const step = policy.policy_number
+                      ? 9
+                      : isBajaj
+                        ? parseBajajProposalViewStep(policy.step)
+                        : parseGcProposalViewStep(policy.step);
+                    return step ? `${basePath}?step=${step}` : basePath;
+                  })()}
+                  className="flex-1 sm:flex-initial"
                 >
-                  {policy.policy_number
-                    ? "View Policy Stepper"
-                    : policy.is_manual
-                      ? "Resume Manual"
-                      : "Resume Proposal"}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    className={
+                      policy.company_type === "BAJAJ"
+                        ? "w-full sm:w-auto gap-1.5 bg-[#0B7AC0] text-white hover:bg-[#085A91]"
+                        : "w-full sm:w-auto gap-1.5 bg-[#C83E4D] text-white hover:bg-[#A32937]"
+                    }
+                  >
+                    {policy.policy_number
+                      ? "View Policy Stepper"
+                      : policy.is_manual
+                        ? "Resume Manual"
+                        : "Resume Proposal"}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </Link>
+              )}
             {policy.pdf_url && (
               <Button
                 type="button"

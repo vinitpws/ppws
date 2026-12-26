@@ -506,7 +506,7 @@ export function PermissionFormClient({ mode }: { mode: "create" | "edit" }) {
           { label: "Permission", href: "/admin/permission" },
           { label: mode === "edit" ? "Edit" : "Create" },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

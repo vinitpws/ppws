@@ -173,50 +173,50 @@ export function LeaderDetailClient() {
           { label: "Leaders", href: "/admin/leader" },
           { label: leader.full_name },
         ]}
+        backButton={
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => router.push("/admin/leader")}
+            className="gap-1.5"
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            Back
+          </Button>
+        }
         actions={
-          <div className="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-2 w-full sm:w-auto">
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
-              onClick={() => router.push("/admin/leader")}
-              className="gap-1.5 self-end sm:self-auto"
+              onClick={() => void handleCopyInfo()}
+              className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap"
             >
-              <ArrowLeft className="h-4 w-4 shrink-0" />
-              Back
+              <Copy className="h-3.5 w-3.5 shrink-0" />
+              Copy Info
             </Button>
-            <div className="flex items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleCopyInfo()}
-                className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap"
-              >
-                <Copy className="h-3.5 w-3.5 shrink-0" />
-                Copy Info
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => downloadLeaderProfilePdf(leader)}
-                className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap border-[var(--teal)]/40 text-[var(--teal-dark)] hover:bg-[var(--section-teal)]"
-              >
-                <Download className="h-3.5 w-3.5 shrink-0" />
-                Download PDF
-              </Button>
-              <Button
-                type="button"
-                variant="teal"
-                size="sm"
-                onClick={() => router.push(`/admin/leader/${leader.uuid}/edit`)}
-                className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap"
-              >
-                <Pencil className="h-3.5 w-3.5 shrink-0" />
-                Edit Leader
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => downloadLeaderProfilePdf(leader)}
+              className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap border-[var(--teal)]/40 text-[var(--teal-dark)] hover:bg-[var(--section-teal)]"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              Download PDF
+            </Button>
+            <Button
+              type="button"
+              variant="teal"
+              size="sm"
+              onClick={() => router.push(`/admin/leader/${leader.uuid}/edit`)}
+              className="flex-1 sm:flex-initial min-w-fit justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 text-[11px] sm:text-xs whitespace-nowrap"
+            >
+              <Pencil className="h-3.5 w-3.5 shrink-0" />
+              Edit Leader
+            </Button>
           </div>
         }
       />

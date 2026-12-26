@@ -13,7 +13,9 @@ import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
+  getPolicyDisplayCode,
 } from "@/helpers/policy.helper";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import type { PolicyItem, PolicyStatusAction } from "@/types/policy";
 import {
   Check,
@@ -29,22 +31,22 @@ export const POLICY_COLUMN_DEFS: {
   label: string;
   defaultVisible: boolean;
 }[] = [
-  { id: "sr_no", label: "Sr.", defaultVisible: true },
-  { id: "policy_number", label: "Policy Number", defaultVisible: true },
-  { id: "full_name", label: "Policy Holder Name", defaultVisible: true },
-  { id: "product_name", label: "Product Name", defaultVisible: true },
-  { id: "product_category_name", label: "Category", defaultVisible: true },
-  { id: "business_type", label: "Business Type", defaultVisible: true },
-  { id: "rm_name", label: "Risk Manager", defaultVisible: true },
-  { id: "login_date", label: "Login Date", defaultVisible: true },
-  { id: "source", label: "Source", defaultVisible: true },
-  { id: "step", label: "Step", defaultVisible: true },
-  { id: "status", label: "Status", defaultVisible: true },
-  { id: "total_premium", label: "Premium", defaultVisible: true },
-  { id: "company_name", label: "Company", defaultVisible: true },
-  { id: "payment_mode", label: "Payment", defaultVisible: true },
-  { id: "clone", label: "Clone", defaultVisible: true },
-];
+    { id: "sr_no", label: "Sr.", defaultVisible: true },
+    { id: "policy_number", label: "Policy Number", defaultVisible: true },
+    { id: "full_name", label: "Policy Holder Name", defaultVisible: true },
+    { id: "product_name", label: "Product Name", defaultVisible: true },
+    { id: "product_category_name", label: "Category", defaultVisible: true },
+    { id: "business_type", label: "Business Type", defaultVisible: true },
+    { id: "rm_name", label: "Risk Manager", defaultVisible: true },
+    { id: "login_date", label: "Login Date", defaultVisible: true },
+    { id: "source", label: "Source", defaultVisible: true },
+    { id: "step", label: "Step", defaultVisible: true },
+    { id: "status", label: "Status", defaultVisible: true },
+    { id: "total_premium", label: "Premium", defaultVisible: true },
+    { id: "company_name", label: "Company", defaultVisible: true },
+    { id: "payment_mode", label: "Payment", defaultVisible: true },
+    { id: "clone", label: "Clone", defaultVisible: true },
+  ];
 
 function CopyButton({
   value,
@@ -130,8 +132,7 @@ export function getPolicyColumns({
       ),
       cell: ({ row }) => {
         const item = row.original;
-        const primaryCode =
-          item.policy_number || (item.unique_code !== "—" ? item.unique_code : "");
+        const primaryCode = getPolicyDisplayCode(item);
         return (
           <div className="min-w-[125px] max-w-[165px] inline-flex items-center justify-center gap-1 whitespace-nowrap">
             {primaryCode ? (
@@ -221,7 +222,7 @@ export function getPolicyColumns({
       accessorKey: "rm_name",
       header: "Risk Manager",
       cell: ({ row }) => {
-        const val = (row.original.rm_name || "").trim();
+        const val = sanitizeNonUuidText(row.original.rm_name);
         return val ? (
           <span
             title={val}
@@ -409,7 +410,7 @@ export function getPolicyColumns({
               onClick={() => onViewDetails(item)}
               title={
                 item.company_type === "GENERALI_CENTRAL" ||
-                item.company_type === "BAJAJ"
+                  item.company_type === "BAJAJ"
                   ? item.policy_number
                     ? "Open policy stepper"
                     : "Resume proposal stepper"
@@ -417,7 +418,7 @@ export function getPolicyColumns({
               }
               aria-label={
                 item.company_type === "GENERALI_CENTRAL" ||
-                item.company_type === "BAJAJ"
+                  item.company_type === "BAJAJ"
                   ? item.policy_number
                     ? "Open policy stepper"
                     : "Resume proposal stepper"

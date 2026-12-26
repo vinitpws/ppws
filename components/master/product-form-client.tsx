@@ -280,7 +280,7 @@ export function ProductFormClient({ mode }: { mode: "create" | "edit" }) {
           { label: "Product", href: "/admin/master/product" },
           { label: isEdit ? "Update" : "Create" },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

@@ -137,18 +137,20 @@ export function RecoveryDetailClient({ recoveryId }: { recoveryId: string }) {
           { label: "Recovery", href: "/commission/recovery" },
           { label: "Details" },
         ]}
+        backButton={
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => router.push("/commission/recovery")}
+            className="gap-1.5"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+        }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => router.push("/commission/recovery")}
-              className="gap-1.5"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {item && (
               <>
                 <Button

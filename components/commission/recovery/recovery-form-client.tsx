@@ -276,7 +276,7 @@ export function RecoveryFormClient({
           { label: "Recovery", href: "/commission/recovery" },
           { label: isEdit ? "Edit" : "Create" },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

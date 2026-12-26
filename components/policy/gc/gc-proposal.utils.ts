@@ -1,5 +1,5 @@
 import type { AppSelectOption } from "@/components/ui/app-select";
-import { isValidHttpUrl, isValidUuid } from "@/lib/regex";
+import { isValidHttpUrl, isValidUuid, sanitizeNonUuidText } from "@/lib/regex";
 import { extractUpdatedAtFromPolicyPayload } from "@/helpers/quoteExpiryUtils";
 import {
   autoFillGcNominees,
@@ -1222,9 +1222,9 @@ export function mapProposalApiToRecord(
   return {
     policy_uuid: String(d?.uuid || d?.policy_uuid || fallbackUuid),
     quotation_uuid: d?.quotation_uuid ? String(d.quotation_uuid) : undefined,
-    proposal_number: String(
-      d?.proposal_number || d?.proposal_id || d?.unique_code || d?.quote_no || ""
-    ).trim(),
+    proposal_number: sanitizeNonUuidText(
+      d?.proposal_number || d?.proposal_id || d?.unique_code || d?.quote_no
+    ),
     current_step: clampedStep,
     is_non_stp: members.some((m) => m.medical_loading_enabled),
     is_existing_policy: Boolean(
@@ -1268,8 +1268,9 @@ export function mapProposalApiToRecord(
             amount: Number(
               d?.amount || d?.total_premium || d?.payment_amount || 0
             ),
-            proposal_number: String(
-              d?.proposal_number || d?.proposal_id || d?.unique_code || "—"
+            proposal_number: sanitizeNonUuidText(
+              d?.proposal_number || d?.proposal_id || d?.unique_code,
+              "—"
             ),
             gateway_id: String(
               d?.payment_id || d?.pg_transaction_id || d?.gateway_id || "—"

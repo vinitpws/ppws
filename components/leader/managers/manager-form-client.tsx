@@ -435,7 +435,7 @@ export function ManagerFormClient({ variant, mode }: ManagerFormClientProps) {
                   : "Create",
           },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

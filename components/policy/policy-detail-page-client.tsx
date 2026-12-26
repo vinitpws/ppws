@@ -18,6 +18,7 @@ import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
+  getPolicyDisplayCode,
   getPolicyStageBadge,
   isPolicyTerminallyCancelled,
 } from "@/helpers/policy.helper";
@@ -127,9 +128,7 @@ export function PolicyDetailPageClient({ policyId }: { policyId: string }) {
   }
 
   const stage = getPolicyStageBadge(policy?.current_status);
-  const primaryCode =
-    policy?.policy_number ||
-    (policy?.unique_code && policy.unique_code !== "—" ? policy.unique_code : "");
+  const primaryCode = getPolicyDisplayCode(policy);
   const isCancelled = policy ? isPolicyTerminallyCancelled(policy) : false;
 
   const handleStatusSelect = (
@@ -158,8 +157,8 @@ export function PolicyDetailPageClient({ policyId }: { policyId: string }) {
     } catch (err: any) {
       toast.error(
         err?.response?.data?.message ||
-          err?.message ||
-          "Failed to update policy status."
+        err?.message ||
+        "Failed to update policy status."
       );
     }
   };
@@ -178,8 +177,8 @@ export function PolicyDetailPageClient({ policyId }: { policyId: string }) {
     } catch (err: any) {
       toast.error(
         err?.response?.data?.message ||
-          err?.message ||
-          "Failed to cancel policy."
+        err?.message ||
+        "Failed to cancel policy."
       );
     }
   };
@@ -217,12 +216,11 @@ export function PolicyDetailPageClient({ policyId }: { policyId: string }) {
         : rawStep === "4.1" && policy.is_manual
           ? "4.1"
           : Math.max(
-              1,
-              Math.min(policy.is_manual ? 5 : 4, Number(rawStep) || 1)
-            );
-      return `/admin/policy/renew/gc/${policy.uuid}?step=${renewStep}${
-        policy.is_manual ? "&manual=true" : ""
-      }`;
+            1,
+            Math.min(policy.is_manual ? 5 : 4, Number(rawStep) || 1)
+          );
+      return `/admin/policy/renew/gc/${policy.uuid}?step=${renewStep}${policy.is_manual ? "&manual=true" : ""
+        }`;
     }
 
     const basePath = isBajaj
@@ -257,19 +255,20 @@ export function PolicyDetailPageClient({ policyId }: { policyId: string }) {
           { label: "Policy Dashboard", href: "/admin/policy" },
           { label: primaryCode || "Details" },
         ]}
+        backButton={
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => router.push("/admin/policy")}
+            className="gap-1.5"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Policies
+          </Button>
+        }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => router.push("/admin/policy")}
-              className="gap-1.5"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Policies
-            </Button>
-
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {policy?.pdf_url && (
               <Button
                 type="button"
@@ -552,9 +551,8 @@ export function PolicyDetailPageClient({ policyId }: { policyId: string }) {
             ? "Deactivate Policy?"
             : "Activate Policy?"
         }
-        description={`Are you sure you want to ${
-          pendingStatusNext === "DEACTIVE" ? "deactivate" : "activate"
-        } policy ${primaryCode || ""}?`}
+        description={`Are you sure you want to ${pendingStatusNext === "DEACTIVE" ? "deactivate" : "activate"
+          } policy ${primaryCode || ""}?`}
         confirmText={
           pendingStatusNext === "DEACTIVE"
             ? "Yes, Deactivate"

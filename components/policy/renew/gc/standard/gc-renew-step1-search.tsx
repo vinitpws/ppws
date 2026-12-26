@@ -71,6 +71,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import { toast } from "sonner";
 
 interface GcRenewStep1SearchProps {
@@ -531,14 +532,13 @@ export function GcRenewStep1Search({
               standardData.total_payable_premium ??
               0
           ) || 0,
-        proposal_number: String(
+        proposal_number: sanitizeNonUuidText(
           d?.proposal_number ||
             d?.proposal_id ||
             renewalQuoteData?.proposal_number ||
             parsedQuote?.applicationNo ||
-            standardData.proposal_number ||
-            ""
-        ).trim(),
+            standardData.proposal_number
+        ),
         raw: { ...(renewalQuoteData || {}), ...d },
       };
 

@@ -122,18 +122,20 @@ export function CommissionDetailClient({
           { label: "Commission Master", href: "/admin/master/commission" },
           { label: "Details" },
         ]}
+        backButton={
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => router.push("/admin/master/commission")}
+            className="gap-1.5"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+        }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => router.push("/admin/master/commission")}
-              className="gap-1.5"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {rule && (
               <>
                 <Button

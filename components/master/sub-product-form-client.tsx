@@ -338,7 +338,7 @@ export function SubProductFormClient({ mode }: { mode: "create" | "edit" }) {
           { label: "Product", href: "/admin/master/sub-product" },
           { label: isEdit ? "Update Sub Product" : "Create Sub Product" },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

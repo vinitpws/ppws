@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api/client";
 import { UPLOAD_ENDPOINTS } from "@/lib/api/endpoints/app.endpoints";
 import { LEADER_ENDPOINTS } from "@/lib/api/endpoints/leader.endpoints";
 import { POLICY_ENDPOINTS } from "@/lib/api/endpoints/policy.endpoints";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import { QUERY_KEYS } from "@/queries/query-keys";
 import { GetRiskManagerList } from "@/queries/quotation/quick-quotation.queries";
 import type {
@@ -213,7 +214,7 @@ export function normalizePolicy(raw: any): PolicyItem {
           : companyName)
   ).trim();
 
-  const rmName = String(
+  const rmName = sanitizeNonUuidText(
     raw?.rm_name ||
       raw?.risk_manager_name ||
       raw?.assigned_rm ||
@@ -223,9 +224,7 @@ export function normalizePolicy(raw: any): PolicyItem {
       raw?.created_by_name ||
       raw?.created_by ||
       ""
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+  ).replace(/\s+/g, " ");
 
   const rawActiveStatus = String(raw?.status ?? "ACTIVE").toUpperCase();
   const status: PolicyActiveStatus =
@@ -276,15 +275,16 @@ export function normalizePolicy(raw: any): PolicyItem {
   return {
     id: uuid,
     uuid,
-    unique_code: String(
-      raw?.unique_code || raw?.policy_code || raw?.quotation_code || raw?.code || "—"
-    ).trim(),
-    policy_number: String(
-      raw?.policy_number || raw?.policy_no || raw?.bajaj_policy_no || ""
-    ).trim(),
-    proposal_number: String(
-      raw?.proposal_number || raw?.proposal_no || raw?.quote_no || ""
-    ).trim(),
+    unique_code: sanitizeNonUuidText(
+      raw?.unique_code || raw?.policy_code || raw?.quotation_code || raw?.code,
+      "—"
+    ),
+    policy_number: sanitizeNonUuidText(
+      raw?.policy_number || raw?.policy_no || raw?.bajaj_policy_no
+    ),
+    proposal_number: sanitizeNonUuidText(
+      raw?.proposal_number || raw?.proposal_no || raw?.quote_no
+    ),
     created_at: String(raw?.created_at || raw?.createdAt || "").trim(),
     login_date: String(raw?.login_date || raw?.policy_login_date || "").trim(),
     policy_start_date: String(
@@ -369,7 +369,7 @@ export function normalizePolicy(raw: any): PolicyItem {
       raw?.risk_manager_uuid || raw?.rm_uuid || raw?.user_uuid || rmObj?.uuid || ""
     ).trim(),
     rm_name: rmName,
-    created_by: String(raw?.created_by_name || raw?.created_by || rmName).trim(),
+    created_by: sanitizeNonUuidText(raw?.created_by_name || raw?.created_by || rmName),
     pdf_url: pdfFile ? String(pdfFile).trim() : undefined,
     payment_link: raw?.payment_link ? String(raw.payment_link).trim() : undefined,
     is_manual: Boolean(raw?.is_manual === true || raw?.is_manual === 1),
@@ -399,6 +399,7 @@ export interface PolicyCountApiParams {
   payment_type?: string;
   tenure?: string;
   status_filter?: string;
+  current_status?: string;
   business_type?: string;
 }
 
@@ -418,9 +419,10 @@ export async function getPolicyCardsCount(
           end_date: params.end_date || undefined,
           payment_type: params.payment_type || undefined,
           tenure: params.tenure || undefined,
+          current_status: params.current_status || "PENDING",
           business_type: params.business_type || undefined,
         }
-      : undefined,
+      : { current_status: "PENDING" },
   });
 
   if (!res.success) {
@@ -526,7 +528,10 @@ export async function listPolicyapi(
       page: params.page,
       per_page: params.per_page,
       current_status: params.current_status ?? params.ipp_type ?? "",
-      ipp_type: params.ipp_type || undefined,
+      ipp_type:
+        params.ipp_type && params.ipp_type !== "PENDING"
+          ? params.ipp_type
+          : undefined,
       status: params.status || undefined,
       start_date: params.start_date ?? "",
       end_date: params.end_date ?? "",

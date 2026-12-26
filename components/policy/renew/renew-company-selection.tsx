@@ -82,26 +82,26 @@ export function RenewCompanySelection() {
           { label: "Policy", href: "/admin/policy" },
           { label: "Renew Policy" },
         ]}
+        backButton={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => router.push("/admin/policy")}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Policy Dashboard
+          </Button>
+        }
         actions={
-          <div className="flex items-center gap-2">
-            {!companiesQuery.isLoading && companies.length > 0 && (
-              <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] shadow-2xs">
-                <span className="h-2 w-2 rounded-full bg-[#16845B]" />
-                <span>
-                  {activeCount} Live {activeCount === 1 ? "Insurer" : "Insurers"}
-                </span>
-              </div>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => router.push("/admin/policy")}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Policy Dashboard
-            </Button>
-          </div>
+          !companiesQuery.isLoading && companies.length > 0 ? (
+            <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] shadow-2xs">
+              <span className="h-2 w-2 rounded-full bg-[#16845B]" />
+              <span>
+                {activeCount} Live {activeCount === 1 ? "Insurer" : "Insurers"}
+              </span>
+            </div>
+          ) : undefined
         }
       />
 

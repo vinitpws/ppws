@@ -1,4 +1,5 @@
 import { formatCurrency } from "@/lib/formatters/currency";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import { downloadCsvFile, openPrintReportWindow } from "@/lib/utils/export";
 import type { TagBadgeTone } from "@/components/ui/data-table/table-primitives";
 import type {
@@ -82,20 +83,21 @@ export function formatExactCurrency(value: number): string {
  */
 export function mapStatusFilterToApiParams(statusFilter: PolicyStatusFilter): {
   ipp_type?: string;
+  current_status?: string;
   status?: "ACTIVE" | "DEACTIVE";
 } {
   switch (statusFilter) {
     case "PENDING":
-      return { ipp_type: "PENDING", status: "ACTIVE" };
+      return { ipp_type: undefined, current_status: "PENDING", status: "ACTIVE" };
     case "ACTIVE":
-      return { ipp_type: "POLICY", status: "ACTIVE" };
+      return { ipp_type: "POLICY", current_status: "POLICY", status: "ACTIVE" };
     case "DEACTIVE":
-      return { ipp_type: undefined, status: "DEACTIVE" };
+      return { ipp_type: undefined, current_status: undefined, status: "DEACTIVE" };
     case "CANCELLED":
-      return { ipp_type: "CANCELLED", status: "ACTIVE" };
+      return { ipp_type: "CANCELLED", current_status: "CANCELLED", status: "ACTIVE" };
     case "ALL":
     default:
-      return { ipp_type: undefined, status: undefined };
+      return { ipp_type: undefined, current_status: undefined, status: undefined };
   }
 }
 
@@ -254,6 +256,18 @@ export async function copyPolicyText(
 }
 
 /**
+ * Returns a clean policy or quotation display code, stripping any raw UUID fallback.
+ */
+export function getPolicyDisplayCode(
+  policy?: Pick<PolicyItem, "policy_number" | "unique_code"> | null
+): string {
+  if (!policy) return "";
+  const policyNo = sanitizeNonUuidText(policy.policy_number);
+  if (policyNo) return policyNo;
+  return sanitizeNonUuidText(policy.unique_code === "—" ? "" : policy.unique_code);
+}
+
+/**
  * Exports policy records to an Excel-compatible CSV file.
  */
 export function exportPoliciesToExcel(items: PolicyItem[]) {
@@ -275,12 +289,12 @@ export function exportPoliciesToExcel(items: PolicyItem[]) {
       "Payment",
     ],
     items.map((r) => [
-      r.policy_number || r.unique_code || "—",
+      getPolicyDisplayCode(r) || "—",
       r.full_name,
       r.product_name || "N/A",
       r.product_category_name || "—",
       r.business_type || "—",
-      r.rm_name || "—",
+      sanitizeNonUuidText(r.rm_name, "—"),
       formatPolicyDateEnIn(r.login_date),
       r.source || "—",
       r.step ? `${r.step}${r.total_steps ? `/${r.total_steps}` : ""}` : "—",
@@ -322,12 +336,12 @@ export function exportPoliciesToPdf(items: PolicyItem[]) {
         (r, idx) => `
         <tr>
           <td>${idx + 1}</td>
-          <td><strong>${r.policy_number || r.unique_code || "—"}</strong></td>
+          <td><strong>${getPolicyDisplayCode(r) || "—"}</strong></td>
           <td>${r.full_name}</td>
           <td>${r.product_name || "N/A"}</td>
           <td>${r.product_category_name || "—"}</td>
           <td>${r.business_type || "—"}</td>
-          <td>${r.rm_name || "—"}</td>
+          <td>${sanitizeNonUuidText(r.rm_name, "—")}</td>
           <td>${formatPolicyDateEnIn(r.login_date)}</td>
           <td>${r.source || "—"}</td>
           <td>${r.step ? `${r.step}${r.total_steps ? `/${r.total_steps}` : ""}` : "—"}</td>

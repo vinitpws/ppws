@@ -61,6 +61,7 @@ import {
   useRenewGcPolicyMutation,
 } from "@/queries/policy/gc-renew.queries";
 import { formatCurrency } from "@/lib/formatters/currency";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import type {
   GcRenewFibeViewState,
   GcRenewStandardData,
@@ -524,7 +525,7 @@ export function GcRenewStep3Payment({
           customer_name: `${proposal.step1.first_name} ${proposal.step1.last_name}`.trim(),
           transaction_id: res.transaction_id || res.loan_id || "FIBE",
           amount: res.amount || payableAmount,
-          proposal_number: standardData.proposal_number || policyUuid,
+          proposal_number: sanitizeNonUuidText(standardData.proposal_number),
           gateway_id: res.loan_id || "FIBE",
           payment_mode: "FIBE",
           paid_at: new Date().toISOString(),

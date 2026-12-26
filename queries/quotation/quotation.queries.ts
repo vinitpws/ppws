@@ -9,6 +9,7 @@ import { AUTH_ENDPOINTS } from "@/lib/api/endpoints/auth.endpoints";
 import { MASTER_ENDPOINTS } from "@/lib/api/endpoints/master.endpoints";
 import { POLICY_ENDPOINTS } from "@/lib/api/endpoints/policy.endpoints";
 import { QUOTATION_ENDPOINTS } from "@/lib/api/endpoints/quotation.endpoints";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import { QUERY_KEYS } from "@/queries/query-keys";
 import {
   getSessionWithExpiry,
@@ -455,9 +456,9 @@ export function normalizeQuotation(raw: any): QuotationItem {
   return {
     id: uuid,
     uuid,
-    unique_code: String(
-      details?.unique_code || details?.quotation_no || details?.quote_code || ""
-    ).trim(),
+    unique_code: sanitizeNonUuidText(
+      details?.unique_code || details?.quotation_no || details?.quote_code
+    ),
     created_at: String(details?.created_at || details?.createdAt || "").trim(),
     full_name: String(fullName).trim(),
     mobile: String(
@@ -481,7 +482,7 @@ export function normalizeQuotation(raw: any): QuotationItem {
     quotation_platform: details?.quotation_platform
       ? String(details.quotation_platform)
       : undefined,
-    bajaj_qno: details?.bajaj_qno ? String(details.bajaj_qno) : undefined,
+    bajaj_qno: sanitizeNonUuidText(details?.bajaj_qno) || undefined,
     email: String(details?.email || details?.email_id || "—").trim(),
     product_name:
       productNameRaw && String(productNameRaw).trim()
@@ -519,7 +520,7 @@ export function normalizeQuotation(raw: any): QuotationItem {
     policy_uuid: details?.policy_uuid
       ? String(details.policy_uuid).trim()
       : undefined,
-    created_by: String(createdBy).trim(),
+    created_by: sanitizeNonUuidText(createdBy, "System"),
     address: formatNameParts(
       details?.address,
       details?.address_line1,

@@ -52,7 +52,8 @@ import type {
   GcStep41Values,
   GcStep4MemberValues,
 } from "@/types/gc-proposal";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { AlertCircle, ArrowLeft, ShieldCheck } from "lucide-react";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import { toast } from "sonner";
 
 interface GcProposalWizardClientProps {
@@ -880,24 +881,30 @@ export function GcProposalWizardClient({
           { label: "Policy", href: "/admin/policy" },
           { label: mode === "manual" ? "GC Manual" : "GC Proposal" },
         ]}
+        backButton={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => router.push("/admin/policy")}
+            className="gap-1.5 whitespace-nowrap"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span className="hidden min-[400px]:inline">Policy Dashboard</span>
+            <span className="min-[400px]:hidden">Policies</span>
+          </Button>
+        }
         actions={
-          <div className="flex items-center gap-2 shrink-0">
-            {proposal.proposal_number && (
+          <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FECDD3] bg-[#FDF2F4] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Generali Central
+            </span>
+            {sanitizeNonUuidText(proposal.proposal_number) && (
               <TagBadge tone="error" mono>
-                {proposal.proposal_number}
+                {sanitizeNonUuidText(proposal.proposal_number)}
               </TagBadge>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => router.push("/admin/policy")}
-              className="gap-1.5 whitespace-nowrap"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden min-[400px]:inline">Policy Dashboard</span>
-              <span className="min-[400px]:hidden">Policies</span>
-            </Button>
           </div>
         }
       />

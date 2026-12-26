@@ -7,6 +7,7 @@ import {
 } from "@/utils/zone.utils";
 import { calculateExternalMedicalAidAmount } from "@/utils/external-medical-aid";
 import { extractUpdatedAtFromPolicyPayload } from "@/helpers/quoteExpiryUtils";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import {
   buildMemberPedPayload,
   createEmptyMedicalDeclaration,
@@ -1723,7 +1724,7 @@ export function mapBajajProposalApiToRecord(
       String(
         d?.pre_installment || d?.term_year || quote?.duration || "1"
       ).replace(/\D/g, "") || "1",
-    bajaj_qno: String(d?.bajaj_qno || quote?.bajaj_qno || "").trim(),
+    bajaj_qno: sanitizeNonUuidText(d?.bajaj_qno || quote?.bajaj_qno),
     roomRent: String(d?.roomRent || bajajJson?.roomRent || "Actual").trim(),
     ped_waiting_period: String(
       d?.ped_waiting_period || bajajJson?.ped_waiting_period || "36"
@@ -2061,16 +2062,15 @@ export function mapBajajProposalApiToRecord(
         d?.basic_premium ||
         ""
     ),
-    kyc_quotation_no: String(
+    kyc_quotation_no: sanitizeNonUuidText(
       d?.bajaj_json_policy?.bajaj_qno ||
         d?.travel_ref_no ||
         d?.quotation_no ||
         d?.unique_code ||
         step3.bajaj_qno ||
         step5Data?.quotationNo ||
-        d?.quotationCode ||
-        ""
-    ).trim(),
+        d?.quotationCode
+    ),
     kyc_has_aadhaar: "yes",
     kyc_id_type: "AADHAAR",
     kyc_aadhaar_no: headMem?.aadhaar_no || "",
@@ -2093,10 +2093,10 @@ export function mapBajajProposalApiToRecord(
   return {
     policy_uuid: policyUuid,
     quotation_uuid: d?.quotation_uuid ? String(d.quotation_uuid) : undefined,
-    proposal_number: String(
-      d?.proposal_number || d?.proposal_id || d?.unique_code || ""
-    ).trim(),
-    bajaj_qno: step3.bajaj_qno || step5Data?.quotationNo || "",
+    proposal_number: sanitizeNonUuidText(
+      d?.proposal_number || d?.proposal_id || d?.unique_code
+    ),
+    bajaj_qno: sanitizeNonUuidText(step3.bajaj_qno || step5Data?.quotationNo),
     current_step: resolvedStep,
     self_covered: selfCovered,
     is_manual: Boolean(d?.is_manual || d?.is_loading || resolvedStep === "4.1"),

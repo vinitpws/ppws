@@ -103,6 +103,15 @@ export function isValidUuid(value: string): boolean {
   return REGEX_PATTERNS.UUID.test(value.trim());
 }
 
+/**
+ * Returns trimmed text if non-empty and not a raw UUID; otherwise returns `fallback`.
+ */
+export function sanitizeNonUuidText(value: unknown, fallback = ""): string {
+  const str = String(value ?? "").trim();
+  if (!str || isValidUuid(str)) return fallback;
+  return str;
+}
+
 export function validateEmailField(
   value: string,
   { required = true, label = "Email Address" }: FieldValidationOptions = {}

@@ -215,7 +215,7 @@ export function ProductCategoryFormClient({
               : "Create Product Category",
           },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

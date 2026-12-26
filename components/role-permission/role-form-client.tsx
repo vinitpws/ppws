@@ -263,7 +263,7 @@ export function RoleFormClient({ mode }: { mode: "create" | "edit" }) {
             { label: "Role", href: "/admin/role" },
             { label: "Edit" },
           ]}
-          actions={
+          backButton={
             <Button
               type="button"
               variant="secondary"
@@ -315,7 +315,7 @@ export function RoleFormClient({ mode }: { mode: "create" | "edit" }) {
           { label: "Role", href: "/admin/role" },
           { label: mode === "edit" ? "Edit" : "Create" },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

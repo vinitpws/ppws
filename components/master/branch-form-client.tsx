@@ -233,7 +233,7 @@ export function BranchFormClient({ mode }: { mode: "create" | "edit" }) {
             </span>
           ) : undefined
         }
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

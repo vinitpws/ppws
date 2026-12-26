@@ -298,7 +298,7 @@ export function CommissionFormClient({
           { label: "Commission Master", href: "/admin/master/commission" },
           { label: isEdit ? "Edit" : "Create" },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

@@ -180,7 +180,7 @@ export function LeaderFormClient({ mode }: { mode: "create" | "edit" }) {
           { label: "Leaders", href: "/admin/leader" },
           { label: isEdit ? "Edit" : "Create" },
         ]}
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

@@ -179,6 +179,7 @@ export function usePolicyDashboardData() {
       payment_type: filters.paymentType || undefined,
       tenure: filters.tenure || undefined,
       status_filter: filters.statusFilter,
+      current_status: "PENDING",
       business_type: filters.businessType || undefined,
     },
     isMeReady
@@ -246,7 +247,7 @@ export function usePolicyDashboardData() {
     {
       page: pagination.pageIndex + 1,
       per_page: pagination.pageSize,
-      current_status: statusApiParams.ipp_type || "",
+      current_status: statusApiParams.current_status ?? statusApiParams.ipp_type ?? "",
       ipp_type: statusApiParams.ipp_type,
       status: statusApiParams.status,
       search: debouncedSearch,

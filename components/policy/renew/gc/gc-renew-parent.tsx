@@ -60,6 +60,7 @@ import type {
   GcRenewZone,
 } from "@/types/gc-renew";
 import { ArrowLeft, RefreshCw, ShieldCheck } from "lucide-react";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import { toast } from "sonner";
 
 const EMPTY_STEP41: GcRenewStep41Values = {
@@ -716,11 +717,22 @@ export function GcRenewParent({ routePolicyUuid = "" }: GcRenewParentProps) {
           { label: "Renew Policy", href: "/admin/policy/renew" },
           { label: "Generali Central" },
         ]}
+        backButton={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => router.push("/admin/policy/renew")}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Renew
+          </Button>
+        }
         actions={
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {proposal.proposal_number && (
+          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+            {sanitizeNonUuidText(proposal.proposal_number) && (
               <TagBadge tone="error" mono>
-                {proposal.proposal_number}
+                {sanitizeNonUuidText(proposal.proposal_number)}
               </TagBadge>
             )}
 
@@ -757,16 +769,6 @@ export function GcRenewParent({ routePolicyUuid = "" }: GcRenewParentProps) {
                 </span>
               </button>
             </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => router.push("/admin/policy/renew")}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Renew
-            </Button>
           </div>
         }
       />

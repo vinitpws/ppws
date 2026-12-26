@@ -1468,7 +1468,7 @@ export function BajajFullQuotationFormClient() {
             )}
           </div>
         }
-        actions={
+        backButton={
           <Button
             type="button"
             variant="secondary"

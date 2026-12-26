@@ -11,8 +11,10 @@ import {
   copyPolicyText,
   formatPolicyAmount,
   formatPolicyDateEnIn,
+  getPolicyDisplayCode,
   getPolicyStageBadge,
 } from "@/helpers/policy.helper";
+import { sanitizeNonUuidText } from "@/lib/regex";
 import type { PolicyItem, PolicyStatusAction } from "@/types/policy";
 import { cn } from "@/lib/utils";
 import {
@@ -171,9 +173,8 @@ export function PolicyMobileList({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {items.map((item) => {
-            const primaryCode =
-              item.policy_number ||
-              (item.unique_code !== "—" ? item.unique_code : "");
+            const primaryCode = getPolicyDisplayCode(item);
+            const cleanRmName = sanitizeNonUuidText(item.rm_name);
             const isCloning = pendingCloneId === item.uuid;
             const companyLabel =
               item.company_short_name || item.company_name || "—";
@@ -278,12 +279,12 @@ export function PolicyMobileList({
                           <span className="text-[var(--text-muted)]">RM:</span>
                           <span
                             className={
-                              item.rm_name?.trim()
+                              cleanRmName
                                 ? "font-medium text-[var(--text-primary)] truncate max-w-[140px]"
                                 : "italic text-[var(--text-muted)]"
                             }
                           >
-                            {item.rm_name?.trim() || "Unassigned"}
+                            {cleanRmName || "Unassigned"}
                           </span>
                         </span>
                         {item.mobile && item.mobile !== "—" && (

@@ -20,6 +20,7 @@ import {
 import { PolicyMobileList } from "@/components/policy/policy-mobile-list";
 import { PolicyFilterDrawer } from "@/components/policy/policy-filter-drawer";
 import { CancelPolicyDialog } from "@/components/policy/cancel-policy-dialog";
+import { getPolicyDisplayCode } from "@/helpers/policy.helper";
 import { parseGcProposalViewStep } from "@/components/policy/gc/gc-proposal.utils";
 import { parseBajajProposalViewStep } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { usePolicyDashboardData } from "@/hooks/use-policy-dashboard-data";
@@ -136,8 +137,8 @@ export function PolicyDashboardClient() {
             proposal.is_issued || Boolean(policy.policy_number)
               ? 9
               : proposal.current_step ||
-                parseBajajProposalViewStep(policy.step) ||
-                1;
+              parseBajajProposalViewStep(policy.step) ||
+              1;
           router.push(`/admin/bajaj-proposal/${policy.uuid}?step=${resolvedStep}`);
           return;
         }
@@ -155,12 +156,11 @@ export function PolicyDashboardClient() {
             : rawStep === "4.1" && policy.is_manual
               ? "4.1"
               : Math.max(
-                  1,
-                  Math.min(policy.is_manual ? 5 : 4, Number(rawStep) || 1)
-                );
+                1,
+                Math.min(policy.is_manual ? 5 : 4, Number(rawStep) || 1)
+              );
           router.push(
-            `/admin/policy/renew/gc/${policy.uuid}?step=${renewStep}${
-              policy.is_manual ? "&manual=true" : ""
+            `/admin/policy/renew/gc/${policy.uuid}?step=${renewStep}${policy.is_manual ? "&manual=true" : ""
             }`
           );
           return;
@@ -175,8 +175,8 @@ export function PolicyDashboardClient() {
           proposal.is_issued || Boolean(policy.policy_number)
             ? 9
             : proposal.current_step ||
-              parseGcProposalViewStep(policy.step) ||
-              1;
+            parseGcProposalViewStep(policy.step) ||
+            1;
         const basePath = policy.is_manual
           ? `/admin/generali-central-manual/${policy.uuid}`
           : `/admin/generali-central-proposal/${policy.uuid}`;
@@ -403,8 +403,8 @@ export function PolicyDashboardClient() {
         }
         description={
           statusTarget?.nextStatus === "DEACTIVE"
-            ? `Are you sure you want to deactivate policy ${statusTarget?.policy.policy_number || statusTarget?.policy.unique_code || ""}? It will be marked as DEACTIVE.`
-            : `Are you sure you want to activate policy ${statusTarget?.policy.policy_number || statusTarget?.policy.unique_code || ""}?`
+            ? `Are you sure you want to deactivate policy ${getPolicyDisplayCode(statusTarget?.policy)}? It will be marked as DEACTIVE.`
+            : `Are you sure you want to activate policy ${getPolicyDisplayCode(statusTarget?.policy)}?`
         }
         confirmText={
           statusTarget?.nextStatus === "DEACTIVE"
@@ -422,7 +422,7 @@ export function PolicyDashboardClient() {
         open={Boolean(cloneTarget)}
         onOpenChange={(open) => !open && setCloneTarget(null)}
         title="Clone Policy?"
-        description={`Create a cloned copy of policy ${cloneTarget?.policy_number || cloneTarget?.unique_code || ""} for ${cloneTarget?.full_name || "this customer"}?`}
+        description={`Create a cloned copy of policy ${getPolicyDisplayCode(cloneTarget)} for ${cloneTarget?.full_name || "this customer"}?`}
         confirmText="Yes, Clone Policy"
         cancelText="No, Cancel"
         variant="info"
