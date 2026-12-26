@@ -29,6 +29,7 @@ import {
   useBajajTravelPlans,
 } from "@/queries/quotation/travel-quotation.queries";
 import { cn } from "@/lib/utils";
+import { sanitizeDigits } from "@/lib/regex";
 import type {
   TravelJourneyData,
   TravelPlanDetailItem,
@@ -510,13 +511,14 @@ export function TravelJourneySection({
             </div>
             <Input
               id="travel-num-days"
-              type="number"
-              min={1}
-              step={1}
+              type="text"
+              inputMode="numeric"
               value={journey.numberOfDays}
               placeholder="e.g. 7"
               leftIcon={<CalendarDays className="h-4 w-4" />}
-              onChange={(e) => onChange("numberOfDays", e.target.value)}
+              onChange={(e) =>
+                onChange("numberOfDays", sanitizeDigits(e.target.value))
+              }
               className={cn(
                 "h-11 rounded-lg tabular-nums",
                 daysError && TRAVEL_ERROR_BORDER_CLASS

@@ -27,6 +27,7 @@ import {
 } from "@/queries/policy/gc-proposal.queries";
 import type { GcDateParts, GcProposalRecord } from "@/types/gc-proposal";
 import type { GcRenewStep41Values } from "@/types/gc-renew";
+import { sanitizeDecimal, sanitizeDigits } from "@/lib/regex";
 import {
   ArrowLeft,
   CalendarCheck,
@@ -205,10 +206,12 @@ export function GcRenewExistingPolicyForm({
             <div>
               <FormFieldLabel>Basic Premium (Rs.)</FormFieldLabel>
               <Input
-                type="number"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 value={values.basic_premium}
-                onChange={(e) => updateField("basic_premium", e.target.value)}
+                onChange={(e) =>
+                  updateField("basic_premium", sanitizeDecimal(e.target.value))
+                }
                 placeholder="e.g. 15000.00"
                 error={errors.basic_premium}
               />
@@ -218,10 +221,12 @@ export function GcRenewExistingPolicyForm({
             <div>
               <FormFieldLabel required>Total Paid Premium (Rs.)</FormFieldLabel>
               <Input
-                type="number"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 value={values.premium_amount}
-                onChange={(e) => updateField("premium_amount", e.target.value)}
+                onChange={(e) =>
+                  updateField("premium_amount", sanitizeDecimal(e.target.value))
+                }
                 placeholder="e.g. 17700.00"
                 error={errors.premium_amount}
               />
@@ -357,9 +362,12 @@ export function GcRenewExistingPolicyForm({
                 <div>
                   <FormFieldLabel required>EMI Amount (Rs.)</FormFieldLabel>
                   <Input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     value={values.emi_amount}
-                    onChange={(e) => updateField("emi_amount", e.target.value)}
+                    onChange={(e) =>
+                      updateField("emi_amount", sanitizeDecimal(e.target.value))
+                    }
                     placeholder="EMI amount"
                     error={errors.emi_amount}
                   />
@@ -369,10 +377,14 @@ export function GcRenewExistingPolicyForm({
                 <div>
                   <FormFieldLabel required>Downpayment (Rs.)</FormFieldLabel>
                   <Input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     value={values.downpayment_amount}
                     onChange={(e) =>
-                      updateField("downpayment_amount", e.target.value)
+                      updateField(
+                        "downpayment_amount",
+                        sanitizeDecimal(e.target.value)
+                      )
                     }
                     placeholder="Downpayment"
                     error={errors.downpayment_amount}
@@ -383,9 +395,12 @@ export function GcRenewExistingPolicyForm({
                 <div>
                   <FormFieldLabel required>EMI Tenure (Months)</FormFieldLabel>
                   <Input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     value={values.emi_tenure}
-                    onChange={(e) => updateField("emi_tenure", e.target.value)}
+                    onChange={(e) =>
+                      updateField("emi_tenure", sanitizeDigits(e.target.value))
+                    }
                     placeholder="e.g. 6"
                     error={errors.emi_tenure}
                   />

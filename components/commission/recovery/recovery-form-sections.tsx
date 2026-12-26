@@ -19,6 +19,7 @@ import {
 } from "@/components/commission/recovery/recovery-validation";
 import { commissionAmountToWords } from "@/lib/utils/commission-amount-words";
 import { addDaysYmd } from "@/lib/utils/commission-status";
+import { sanitizeDecimal, sanitizeDigits } from "@/lib/regex";
 import type {
   LoanStatus,
   RecoveryEmployeeType,
@@ -205,11 +206,12 @@ export function LoanRecoverySection({
             <FormFieldLabel htmlFor="loan-amount">Loan Amount (₹)</FormFieldLabel>
             <Input
               id="loan-amount"
-              type="number"
-              min="1"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               value={values.loan_amount}
-              onChange={(e) => onFieldChange("loan_amount", e.target.value)}
+              onChange={(e) =>
+                onFieldChange("loan_amount", sanitizeDecimal(e.target.value))
+              }
               placeholder="e.g. 50000"
               error={errors.loan_amount}
             />
@@ -227,12 +229,11 @@ export function LoanRecoverySection({
             </FormFieldLabel>
             <Input
               id="loan-tenure"
-              type="number"
-              min="1"
-              step="1"
+              type="text"
+              inputMode="numeric"
               value={values.emi_tenure}
               onChange={(e) =>
-                onFieldChange("emi_tenure", e.target.value.replace(/\D/g, ""))
+                onFieldChange("emi_tenure", sanitizeDigits(e.target.value))
               }
               placeholder="e.g. 12"
               error={errors.emi_tenure}
@@ -256,12 +257,11 @@ export function LoanRecoverySection({
             <FormFieldLabel htmlFor="loan-paid-emis">Paid EMIs</FormFieldLabel>
             <Input
               id="loan-paid-emis"
-              type="number"
-              min="0"
-              step="1"
+              type="text"
+              inputMode="numeric"
               value={values.paid_emis}
               onChange={(e) =>
-                onFieldChange("paid_emis", e.target.value.replace(/\D/g, ""))
+                onFieldChange("paid_emis", sanitizeDigits(e.target.value))
               }
               placeholder="0"
               error={errors.paid_emis}
@@ -355,14 +355,14 @@ export function LoanRecoverySection({
                       </FormFieldLabel>
                       <Input
                         id={`emi-no-${rec.local_id}`}
-                        type="number"
-                        min="1"
+                        type="text"
+                        inputMode="numeric"
                         value={rec.emi_installment}
                         onChange={(e) =>
                           onUpdateEmiRecord(
                             rec.local_id,
                             "emi_installment",
-                            e.target.value.replace(/\D/g, "")
+                            sanitizeDigits(e.target.value)
                           )
                         }
                         error={rowErr.emi_installment}
@@ -484,16 +484,14 @@ export function TdsRecoverySection({
                   </FormFieldLabel>
                   <Input
                     id={`tds-pct-${slab.local_id}`}
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
+                    type="text"
+                    inputMode="decimal"
                     value={slab.tds_percentage}
                     onChange={(e) =>
                       onUpdateSlab(
                         slab.local_id,
                         "tds_percentage",
-                        e.target.value
+                        sanitizeDecimal(e.target.value)
                       )
                     }
                     placeholder="e.g. 5 or 10"
@@ -589,11 +587,12 @@ export function AdvanceRecoverySection({
           <FormFieldLabel htmlFor="adv-amount">Advance Amount (₹)</FormFieldLabel>
           <Input
             id="adv-amount"
-            type="number"
-            min="1"
-            step="0.01"
+            type="text"
+            inputMode="decimal"
             value={values.advance_amount}
-            onChange={(e) => onFieldChange("advance_amount", e.target.value)}
+            onChange={(e) =>
+              onFieldChange("advance_amount", sanitizeDecimal(e.target.value))
+            }
             placeholder="e.g. 25000"
             error={errors.advance_amount}
           />

@@ -11,6 +11,7 @@ import {
   FormSectionCard,
 } from "@/components/ui/form-primitives";
 import { deleteRider } from "@/queries/master/sub-product.queries";
+import { sanitizeDecimal } from "@/lib/regex";
 import type { RiderRow } from "@/types/product-master";
 import {
   BadgePercent,
@@ -120,13 +121,13 @@ export function CopaymentRidersSection({
                 </FormFieldLabel>
                 <Input
                   id="subproduct-copayment"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   placeholder="Enter co-payment percentage"
                   value={copaymentValue}
-                  onChange={(e) => onChangeCopayment(e.target.value)}
+                  onChange={(e) =>
+                    onChangeCopayment(sanitizeDecimal(e.target.value))
+                  }
                   error={copaymentError}
                   className="h-10"
                 />

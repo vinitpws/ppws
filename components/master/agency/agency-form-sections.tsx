@@ -21,6 +21,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sanitizeDecimal } from "@/lib/regex";
 
 function IndianPhoneField({
   id,
@@ -284,14 +285,15 @@ export function AgencyFormSections({
               </FormFieldLabel>
               <Input
                 id="agency-company_percentage"
-                type="number"
-                min={0}
-                max={100}
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 placeholder="0"
                 value={values.company_percentage}
                 onChange={(e) =>
-                  updateField("company_percentage", e.target.value)
+                  updateField(
+                    "company_percentage",
+                    sanitizeDecimal(e.target.value)
+                  )
                 }
                 leftIcon={
                   <Percent className="h-4 w-4 text-[var(--text-muted)]" />

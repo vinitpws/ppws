@@ -10,6 +10,17 @@ export function sanitizeDigits(value: string, maxLength?: number): string {
   return maxLength !== undefined ? digits.slice(0, maxLength) : digits;
 }
 
+export function sanitizeDecimal(value: string, maxDecimals?: number): string {
+  const cleaned = String(value ?? "").replace(/[^0-9.]/g, "");
+  const dotIdx = cleaned.indexOf(".");
+  if (dotIdx === -1) return cleaned;
+  const intPart = cleaned.slice(0, dotIdx);
+  const rawFrac = cleaned.slice(dotIdx + 1).replace(/\./g, "");
+  const fracPart =
+    maxDecimals !== undefined ? rawFrac.slice(0, maxDecimals) : rawFrac;
+  return `${intPart}.${fracPart}`;
+}
+
 export function sanitizeAadhaar(value: string): string {
   return sanitizeDigits(value, 12);
 }

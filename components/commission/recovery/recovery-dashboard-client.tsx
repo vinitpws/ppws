@@ -396,7 +396,7 @@ export function RecoveryDashboardClient() {
       <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4">
         {/* Top Commission Type Toggle + Secondary Recovery Type Tabs */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs self-start">
+          <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs">
             {(["payable", "receivable"] as CommissionTypeLower[]).map((tab) => {
               const active = commissionType === tab;
               return (
@@ -405,15 +405,15 @@ export function RecoveryDashboardClient() {
                   type="button"
                   onClick={() => handleCommissionTypeSwitch(tab)}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
+                    "inline-flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 w-full sm:w-auto rounded-lg px-2 py-2 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer text-center",
                     active
                       ? "bg-[var(--teal-dark)] text-white shadow-2xs"
                       : "text-[var(--text-secondary)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
                   )}
                 >
-                  <Layers className="h-3.5 w-3.5" />
+                  <Layers className="h-3.5 w-3.5 shrink-0" />
                   <span>{tab}</span>
-                  <span className="text-[10px] opacity-80 font-medium normal-case">
+                  <span className="text-[10px] opacity-85 font-medium normal-case">
                     ({tab === "payable" ? "Employee" : "Company"})
                   </span>
                 </button>
@@ -421,7 +421,7 @@ export function RecoveryDashboardClient() {
             })}
           </div>
 
-          <div className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs self-start">
+          <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs">
             {RECOVERY_TABS.map((tab) => {
               const active = recoveryType === tab.id;
               const Icon = tab.icon;
@@ -431,13 +431,13 @@ export function RecoveryDashboardClient() {
                   type="button"
                   onClick={() => handleRecoveryTabSwitch(tab.id)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer",
+                    "inline-flex items-center justify-center gap-1.5 w-full sm:w-auto rounded-lg px-2.5 py-2 sm:px-3.5 text-[11.5px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer",
                     active
                       ? "bg-[var(--teal-dark)] text-white shadow-2xs"
                       : "text-[var(--text-secondary)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span>{tab.label}</span>
                 </button>
               );

@@ -32,6 +32,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sanitizeDecimal, sanitizeDigits } from "@/lib/regex";
 
 interface CommissionPrimarySectionProps {
   values: CommissionFormValues;
@@ -200,13 +201,15 @@ export function FixPercentageSection({
                   </FormFieldLabel>
                   <Input
                     id={`fix-pct-${row.local_id}`}
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
+                    type="text"
+                    inputMode="decimal"
                     value={row.percentage}
                     onChange={(e) =>
-                      onUpdateRow(row.local_id, "percentage", e.target.value)
+                      onUpdateRow(
+                        row.local_id,
+                        "percentage",
+                        sanitizeDecimal(e.target.value)
+                      )
                     }
                     placeholder="e.g. 15 or 15.50"
                     error={rowErr.percentage}
@@ -356,11 +359,15 @@ export function RangeTypeSection({
                   </FormFieldLabel>
                   <Input
                     id={`rng-from-${row.local_id}`}
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     value={row.range_from}
                     onChange={(e) =>
-                      onUpdateRow(row.local_id, "range_from", e.target.value)
+                      onUpdateRow(
+                        row.local_id,
+                        "range_from",
+                        sanitizeDigits(e.target.value)
+                      )
                     }
                     placeholder="0"
                     error={rowErr.range_from}
@@ -374,11 +381,15 @@ export function RangeTypeSection({
                   </FormFieldLabel>
                   <Input
                     id={`rng-to-${row.local_id}`}
-                    type="number"
-                    min="1"
+                    type="text"
+                    inputMode="numeric"
                     value={row.range_to}
                     onChange={(e) =>
-                      onUpdateRow(row.local_id, "range_to", e.target.value)
+                      onUpdateRow(
+                        row.local_id,
+                        "range_to",
+                        sanitizeDigits(e.target.value)
+                      )
                     }
                     placeholder="50000"
                     error={rowErr.range_to}
@@ -392,16 +403,14 @@ export function RangeTypeSection({
                   </FormFieldLabel>
                   <Input
                     id={`rng-pct-${row.local_id}`}
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
+                    type="text"
+                    inputMode="decimal"
                     value={row.range_percentage}
                     onChange={(e) =>
                       onUpdateRow(
                         row.local_id,
                         "range_percentage",
-                        e.target.value
+                        sanitizeDecimal(e.target.value)
                       )
                     }
                     placeholder="15.00"
@@ -537,13 +546,14 @@ export function YearWiseSplitSection({
                   </FormFieldLabel>
                   <Input
                     id={`split-${meta.key}`}
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
+                    type="text"
+                    inputMode="decimal"
                     value={values.year_split[meta.key]}
                     onChange={(e) =>
-                      onUpdateYearSplit(meta.key, e.target.value)
+                      onUpdateYearSplit(
+                        meta.key,
+                        sanitizeDecimal(e.target.value)
+                      )
                     }
                     error={errors.year_split[meta.key]}
                   />
@@ -582,13 +592,11 @@ export function YearWiseSplitSection({
                 </FormFieldLabel>
                 <Input
                   id="age-max"
-                  type="number"
-                  min="1"
-                  max="120"
-                  step="1"
+                  type="text"
+                  inputMode="numeric"
                   value={values.max_age}
                   onChange={(e) =>
-                    onUpdateAgeField("max_age", e.target.value.replace(/\D/g, ""))
+                    onUpdateAgeField("max_age", sanitizeDigits(e.target.value))
                   }
                   placeholder="e.g. 60"
                   error={errors.max_age}
@@ -602,13 +610,14 @@ export function YearWiseSplitSection({
                 </FormFieldLabel>
                 <Input
                   id="age-band-pct"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
+                  type="text"
+                  inputMode="decimal"
                   value={values.age_band_percentage}
                   onChange={(e) =>
-                    onUpdateAgeField("age_band_percentage", e.target.value)
+                    onUpdateAgeField(
+                      "age_band_percentage",
+                      sanitizeDecimal(e.target.value)
+                    )
                   }
                   placeholder="e.g. 10.00"
                   error={errors.age_band_percentage}

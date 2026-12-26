@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { deleteSumInsured } from "@/queries/master/sub-product.queries";
+import { sanitizeDigits } from "@/lib/regex";
 import type { SumInsuredRow } from "@/types/product-master";
 import { Check, Pencil, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -193,12 +194,13 @@ export function SumInsuredTableSection({
                           Sum Insured
                         </span>
                         <Input
-                          type="number"
+                          type="text"
+                          inputMode="numeric"
                           value={editDraft.total_sum}
                           onChange={(e) =>
                             setEditDraft((d) => ({
                               ...d,
-                              total_sum: e.target.value,
+                              total_sum: sanitizeDigits(e.target.value),
                             }))
                           }
                           className="h-9"
@@ -295,10 +297,11 @@ export function SumInsuredTableSection({
               </div>
               <div className="flex items-center gap-2">
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   placeholder="Sum Insured (e.g. 500000)"
                   value={newTotalSum}
-                  onChange={(e) => setNewTotalSum(e.target.value)}
+                  onChange={(e) => setNewTotalSum(sanitizeDigits(e.target.value))}
                   className="h-9 flex-1"
                 />
                 <Button
@@ -364,12 +367,13 @@ export function SumInsuredTableSection({
                       <TableCell className="text-center">
                         {isEditing ? (
                           <Input
-                            type="number"
+                            type="text"
+                            inputMode="numeric"
                             value={editDraft.total_sum}
                             onChange={(e) =>
                               setEditDraft((d) => ({
                                 ...d,
-                                total_sum: e.target.value,
+                                total_sum: sanitizeDigits(e.target.value),
                               }))
                             }
                             className="h-9 max-w-[200px] mx-auto"
@@ -457,10 +461,13 @@ export function SumInsuredTableSection({
                   </TableCell>
                   <TableCell>
                     <Input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       placeholder="Enter Sum Insured (e.g. 500000)"
                       value={newTotalSum}
-                      onChange={(e) => setNewTotalSum(e.target.value)}
+                      onChange={(e) =>
+                        setNewTotalSum(sanitizeDigits(e.target.value))
+                      }
                       className="h-9 max-w-[240px] mx-auto"
                     />
                   </TableCell>

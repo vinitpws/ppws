@@ -412,7 +412,7 @@ export function CommissionDashboardClient() {
       <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4">
         {/* Toggle Pill Tabs + KPI Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex w-full items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs self-start">
+          <div className="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-2xs">
             {(["receivable", "payable"] as CommissionTypeLower[]).map((tab) => {
               const active = commissionType === tab;
               return (
@@ -421,24 +421,26 @@ export function CommissionDashboardClient() {
                   type="button"
                   onClick={() => handleSwitchType(tab)}
                   className={cn(
-                    "inline-flex items-center gap-2 w-full rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
+                    "inline-flex items-center justify-center gap-2 w-full sm:w-auto rounded-lg px-4 sm:px-5 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer",
                     active
                       ? "bg-[var(--teal-dark)] text-white shadow-2xs"
                       : "text-[var(--text-secondary)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]"
                   )}
                 >
-                  <Layers className="h-3.5 w-3.5" />
+                  <Layers className="h-3.5 w-3.5 shrink-0" />
                   <span>{tab}</span>
                 </button>
               );
             })}
           </div>
 
-          <span className="text-xs font-medium text-[var(--text-secondary)]">
-            Showing{" "}
-            <strong className="text-[var(--text-primary)]">{totalItems}</strong>{" "}
-            {commissionType} rules
-          </span>
+          <div className="inline-flex items-center gap-1.5 self-end sm:self-auto shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--text-secondary)] shadow-2xs">
+            <span>Showing</span>
+            <strong className="font-bold text-[var(--text-primary)] tabular-nums">
+              {totalItems}
+            </strong>
+            <span>{commissionType} rules</span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

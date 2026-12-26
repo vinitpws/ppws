@@ -127,9 +127,9 @@ export function RecoveryFormClient({
 
     const nextEmi =
       Number.isFinite(loanNum) &&
-      loanNum > 0 &&
-      Number.isFinite(tenureNum) &&
-      tenureNum > 0
+        loanNum > 0 &&
+        Number.isFinite(tenureNum) &&
+        tenureNum > 0
         ? (loanNum / tenureNum).toFixed(2)
         : "";
     const nextRemaining =
@@ -295,12 +295,12 @@ export function RecoveryFormClient({
         className="p-3.5 sm:p-5 2xl:p-6 space-y-5"
       >
         {/* Commission Direction Switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto min-w-0">
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
               Commission Side:
             </span>
-            <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--background)] p-1">
+            <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--background)] p-1">
               {(["payable", "receivable"] as CommissionTypeLower[]).map(
                 (tab) => {
                   const active = values.commission_type === tab;
@@ -311,7 +311,7 @@ export function RecoveryFormClient({
                       disabled={isEdit}
                       onClick={() => handleCommissionTypeToggle(tab)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors",
+                        "inline-flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 w-full sm:w-auto rounded-lg px-2 py-2 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-colors text-center",
                         active
                           ? "bg-[var(--teal-dark)] text-white shadow-2xs"
                           : "text-[var(--text-secondary)] hover:bg-[var(--section-teal)] hover:text-[var(--teal-dark)]",
@@ -320,11 +320,9 @@ export function RecoveryFormClient({
                           : "cursor-pointer"
                       )}
                     >
-                      <Layers className="h-3.5 w-3.5" />
+                      <Layers className="h-3.5 w-3.5 shrink-0" />
                       <span>{tab}</span>
-                      <span className="text-[10px] opacity-80 font-medium normal-case">
-                        ({tab === "payable" ? "Employee" : "Company"})
-                      </span>
+
                     </button>
                   );
                 }

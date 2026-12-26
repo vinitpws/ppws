@@ -2,6 +2,7 @@ export { REGEX_PATTERNS } from "./patterns";
 export {
   type FieldValidationOptions,
   sanitizeDigits,
+  sanitizeDecimal,
   sanitizeAadhaar,
   sanitizePan,
   isValidEmail,
