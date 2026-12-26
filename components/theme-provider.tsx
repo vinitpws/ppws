@@ -23,7 +23,7 @@ function ThemeProvider({
       attribute="class"
       defaultTheme="light"
       enableSystem={false}
-      themes={["light", "dark", "cyberpunk", "christmas", "sankranti"]}
+      themes={["light", "dark", "cyberpunk", "christmas", "sankranti", "newyear"]}
       storageKey="pws-theme"
       disableTransitionOnChange
       {...props}
@@ -60,7 +60,7 @@ function isTypingTarget(target: EventTarget | null) {
   )
 }
 
-const THEME_CYCLE = ["light", "dark", "cyberpunk", "christmas", "sankranti"] as const
+const THEME_CYCLE = ["light", "dark", "cyberpunk", "christmas", "sankranti", "newyear"] as const
 
 function ThemeHotkey() {
   const { theme, resolvedTheme, setTheme } = useTheme()

@@ -47,7 +47,7 @@ export function LeaderPlaceholderPage({
 
       <div className="p-3.5 sm:p-5 2xl:p-6 w-full space-y-5">
         <Card className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden">
-          <div className="border-b border-[var(--border-light)] bg-gradient-to-r from-[var(--section-teal)]/75 to-transparent px-4 sm:px-5 py-4 flex items-center gap-3">
+          <div className="border-b border-[var(--border-light)] bg-[var(--section-teal)]/50 px-4 sm:px-5 py-4 flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--teal-dark)] text-white shadow-2xs">
               <Clock className="h-5 w-5" />
             </div>

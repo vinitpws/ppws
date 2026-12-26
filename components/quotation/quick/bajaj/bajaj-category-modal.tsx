@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
+  Bell,
   Building2,
   Car,
   ChevronRight,
@@ -154,19 +155,10 @@ export function BajajCategoryModal({
                     "relative overflow-hidden group flex flex-col justify-between rounded-xl border bg-white p-3.5 sm:p-4 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#205F99]",
                     item.active
                       ? "border-[#E2E8F0] hover:border-[#205F99] hover:shadow-md"
-                      : "border-[#E2E8F0] bg-[#F8FAFC]/60 hover:border-[#CBD5E1]"
+                      : "border-[#E2E8F0] bg-[#F8FAFC]/80 hover:border-amber-300"
                   )}
                 >
-                  {!item.active && (
-                    <span
-                      aria-label="Coming Soon"
-                      className="pointer-events-none absolute right-[-32px] top-[16px] z-10 w-[126px] rotate-45 bg-[#173F5F] py-1 text-center text-[9px] font-bold uppercase tracking-wider text-white shadow-xs"
-                    >
-                      Coming Soon
-                    </span>
-                  )}
-
-                  <div>
+                  <div className={cn(!item.active && "opacity-80")}>
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={cn(
@@ -178,11 +170,16 @@ export function BajajCategoryModal({
                         <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                       </span>
 
-                      {item.active && (
-                        <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#16845B]">
-                          Active
-                        </span>
-                      )}
+                      <span
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-semibold",
+                          item.active
+                            ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#16845B]"
+                            : "border-amber-200 bg-amber-50 text-amber-700"
+                        )}
+                      >
+                        {item.active ? "Active" : "Coming Soon"}
+                      </span>
                     </div>
 
                     <h4
@@ -201,7 +198,13 @@ export function BajajCategoryModal({
                   </div>
 
                   <div className="mt-3 sm:mt-4 flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 sm:pt-3">
-                    <span className="text-xs font-semibold text-[#205F99]">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 text-xs font-semibold",
+                        item.active ? "text-[#205F99]" : "text-amber-700"
+                      )}
+                    >
+                      {!item.active && <Bell className="h-3.5 w-3.5" />}
                       {item.active ? "Create Quotation" : "Notify Me"}
                     </span>
                     <span
@@ -209,10 +212,14 @@ export function BajajCategoryModal({
                         "inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors",
                         item.active
                           ? "bg-[#EAF3FA] text-[#205F99] group-hover:bg-[#205F99] group-hover:text-white"
-                          : "text-[#64748B] group-hover:text-[#205F99]"
+                          : "bg-amber-50 text-amber-600 group-hover:bg-amber-100"
                       )}
                     >
-                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                      {item.active ? (
+                        <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                      ) : (
+                        <Bell className="h-3.5 w-3.5" />
+                      )}
                     </span>
                   </div>
                 </button>

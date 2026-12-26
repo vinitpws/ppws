@@ -645,7 +645,9 @@ export function Step9PolicyIssuance({
                     {step3.company_name || "GENERALI CENTRAL INSURANCE COMPANY"}
                   </p>
                   <p className="text-[11px] truncate">
-                    Policy {policyNumber || proposal.policy_uuid} is recorded and active.
+                    {policyNumber
+                      ? `Policy ${policyNumber} is recorded and active.`
+                      : "Policy is recorded and active."}
                   </p>
                 </div>
               </div>

@@ -315,6 +315,7 @@ export interface GcProposalRecord {
   is_issued: boolean;
   ckyc_verified: boolean;
   payment_status: "PENDING" | "SUCCESS" | "FAILED";
+  updated_at?: string;
   step1: GcStep1ProposerValues;
   step2: GcStep2AddressValues;
   step3: GcStep3PlanValues;

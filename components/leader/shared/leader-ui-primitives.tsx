@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { preventMobilePopoverOpenAutoFocus } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -266,7 +267,11 @@ export function AppMultiSelect({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={6}
-          className="z-[99999] w-[var(--radix-popover-trigger-width)] min-w-[220px] max-h-72 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xl flex flex-col"
+          tabIndex={-1}
+          onOpenAutoFocus={(e) =>
+            preventMobilePopoverOpenAutoFocus(e, e.currentTarget as HTMLElement)
+          }
+          className="z-[99999] w-[var(--radix-popover-trigger-width)] min-w-[220px] max-h-72 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xl flex flex-col outline-none"
         >
           <div className="relative pb-1.5 mb-1 border-b border-[var(--border-light)]">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />

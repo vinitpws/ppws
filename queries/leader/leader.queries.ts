@@ -8,6 +8,7 @@ import { apiClient } from "@/lib/api/client";
 import { LEADER_ENDPOINTS } from "@/lib/api/endpoints/leader.endpoints";
 import { UPLOAD_ENDPOINTS } from "@/lib/api/endpoints/app.endpoints";
 import { QUERY_KEYS } from "@/queries/query-keys";
+import { isValidUuid } from "@/lib/regex";
 import { getBranchApi } from "@/queries/master/branch.queries";
 import type {
   CityOption,
@@ -979,7 +980,8 @@ export async function getLeaderRolesApi(): Promise<LeaderRoleOption[]> {
   return extractArray(res.data)
     .map((r: any) => {
       const uuid = String(r?.uuid || r?.id || r?.role_uuid || r?.name || "").trim();
-      const name = String(r?.name || r?.role_name || r?.title || uuid).trim();
+      const rawName = String(r?.name || r?.role_name || r?.title || "").trim();
+      const name = rawName && !isValidUuid(rawName) ? rawName : isValidUuid(uuid) ? "Role" : uuid;
       return { uuid, name, label: name, value: uuid || name };
     })
     .filter((r) => Boolean(r.value));

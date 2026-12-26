@@ -36,7 +36,11 @@ import {
   useQuotationMeQuery,
 } from "@/queries/quotation/quotation.queries";
 import { downloadCsvFile, openPrintReportWindow } from "@/lib/utils/export";
-import type { QuotationItem, QuotationStatusFilter } from "@/types/quotation";
+import type {
+  QuotationCompanyFilter,
+  QuotationItem,
+  QuotationStatusFilter,
+} from "@/types/quotation";
 import {
   ChevronDown,
   FileCheck2,
@@ -57,6 +61,8 @@ export function QuotationDashboardClient() {
   const [newQuoteOpen, setNewQuoteOpen] = useState(false);
   const [statusFilter, setStatusFilter] =
     useState<QuotationStatusFilter>("ALL");
+  const [companyFilter, setCompanyFilter] =
+    useState<QuotationCompanyFilter>("PARALLEL");
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const { pagination, setPagination, isPaginationReady } =
@@ -128,7 +134,23 @@ export function QuotationDashboardClient() {
 
   const createPolicyMutation = useCreatePolicyMutation();
 
-  const allItems = listQuery.data?.items ?? [];
+  const rawItems = listQuery.data?.items ?? [];
+
+  const allItems = useMemo(() => {
+    if (companyFilter === "BAJAJ") {
+      return rawItems.filter((r) => r.is_bajaj);
+    }
+    if (companyFilter === "GENERALI_CENTRAL") {
+      return rawItems.filter((r) => {
+        const upper = (r.company_name || "").toUpperCase();
+        return (
+          !r.is_bajaj &&
+          (upper.includes("GENERALI") || upper.includes("FUTURE"))
+        );
+      });
+    }
+    return rawItems;
+  }, [rawItems, companyFilter]);
 
   const handleViewDetails = useCallback(
     (row: QuotationItem) => {
@@ -165,6 +187,7 @@ export function QuotationDashboardClient() {
     setSearchInput("");
     setDebouncedSearch("");
     setStatusFilter("ALL");
+    setCompanyFilter("PARALLEL");
     setSorting([]);
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
   };
@@ -297,7 +320,10 @@ export function QuotationDashboardClient() {
     1,
     Math.ceil(allItems.length / Math.max(1, pagination.pageSize))
   );
-  const hasFilters = Boolean(debouncedSearch) || statusFilter !== "ALL";
+  const hasFilters =
+    Boolean(debouncedSearch) ||
+    statusFilter !== "ALL" ||
+    companyFilter !== "PARALLEL";
 
   return (
     <div className="flex flex-col min-h-full">
@@ -310,7 +336,7 @@ export function QuotationDashboardClient() {
           { label: "Quotation Dashboard" },
         ]}
         actions={
-          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Button
               type="button"
               variant="secondary"
@@ -341,7 +367,7 @@ export function QuotationDashboardClient() {
                   type="button"
                   variant="teal"
                   size="sm"
-                  className="ml-auto sm:ml-0 h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 font-semibold tracking-wide whitespace-nowrap shrink-0"
+                  className="h-8 px-2.5 text-[11.5px] sm:h-9 sm:px-3 sm:text-xs gap-1 sm:gap-1.5 font-semibold tracking-wide whitespace-nowrap shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   <span>NEW QUOTE</span>
@@ -420,8 +446,13 @@ export function QuotationDashboardClient() {
             countsQuery.isLoading
           }
           activeStatus={statusFilter}
+          companyFilter={companyFilter}
           onSelectStatus={(next) => {
             setStatusFilter(next);
+            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+          }}
+          onSelectCompanyFilter={(next) => {
+            setCompanyFilter(next);
             setPagination((prev) => ({ ...prev, pageIndex: 0 }));
           }}
         />

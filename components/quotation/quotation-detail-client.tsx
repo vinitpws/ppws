@@ -243,7 +243,7 @@ export function QuotationDetailClient() {
           </div>
 
           {/* Right: Single-Row Action Bar */}
-          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
+          <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
             <Button
               type="button"
               variant="outline"
@@ -287,7 +287,7 @@ export function QuotationDetailClient() {
               isLoading={createPolicyMutation.isPending}
               onClick={() => void handleStartProposal()}
               className={cn(
-                "ml-auto lg:ml-0 h-8 px-3 text-[11.5px] sm:h-9 sm:px-3.5 sm:text-xs gap-1 sm:gap-1.5 font-semibold border whitespace-nowrap shrink-0 shadow-xs",
+                "h-8 px-3 text-[11.5px] sm:h-9 sm:px-3.5 sm:text-xs gap-1 sm:gap-1.5 font-semibold border whitespace-nowrap shrink-0 shadow-xs",
                 palette.buttonBg
               )}
             >

@@ -101,10 +101,11 @@ export function ManagerStep2Employee({
     }));
     if (
       values.leader_uuid &&
+      values.leader_name &&
       !list.some((o) => o.value === values.leader_uuid)
     ) {
       list.unshift({
-        label: values.leader_name || values.leader_uuid,
+        label: values.leader_name,
         value: values.leader_uuid,
       });
     }

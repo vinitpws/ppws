@@ -34,10 +34,18 @@ import {
 } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import {
   BajajProposalApiError,
+  getBajajProposalById,
   useBajajProposalQuery,
   useCreateBajajManualPolicyMutation,
   useSaveBajajProposalStepMutation,
 } from "@/queries/policy/bajaj-proposal.queries";
+import { QuoteExpiredModal } from "@/components/policy/QuoteExpiredModal";
+import {
+  checkQuoteExpiry,
+  extractUpdatedAtFromPolicyPayload,
+  isQuoteExpiredGatewayError,
+  type QuoteExpiryResult,
+} from "@/helpers/quoteExpiryUtils";
 import type {
   BajajProposalRecord,
   BajajProposalViewStep,
@@ -73,6 +81,9 @@ export function BajajProposalWizardClient({
   const [pendingBackStep, setPendingBackStep] =
     useState<BajajProposalViewStep | null>(null);
   const [isCalculatingStep5, setIsCalculatingStep5] = useState(false);
+  const [isCheckingQuoteExpiry, setIsCheckingQuoteExpiry] = useState(false);
+  const [quoteExpiredModalState, setQuoteExpiredModalState] =
+    useState<QuoteExpiryResult | null>(null);
   const hydratedRef = React.useRef(false);
 
   const syncStepQueryParam = useCallback((step: BajajProposalViewStep) => {
@@ -409,12 +420,44 @@ export function BajajProposalWizardClient({
 
   const handleStep7GenerateGateway = async () => {
     try {
+      setIsCheckingQuoteExpiry(true);
+      try {
+        const fresh = await getBajajProposalById(policyUuid);
+        const expiry = checkQuoteExpiry(
+          extractUpdatedAtFromPolicyPayload(fresh)
+        );
+        if (expiry.isExpired) {
+          setQuoteExpiredModalState(expiry);
+          return;
+        }
+      } catch {
+        const fallbackExpiry = checkQuoteExpiry(
+          extractUpdatedAtFromPolicyPayload(proposal)
+        );
+        if (fallbackExpiry.isExpired) {
+          setQuoteExpiredModalState(fallbackExpiry);
+          return;
+        }
+      } finally {
+        setIsCheckingQuoteExpiry(false);
+      }
+
       const res = await saveStepMutation.mutateAsync({
         step: "7",
         company_type: "BAJAJ",
       });
       const errMsg = checkStep7ResponseError(res);
       if (errMsg) {
+        if (isQuoteExpiredGatewayError(errMsg)) {
+          const fallbackExpiry = checkQuoteExpiry(
+            extractUpdatedAtFromPolicyPayload(proposal)
+          );
+          setQuoteExpiredModalState({
+            ...fallbackExpiry,
+            isExpired: true,
+          });
+          return;
+        }
         toast.error(errMsg);
         return;
       }
@@ -440,6 +483,17 @@ export function BajajProposalWizardClient({
       toast.success("Payment gateway initialized!");
       goToStep(8);
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (isQuoteExpiredGatewayError(msg)) {
+        const fallbackExpiry = checkQuoteExpiry(
+          extractUpdatedAtFromPolicyPayload(proposal)
+        );
+        setQuoteExpiredModalState({
+          ...fallbackExpiry,
+          isExpired: true,
+        });
+        return;
+      }
       showErrorToast(err, "Failed to generate Bajaj payment gateway.");
     }
   };
@@ -452,7 +506,8 @@ export function BajajProposalWizardClient({
   const savingBusy =
     saveStepMutation.isPending ||
     createManualMutation.isPending ||
-    isCalculatingStep5;
+    isCalculatingStep5 ||
+    isCheckingQuoteExpiry;
 
   const isManualBranch = Boolean(proposal.is_manual || currentStep === "4.1");
   const isBajajPolicyCompleted = Boolean(
@@ -470,9 +525,11 @@ export function BajajProposalWizardClient({
       <BrandLoaderOverlay
         open={savingBusy}
         text={
-          isCalculatingStep5
-            ? "Calculating Bajaj Premium..."
-            : "Saving Bajaj Proposal Step..."
+          isCheckingQuoteExpiry
+            ? "Verifying Quotation Validity..."
+            : isCalculatingStep5
+              ? "Calculating Bajaj Premium..."
+              : "Saving Bajaj Proposal Step..."
         }
         subtext="Please wait while we process your Bajaj General request"
       />
@@ -726,6 +783,19 @@ export function BajajProposalWizardClient({
             setPendingBackStep(null);
           }
         }}
+      />
+      <QuoteExpiredModal
+        open={Boolean(quoteExpiredModalState)}
+        onClose={() => setQuoteExpiredModalState(null)}
+        onMoveToStep4={() => goToStep(4)}
+        generatedDateLabel={quoteExpiredModalState?.generatedDateLabel || "—"}
+        currentDateLabel={quoteExpiredModalState?.currentDateLabel || "—"}
+        quoteNo={
+          proposal.bajaj_qno ||
+          proposal.step3.bajaj_qno ||
+          proposal.step5_data?.quotationNo
+        }
+        brandTheme="bajaj"
       />
     </div>
   );

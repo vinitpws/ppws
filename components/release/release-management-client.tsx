@@ -231,14 +231,14 @@ export function ReleaseManagementClient() {
           { label: "APK Management" },
         ]}
         actions={
-          <div className="flex flex-nowrap items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-nowrap items-center justify-end gap-2 w-full sm:w-auto">
             <Button
               type="button"
               variant="secondary"
               size="sm"
               isLoading={isLoadingMeta}
               onClick={() => void fetchApkData()}
-              className="flex-1 sm:flex-initial justify-center gap-1.5 whitespace-nowrap"
+              className="justify-center gap-1.5 whitespace-nowrap"
             >
               <RefreshCw className="h-3.5 w-3.5 shrink-0" />
               Refresh
@@ -247,13 +247,13 @@ export function ReleaseManagementClient() {
               href="/app-download"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 sm:flex-initial"
+              className="shrink-0"
             >
               <Button
                 type="button"
                 variant="teal"
                 size="sm"
-                className="w-full justify-center gap-1.5 whitespace-nowrap"
+                className="justify-center gap-1.5 whitespace-nowrap"
               >
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">Public Page</span>

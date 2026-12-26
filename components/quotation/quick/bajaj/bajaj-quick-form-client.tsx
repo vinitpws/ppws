@@ -10,7 +10,7 @@ import {
   FormFieldLabel,
   FormSectionCard,
 } from "@/components/ui/form-primitives";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import {
   BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE,
   BAJAJ_MAX_MEMBERS,
@@ -60,16 +60,26 @@ import {
   pickPreferredSumInsured,
   useRegisterAutoFill,
 } from "@/helpers/auto-fill.helper";
+import {
+  mapLookupToQuickForm,
+  matchOptionUuidByName,
+  matchSumInsuredOption,
+  type LookupPendingResolution,
+} from "@/helpers/quotationLookup";
+import { QuotationLookupBar } from "@/components/quotation/QuotationLookupBar";
+import { useAuth } from "@/hooks/use-auth";
 import type {
   BajajFamilyType,
   BajajQuickFormValues,
   BajajQuickMemberForm,
   BajajRiderOption,
 } from "@/types/quick-quotation";
+import type { QuotationItem } from "@/types/quotation";
 import {
   ArrowLeft,
   Briefcase,
   Calculator,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
 } from "lucide-react";
@@ -131,6 +141,8 @@ export function BajajQuickQuotationFormClient({
   const searchParams = useSearchParams();
   const isEditRestore = searchParams.get("edit") === "1";
   const paths = useQuickQuotePaths(isPublicMode);
+  const { isAuthenticated } = useAuth();
+  const showLookupBar = !isPublicMode || isAuthenticated;
 
   const [values, setValues] = useState<BajajQuickFormValues>(
     createInitialBajajValues
@@ -138,6 +150,8 @@ export function BajajQuickQuotationFormClient({
   const [selectedPostOfficeIdx, setSelectedPostOfficeIdx] = useState<number>(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [autoFillPending, setAutoFillPending] = useState(false);
+  const [lookupPendingTick, setLookupPendingTick] = useState(0);
+  const pendingLookupRef = useRef<LookupPendingResolution | null>(null);
   const previousPayloadRef = useRef<Record<string, any> | null>(null);
   const didRestoreRef = useRef(false);
 
@@ -438,6 +452,149 @@ export function BajajQuickQuotationFormClient({
     values.sum_insured,
   ]);
 
+  const handleQuotationLoaded = (quotation: QuotationItem) => {
+    const mapped = mapLookupToQuickForm(quotation, {
+      targetCompany: "BAJAJ",
+      current: values,
+      categories: categoriesQuery.data ?? [],
+      products: productsQuery.data ?? [],
+      subProducts: subProductsQuery.data ?? [],
+      sumInsuredOptions: sumInsuredQuery.data ?? [],
+      riders: ridersQuery.data ?? [],
+    });
+
+    setSelectedPostOfficeIdx(0);
+    setValues(mapped.values);
+    setErrors({});
+    pendingLookupRef.current = mapped.pending;
+    setLookupPendingTick((t) => t + 1);
+  };
+
+  useEffect(() => {
+    const pending = pendingLookupRef.current;
+    if (!pending) return;
+
+    const loadedProducts = productsQuery.data ?? [];
+    if (loadedProducts.length > 0 && !values.product_uuid) {
+      const nextProd =
+        (pending.sameCompany
+          ? matchOptionUuidByName(
+              loadedProducts.map((p) => ({
+                uuid: p.uuid,
+                label: p.product_name,
+              })),
+              pending.targetProductName
+            )
+          : "") ||
+        pickFirstOptionValue(productOptions, [
+          values.family_type === "INDIVIDUAL" ? "INDIVIDUAL" : "FLOATER",
+          "HEALTH",
+        ]);
+      if (nextProd) {
+        setValues((prev) => ({ ...prev, product_uuid: nextProd }));
+      }
+      return;
+    }
+
+    const loadedSubProducts = subProductsQuery.data ?? [];
+    if (
+      values.product_uuid &&
+      loadedSubProducts.length > 0 &&
+      !values.sub_product_uuid
+    ) {
+      const nextSub =
+        (pending.sameCompany
+          ? matchOptionUuidByName(
+              loadedSubProducts.map((s) => ({
+                uuid: s.uuid,
+                label: s.sub_product_name,
+              })),
+              pending.targetSubProductName
+            )
+          : "") || pickFirstOptionValue(subProductOptions, ["PLAN 9", "MHCP"]);
+      if (nextSub) {
+        setValues((prev) => ({ ...prev, sub_product_uuid: nextSub }));
+      }
+      return;
+    }
+
+    const loadedSi = sumInsuredQuery.data ?? [];
+    if (values.sub_product_uuid && loadedSi.length > 0) {
+      const resolvedSi = pending.targetSumInsured
+        ? matchSumInsuredOption(loadedSi, pending.targetSumInsured)
+        : pickPreferredSumInsured(sumInsuredOptions);
+      if (resolvedSi && !values.sum_insured) {
+        setValues((prev) => ({
+          ...prev,
+          sum_insured: resolvedSi,
+          members: prev.members.map((m, idx) => {
+            const memberTarget = pending.targetMemberSumInsureds?.[idx];
+            const mSi =
+              prev.family_type === "FAMILY"
+                ? resolvedSi
+                : memberTarget
+                  ? matchSumInsuredOption(loadedSi, memberTarget)
+                  : resolvedSi;
+            return { ...m, sum_insured: mSi || resolvedSi };
+          }),
+        }));
+        return;
+      }
+    }
+
+    const loadedRiders = ridersQuery.data ?? [];
+    if (
+      values.sub_product_uuid &&
+      loadedRiders.length > 0 &&
+      pending.targetRiderFlags
+    ) {
+      const targetFlags = pending.targetRiderFlags;
+      const riderIds = loadedRiders
+        .filter((r) => targetFlags[r.flagKey] === "Y")
+        .map((r) => r.uuid);
+      if (riderIds.length > 0) {
+        setValues((prev) => {
+          const merged = Array.from(
+            new Set([...prev.selected_riders, ...riderIds])
+          );
+          if (merged.length === prev.selected_riders.length) return prev;
+          const synced = syncBajajAddonFlags(
+            merged,
+            loadedRiders,
+            prev.rider_flags
+          );
+          return {
+            ...prev,
+            selected_riders: merged,
+            rider_flags: synced.rider_flags,
+            addon23: synced.addon23,
+            addon24: synced.addon24,
+            addon25: synced.addon25,
+          };
+        });
+      }
+      pendingLookupRef.current = null;
+      return;
+    }
+
+    if (values.product_uuid && values.sub_product_uuid && values.sum_insured) {
+      pendingLookupRef.current = null;
+    }
+  }, [
+    lookupPendingTick,
+    productOptions,
+    productsQuery.data,
+    subProductOptions,
+    subProductsQuery.data,
+    sumInsuredOptions,
+    sumInsuredQuery.data,
+    ridersQuery.data,
+    values.family_type,
+    values.product_uuid,
+    values.sub_product_uuid,
+    values.sum_insured,
+  ]);
+
   const clearError = (key: string) => {
     setErrors((prev) => {
       if (!prev[key]) return prev;
@@ -632,43 +789,69 @@ export function BajajQuickQuotationFormClient({
         subtext="Connecting to Bajaj General Insurance engine for live base premium & loadings"
       />
 
-      <PageHeader
-        title="Bajaj Quick Quotation"
-        description="Instant Bajaj General Insurance quotation with automated pincode zone & rider calculation."
-        breadcrumbHomeHref={paths.isPublic ? paths.quotationHome : "/dashboard"}
-        breadcrumbs={
-          paths.isPublic
-            ? [
-                { label: "Quick Quotation", href: paths.companySelect },
-                { label: "Bajaj", href: paths.companySelect },
-                { label: "Health" },
-              ]
-            : [
-                { label: "Dashboard", href: "/dashboard" },
-                { label: "Quote", href: "/admin/quotations" },
-                { label: "Quick Quotation", href: paths.companySelect },
-                { label: "Bajaj", href: paths.companySelect },
-                { label: "Health" },
-              ]
-        }
-        badge={
-          <span className="inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EAF3FA] px-2.5 py-0.5 text-xs font-semibold text-[#205F99]">
-            BAJAJ GENERAL INSURANCE
-          </span>
-        }
-        actions={
+      {/* Bajaj General Brand Header matching GC Quick Quote */}
+      <div className="px-3 pt-3 sm:px-4 sm:pt-4 2xl:px-6 2xl:pt-5 space-y-2.5 sm:space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={handleNavigateBack}
-            className="gap-1.5"
+            className="h-8 sm:h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)] shadow-2xs hover:bg-[var(--surface-muted)] gap-1.5"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Back</span>
           </Button>
-        }
-      />
+
+          <Breadcrumb
+            homeHref={paths.isPublic ? paths.quotationHome : "/dashboard"}
+            items={
+              paths.isPublic
+                ? [
+                    { label: "Quick Quotation", href: paths.companySelect },
+                    { label: "Bajaj", href: paths.companySelect },
+                    { label: "Health" },
+                  ]
+                : [
+                    { label: "Dashboard", href: "/dashboard" },
+                    { label: "Quote", href: "/admin/quotations" },
+                    { label: "Quick Quotation", href: paths.companySelect },
+                    { label: "Bajaj", href: paths.companySelect },
+                    { label: "Health" },
+                  ]
+            }
+          />
+        </div>
+
+        <section className="rounded-2xl bg-[#205F99] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
+              {isEditRestore ? "Edit Quick Quotation" : "Create Quick Quotation"}
+            </h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <ShieldCheck className="h-3 w-3" />
+              BAJAJ GENERAL
+            </span>
+            {isEditRestore && (
+              <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                EDIT MODE
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-[11.5px] sm:text-xs text-white/90">
+            Generate an instant Bajaj General Insurance quote across family floater or individual coverage.
+          </p>
+        </section>
+      </div>
+
+      {showLookupBar && (
+        <div className="w-full px-3 pt-3 sm:px-4 sm:pt-4 2xl:px-6 2xl:pt-5">
+          <QuotationLookupBar
+            companyType="BAJAJ"
+            onQuotationLoaded={handleQuotationLoaded}
+          />
+        </div>
+      )}
 
       {/* Form Container */}
       <form
@@ -847,9 +1030,14 @@ export function BajajQuickQuotationFormClient({
           </div>
         </FormSectionCard>
 
-        {/* 2. Policy, Location, Plan 9 Features & Riders */}
+        {/* 2. Company, Product, Location & Plan Features */}
         <BajajQuickPolicyDetailsSection
           values={values}
+          companyName={
+            bajajCompany?.insurance_company_name ||
+            "BAJAJ GENERAL INSURANCE COMPANY"
+          }
+          categoryName={selectedCategory?.product_category_name || requestedCategory}
           selectedSubProductName={selectedSubProductName}
           productOptions={productOptions}
           subProductOptions={subProductOptions}

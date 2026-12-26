@@ -46,11 +46,20 @@ import {
   pickPreferredSumInsured,
   useRegisterAutoFill,
 } from "@/helpers/auto-fill.helper";
+import {
+  mapLookupToQuickForm,
+  matchOptionUuidByName,
+  matchSumInsuredOption,
+  type LookupPendingResolution,
+} from "@/helpers/quotationLookup";
+import { QuotationLookupBar } from "@/components/quotation/QuotationLookupBar";
+import { useAuth } from "@/hooks/use-auth";
 import type {
   GCFamilyType,
   GCQuickFormValues,
   GCQuickMemberForm,
 } from "@/types/quick-quotation";
+import type { QuotationItem } from "@/types/quotation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -148,10 +157,14 @@ export function GCQuickQuotationFormClient({
   const searchParams = useSearchParams();
   const isEditRestore = searchParams.get("edit") === "1";
   const paths = useQuickQuotePaths(isPublicMode);
+  const { isAuthenticated } = useAuth();
+  const showLookupBar = !isPublicMode || isAuthenticated;
 
   const [values, setValues] = useState<GCQuickFormValues>(createInitialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [autoFillPending, setAutoFillPending] = useState(false);
+  const [lookupPendingTick, setLookupPendingTick] = useState(0);
+  const pendingLookupRef = useRef<LookupPendingResolution | null>(null);
   const previousPayloadRef = useRef<Record<string, any> | null>(null);
   const didRestoreRef = useRef(false);
 
@@ -321,6 +334,106 @@ export function GCQuickQuotationFormClient({
     productOptions,
     subProductOptions,
     sumInsuredOptions,
+    values.main_product,
+    values.product_type,
+    values.cover_type,
+    values.family_sum_insured,
+  ]);
+
+  const handleQuotationLoaded = (quotation: QuotationItem) => {
+    const mapped = mapLookupToQuickForm(quotation, {
+      targetCompany: "GENERALI_CENTRAL",
+      current: values,
+      categories: categoriesQuery.data ?? [],
+      products: productsQuery.data ?? [],
+      subProducts: subProductsQuery.data ?? [],
+      sumInsuredOptions: sumInsuredQuery.data ?? [],
+    });
+
+    setValues(mapped.values);
+    setErrors({});
+    pendingLookupRef.current = mapped.pending;
+    setLookupPendingTick((t) => t + 1);
+  };
+
+  useEffect(() => {
+    const pending = pendingLookupRef.current;
+    if (!pending) return;
+
+    if (!values.main_product && categoryOptions.length > 0) {
+      const nextCat =
+        matchOptionUuidByName(
+          categoryOptions.map((c) => ({ uuid: c.value, label: c.label })),
+          pending.targetCategoryName || "HEALTH"
+        ) || pickFirstOptionValue(categoryOptions, ["HEALTH"]);
+      if (nextCat) {
+        setValues((prev) => ({ ...prev, main_product: nextCat }));
+      }
+      return;
+    }
+
+    if (values.main_product && productOptions.length > 0 && !values.product_type) {
+      const nextProd =
+        (pending.sameCompany
+          ? matchOptionUuidByName(
+              productOptions.map((p) => ({ uuid: p.value, label: p.label })),
+              pending.targetProductName
+            )
+          : "") ||
+        pickFirstOptionValue(productOptions, [
+          "FG HEALTH ABSOLUTE",
+          "HEALTH ABSOLUTE",
+        ]);
+      if (nextProd) {
+        setValues((prev) => ({ ...prev, product_type: nextProd }));
+      }
+      return;
+    }
+
+    if (values.product_type && subProductOptions.length > 0 && !values.cover_type) {
+      const nextCover =
+        (pending.sameCompany
+          ? matchOptionUuidByName(
+              subProductOptions.map((s) => ({ uuid: s.value, label: s.label })),
+              pending.targetSubProductName
+            )
+          : "") || pickFirstOptionValue(subProductOptions, ["PLATINUM"]);
+      if (nextCover) {
+        setValues((prev) => ({ ...prev, cover_type: nextCover }));
+      }
+      return;
+    }
+
+    const loadedSi = sumInsuredQuery.data ?? [];
+    if (values.cover_type && loadedSi.length > 0) {
+      const resolvedSi = pending.targetSumInsured
+        ? matchSumInsuredOption(loadedSi, pending.targetSumInsured)
+        : pickPreferredSumInsured(sumInsuredOptions);
+      if (resolvedSi && !values.family_sum_insured) {
+        setValues((prev) => ({
+          ...prev,
+          family_sum_insured: resolvedSi,
+          members: prev.members.map((m, idx) => {
+            const memberTarget = pending.targetMemberSumInsureds?.[idx];
+            const mSi =
+              prev.family_type === "FLOATER"
+                ? resolvedSi
+                : memberTarget
+                  ? matchSumInsuredOption(loadedSi, memberTarget)
+                  : resolvedSi;
+            return { ...m, sum_insured: mSi || resolvedSi };
+          }),
+        }));
+      }
+      pendingLookupRef.current = null;
+    }
+  }, [
+    lookupPendingTick,
+    categoryOptions,
+    productOptions,
+    subProductOptions,
+    sumInsuredOptions,
+    sumInsuredQuery.data,
     values.main_product,
     values.product_type,
     values.cover_type,
@@ -667,6 +780,15 @@ export function GCQuickQuotationFormClient({
           </p>
         </section>
       </div>
+
+      {showLookupBar && (
+        <div className="w-full px-3 pt-3 sm:px-4 sm:pt-4 2xl:px-6 2xl:pt-5">
+          <QuotationLookupBar
+            companyType="GENERALI_CENTRAL"
+            onQuotationLoaded={handleQuotationLoaded}
+          />
+        </div>
+      )}
 
       {/* Form Body */}
       <form

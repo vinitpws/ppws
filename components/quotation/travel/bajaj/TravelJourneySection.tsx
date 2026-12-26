@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { preventMobilePopoverOpenAutoFocus } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -381,7 +382,14 @@ export function TravelJourneySection({
                 <PopoverPrimitive.Content
                   align="start"
                   sideOffset={6}
-                  className="z-[70] w-[var(--radix-popover-trigger-width)] min-w-[260px] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-xl"
+                  tabIndex={-1}
+                  onOpenAutoFocus={(e) =>
+                    preventMobilePopoverOpenAutoFocus(
+                      e,
+                      e.currentTarget as HTMLElement
+                    )
+                  }
+                  className="z-[70] w-[var(--radix-popover-trigger-width)] min-w-[260px] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-xl outline-none"
                 >
                   <div className="relative mb-2">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />

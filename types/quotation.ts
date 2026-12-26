@@ -6,6 +6,12 @@ export type QuotationStatusFilter =
 
 export type QuotationCompanyType = "BAJAJ" | "GENERALI_CENTRAL";
 
+export type QuotationCompanyFilter =
+  | "ALL"
+  | "PARALLEL"
+  | "GENERALI_CENTRAL"
+  | "BAJAJ";
+
 export interface ActiveRiderPill {
   key: string;
   label: string;
@@ -61,11 +67,24 @@ export interface QuotationRiderItem {
   plan_type?: string;
 }
 
+export interface QuotationCompanyCount {
+  insurance_company_uuid: string | null;
+  insurance_company_name: string | null;
+  short_name: string;
+  total_quotation: number;
+  in_process: number;
+  submitted: number;
+  lost: number;
+}
+
 export interface QuotationCardsCount {
   total_quotation: number;
   in_process: number;
   submitted: number;
   lost: number;
+  companies: QuotationCompanyCount[];
+  gcCompanyCard: QuotationCompanyCount | null;
+  bajajCompanyCard: QuotationCompanyCount | null;
 }
 
 export interface QuotationItem {

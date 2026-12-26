@@ -456,7 +456,7 @@ export function normalizeQuotation(raw: any): QuotationItem {
     id: uuid,
     uuid,
     unique_code: String(
-      details?.unique_code || details?.quotation_no || details?.quote_code || uuid
+      details?.unique_code || details?.quotation_no || details?.quote_code || ""
     ).trim(),
     created_at: String(details?.created_at || details?.createdAt || "").trim(),
     full_name: String(fullName).trim(),
@@ -610,11 +610,51 @@ export async function getCardsCount(
   }
 
   const d = res.data?.data || res.data || {};
+  const rawCompanies = Array.isArray(d?.companies) ? d.companies : [];
+
+  const companies = rawCompanies.map((c: any) => {
+    const name = c?.insurance_company_name
+      ? String(c.insurance_company_name).trim()
+      : null;
+    const upper = (name || "").toUpperCase();
+    const short_name = upper.includes("BAJAJ")
+      ? "BAJAJ"
+      : upper.includes("GENERALI") || upper.includes("FUTURE")
+        ? "GC"
+        : name || "OTHER";
+
+    return {
+      insurance_company_uuid: c?.insurance_company_uuid
+        ? String(c.insurance_company_uuid)
+        : null,
+      insurance_company_name: name,
+      short_name,
+      total_quotation: Number(c?.total_quotation ?? c?.total ?? 0) || 0,
+      in_process: Number(c?.in_process ?? c?.in_progress ?? 0) || 0,
+      submitted: Number(c?.submitted ?? 0) || 0,
+      lost: Number(c?.lost ?? 0) || 0,
+    };
+  });
+
+  const gcCompanyCard =
+    companies.find((c: { insurance_company_name: string | null }) => {
+      const upper = (c.insurance_company_name || "").toUpperCase();
+      return upper.includes("GENERALI") || upper.includes("FUTURE");
+    }) || null;
+
+  const bajajCompanyCard =
+    companies.find((c: { insurance_company_name: string | null }) =>
+      (c.insurance_company_name || "").toUpperCase().includes("BAJAJ")
+    ) || null;
+
   return {
     total_quotation: Number(d?.total_quotation ?? d?.total ?? 0) || 0,
     in_process: Number(d?.in_process ?? d?.in_progress ?? 0) || 0,
     submitted: Number(d?.submitted ?? 0) || 0,
     lost: Number(d?.lost ?? 0) || 0,
+    companies,
+    gcCompanyCard,
+    bajajCompanyCard,
   };
 }
 

@@ -1,9 +1,11 @@
 @import "tailwindcss";
 @import "../styles/christmas.css";
+@import "../styles/newyear.css";
 
 @custom-variant dark (&:where(.dark, .dark *, .cyberpunk[data-dashboard-route="true"], .cyberpunk[data-dashboard-route="true"] *));
 @custom-variant cyberpunk (&:where(.cyberpunk[data-dashboard-route="true"], .cyberpunk[data-dashboard-route="true"] *));
 @custom-variant christmas (&:where(.christmas[data-dashboard-route="true"], .christmas[data-dashboard-route="true"] *));
+@custom-variant newyear (&:where(.newyear[data-dashboard-route="true"], .newyear[data-dashboard-route="true"] *));
 
 @theme {
   --font-sans: var(--font-poppins), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;

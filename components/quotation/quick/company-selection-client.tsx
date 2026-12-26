@@ -18,6 +18,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
+  Clock,
   Search,
   ShieldCheck,
   X,
@@ -252,19 +253,19 @@ export function QuickQuotationCompanyClient({
             {filteredCompanies.map((company) => {
               const isEnabled = company.isBajaj || company.isGenerali;
               const accentClass = !isEnabled
-                ? "border-t-4 border-t-slate-300 dark:border-t-slate-700 opacity-75 bg-[var(--surface-muted)]/70"
+                ? "border-[var(--border)] bg-[var(--surface-muted)]/60"
                 : company.isBajaj
                   ? "border-t-4 border-t-[#205F99] hover:border-[#205F99] hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
                   : "border-t-4 border-t-[#C83E4D] hover:border-[#C83E4D] hover:-translate-y-0.5 hover:shadow-md cursor-pointer";
 
               const badgeStyle = !isEnabled
-                ? "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
                 : company.isBajaj
                   ? "bg-[#EAF3FA] dark:bg-sky-950/50 text-[#205F99] dark:text-sky-300 border-[#BFDBFE] dark:border-sky-800"
                   : "bg-[#FDF2F4] dark:bg-rose-950/50 text-[#C83E4D] dark:text-rose-300 border-[#FECDD3] dark:border-rose-800";
 
               const actionTextClass = !isEnabled
-                ? "text-slate-400"
+                ? "text-amber-700 dark:text-amber-300"
                 : company.isBajaj
                   ? "text-[#205F99] dark:text-sky-400"
                   : "text-[#C83E4D] dark:text-rose-400";
@@ -280,17 +281,7 @@ export function QuickQuotationCompanyClient({
                     accentClass
                   )}
                 >
-                  {/* Coming Soon Ribbon for non-Bajaj / non-GC providers */}
-                  {!isEnabled && (
-                    <span
-                      aria-label="Coming Soon"
-                      className="pointer-events-none absolute right-[-34px] top-[16px] z-10 w-[130px] rotate-45 bg-[#173F5F] py-1 text-center text-[10px] font-bold uppercase tracking-wider text-white shadow-xs"
-                    >
-                      Coming Soon
-                    </span>
-                  )}
-
-                  <div className="space-y-3.5 sm:space-y-4">
+                  <div className={cn("space-y-3.5 sm:space-y-4", !isEnabled && "opacity-75")}>
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex h-14 w-24 sm:h-16 sm:w-28 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-white dark:bg-slate-900 p-2 shadow-2xs">
                         {company.company_logo ? (
@@ -348,8 +339,9 @@ export function QuickQuotationCompanyClient({
                   </div>
 
                   <div className="mt-4 sm:mt-5 flex items-center justify-between border-t border-[var(--border)] pt-3">
-                    <span className={cn("text-xs font-bold", actionTextClass)}>
-                      {isEnabled ? "Select Provider" : "Coming Soon"}
+                    <span className={cn("inline-flex items-center gap-1.5 text-xs font-bold", actionTextClass)}>
+                      {!isEnabled && <Clock className="h-3.5 w-3.5" />}
+                      {isEnabled ? "Select Provider" : "Releasing Soon"}
                     </span>
                     <span
                       className={cn(
@@ -357,12 +349,11 @@ export function QuickQuotationCompanyClient({
                         badgeStyle
                       )}
                     >
-                      <ArrowRight
-                        className={cn(
-                          "h-3.5 w-3.5",
-                          isEnabled && "transition-transform group-hover:translate-x-0.5"
-                        )}
-                      />
+                      {isEnabled ? (
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      ) : (
+                        <Clock className="h-3.5 w-3.5" />
+                      )}
                     </span>
                   </div>
                 </button>

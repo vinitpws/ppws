@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
-import { PageHeader } from "@/components/layout/page-header";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { TravelPolicyTypeSelector } from "@/components/quotation/travel/bajaj/TravelPolicyType";
 import { TravelJourneySection } from "@/components/quotation/travel/bajaj/TravelJourneySection";
 import { TravelTravellerSection } from "@/components/quotation/travel/bajaj/TravelTravellerSection";
@@ -809,44 +809,62 @@ export function BajajTravelQuotation({
         text="Calculating Bajaj Travel quotation..."
       />
 
-      <PageHeader
-        title="Bajaj Travel Quotation"
-        description="Configure overseas or regional travel policy type, journey dates, passport-verified travellers, and proposer details."
-        breadcrumbHomeHref={paths.isPublic ? paths.quotationHome : "/dashboard"}
-        breadcrumbs={
-          paths.isPublic
-            ? [
-                { label: "Quick Quotation", href: paths.companySelect },
-                { label: "Bajaj", href: paths.companySelect },
-                { label: "Travel" },
-              ]
-            : [
-                { label: "Dashboard", href: "/dashboard" },
-                { label: "Quote", href: "/admin/quotations" },
-                { label: "Quick Quotation", href: paths.companySelect },
-                { label: "Bajaj", href: paths.companySelect },
-                { label: "Travel" },
-              ]
-        }
-        badge={
-          <span className="inline-flex items-center gap-1 rounded-md border border-[#BFDBFE] bg-[#EAF3FA] px-2.5 py-0.5 text-xs font-semibold text-[#205F99] dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
-            <Plane className="h-3 w-3" />
-            BAJAJ TRAVEL INSURANCE
-          </span>
-        }
-        actions={
+      {/* Bajaj Travel Brand Header matching GC Quick Quote */}
+      <div className="px-3 pt-3 sm:px-4 sm:pt-4 2xl:px-6 2xl:pt-5 space-y-2.5 sm:space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={handleNavigateBack}
-            className="gap-1.5"
+            className="h-8 sm:h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)] shadow-2xs hover:bg-[var(--surface-muted)] gap-1.5"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Back</span>
           </Button>
-        }
-      />
+
+          <Breadcrumb
+            homeHref={paths.isPublic ? paths.quotationHome : "/dashboard"}
+            items={
+              paths.isPublic
+                ? [
+                    { label: "Quick Quotation", href: paths.companySelect },
+                    { label: "Bajaj", href: paths.companySelect },
+                    { label: "Travel" },
+                  ]
+                : [
+                    { label: "Dashboard", href: "/dashboard" },
+                    { label: "Quote", href: "/admin/quotations" },
+                    { label: "Quick Quotation", href: paths.companySelect },
+                    { label: "Bajaj", href: paths.companySelect },
+                    { label: "Travel" },
+                  ]
+            }
+          />
+        </div>
+
+        <section className="rounded-2xl bg-[#205F99] px-4 py-3.5 sm:px-5 sm:py-4 2xl:px-6 2xl:py-5 text-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base sm:text-lg 2xl:text-xl font-bold tracking-tight">
+              {isEditRestore
+                ? "Edit Travel Quotation"
+                : "Create Travel Quotation"}
+            </h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <Plane className="h-3 w-3" />
+              BAJAJ TRAVEL
+            </span>
+            {isEditRestore && (
+              <span className="rounded-full bg-[#FACC15] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#173F5F]">
+                EDIT MODE
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-[11.5px] sm:text-xs text-white/90">
+            Configure overseas or regional travel policy type, journey dates, passport-verified travellers, and proposer details.
+          </p>
+        </section>
+      </div>
 
       <form
         onSubmit={handleGetQuote}

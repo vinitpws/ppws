@@ -38,7 +38,7 @@ export function PageHeader({
           )}
         </div>
         {actions && (
-          <div className="w-full sm:w-auto flex flex-nowrap items-center gap-1.5 sm:gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
+          <div className="w-full sm:w-auto flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
             {actions}
           </div>
         )}

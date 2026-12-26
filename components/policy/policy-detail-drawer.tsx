@@ -342,7 +342,8 @@ export function PolicyDetailDrawer({
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
-            {policy.company_type === "GENERALI_CENTRAL" &&
+            {(policy.company_type === "GENERALI_CENTRAL" ||
+              policy.company_type === "BAJAJ") &&
               (Boolean(policy.policy_number) ||
                 policy.current_status === "COMPLETED" ||
                 Boolean(policy.payment_mode)) && (
@@ -351,7 +352,11 @@ export function PolicyDetailDrawer({
                   variant="outline"
                   size="sm"
                   onClick={() => setProofOpen(true)}
-                  className="flex-1 sm:flex-initial gap-1.5 border-[#C83E4D]/35 bg-[#FDF2F4] text-[#C83E4D] hover:bg-[#FDE8EB] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
+                  className={
+                    policy.company_type === "BAJAJ"
+                      ? "flex-1 sm:flex-initial gap-1.5 border-[#0277BD]/35 bg-[#EAF3FA] text-[#0277BD] hover:bg-[#DCECF8] dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
+                      : "flex-1 sm:flex-initial gap-1.5 border-[#C83E4D]/35 bg-[#FDF2F4] text-[#C83E4D] hover:bg-[#FDE8EB] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
+                  }
                 >
                   <ReceiptText className="h-3.5 w-3.5" />
                   Payment Proof
@@ -448,6 +453,7 @@ export function PolicyDetailDrawer({
         open={proofOpen}
         onOpenChange={setProofOpen}
         policyUuid={policy.uuid}
+        brand={policy.company_type === "BAJAJ" ? "bajaj" : "gc"}
         riskManagerName={policy.rm_name}
       />
     </Drawer>

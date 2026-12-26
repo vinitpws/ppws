@@ -47,6 +47,13 @@ import {
   pickPreferredSumInsured,
   useRegisterAutoFill,
 } from "@/helpers/auto-fill.helper";
+import {
+  mapLookupToFullForm,
+  matchOptionUuidByName,
+  matchSumInsuredOption,
+  type LookupPendingResolution,
+} from "@/helpers/quotationLookup";
+import { QuotationLookupBar } from "@/components/quotation/QuotationLookupBar";
 import { cn } from "@/lib/utils";
 import type {
   GcBmiState,
@@ -54,6 +61,7 @@ import type {
   GcFullFormValues,
   GcFullMemberForm,
 } from "@/types/full-quotation";
+import type { QuotationItem } from "@/types/quotation";
 import {
   ArrowLeft,
   Building2,
@@ -97,6 +105,8 @@ export function GCFullQuotationFormClient() {
   const [values, setValues] = useState<GcFullFormValues>(createInitialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [autoFillPending, setAutoFillPending] = useState(false);
+  const [lookupPendingTick, setLookupPendingTick] = useState(0);
+  const pendingLookupRef = useRef<LookupPendingResolution | null>(null);
   const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({
     1: true,
   });
@@ -282,6 +292,111 @@ export function GCFullQuotationFormClient() {
     productOptions,
     subProductOptions,
     sumInsuredOptions,
+    values.category_uuid,
+    values.product_uuid,
+    values.sub_product_uuid,
+    values.family_sum_insured,
+  ]);
+
+  const handleQuotationLoaded = (quotation: QuotationItem) => {
+    const mapped = mapLookupToFullForm(quotation, {
+      targetCompany: "GENERALI_CENTRAL",
+      current: values,
+      categories: categoriesQuery.data ?? [],
+      products: productsQuery.data ?? [],
+      subProducts: subProductsQuery.data ?? [],
+      sumInsuredOptions: sumInsuredQuery.data ?? [],
+    });
+
+    setValues(mapped.values);
+    const nextExpanded: Record<number, boolean> = {};
+    mapped.values.members.forEach((m) => {
+      nextExpanded[m.id] = true;
+    });
+    setExpandedMap(nextExpanded);
+    setErrors({});
+    pendingLookupRef.current = mapped.pending;
+    setLookupPendingTick((t) => t + 1);
+  };
+
+  useEffect(() => {
+    const pending = pendingLookupRef.current;
+    if (!pending) return;
+
+    if (!values.category_uuid && categoryOptions.length > 0) {
+      const nextCat =
+        matchOptionUuidByName(
+          categoryOptions.map((c) => ({ uuid: c.value, label: c.label })),
+          pending.targetCategoryName || "HEALTH"
+        ) || pickFirstOptionValue(categoryOptions, ["HEALTH"]);
+      if (nextCat) {
+        setValues((prev) => ({ ...prev, category_uuid: nextCat }));
+      }
+      return;
+    }
+
+    if (values.category_uuid && productOptions.length > 0 && !values.product_uuid) {
+      const nextProd =
+        (pending.sameCompany
+          ? matchOptionUuidByName(
+              productOptions.map((p) => ({ uuid: p.value, label: p.label })),
+              pending.targetProductName
+            )
+          : "") ||
+        pickFirstOptionValue(productOptions, [
+          "FG HEALTH ABSOLUTE",
+          "HEALTH ABSOLUTE",
+        ]);
+      if (nextProd) {
+        setValues((prev) => ({ ...prev, product_uuid: nextProd }));
+      }
+      return;
+    }
+
+    if (values.product_uuid && subProductOptions.length > 0 && !values.sub_product_uuid) {
+      const nextSub =
+        (pending.sameCompany
+          ? matchOptionUuidByName(
+              subProductOptions.map((s) => ({ uuid: s.value, label: s.label })),
+              pending.targetSubProductName
+            )
+          : "") || pickFirstOptionValue(subProductOptions, ["PLATINUM"]);
+      if (nextSub) {
+        setValues((prev) => ({ ...prev, sub_product_uuid: nextSub }));
+      }
+      return;
+    }
+
+    const loadedSi = sumInsuredQuery.data ?? [];
+    if (values.sub_product_uuid && loadedSi.length > 0) {
+      const resolvedSi = pending.targetSumInsured
+        ? matchSumInsuredOption(loadedSi, pending.targetSumInsured)
+        : pickPreferredSumInsured(sumInsuredOptions);
+      if (resolvedSi && !values.family_sum_insured) {
+        setValues((prev) => ({
+          ...prev,
+          family_sum_insured: resolvedSi,
+          members: prev.members.map((m, idx) => {
+            const memberTarget = pending.targetMemberSumInsureds?.[idx];
+            const mSi =
+              prev.family_type === "Floater"
+                ? resolvedSi
+                : memberTarget
+                  ? matchSumInsuredOption(loadedSi, memberTarget)
+                  : resolvedSi;
+            return { ...m, sum_insured: mSi || resolvedSi };
+          }),
+        }));
+      }
+      pendingLookupRef.current = null;
+    }
+  }, [
+    lookupPendingTick,
+    categoryOptions,
+    productOptions,
+    subProductOptions,
+    sumInsuredOptions,
+    sumInsuredQuery.data,
     values.category_uuid,
     values.product_uuid,
     values.sub_product_uuid,
@@ -596,6 +711,13 @@ export function GCFullQuotationFormClient() {
             Generate a comprehensive member-level Generali Central quotation across family floater or individual coverage.
           </p>
         </section>
+      </div>
+
+      <div className="w-full px-3 pt-3 sm:px-4 sm:pt-4 2xl:px-6 2xl:pt-5">
+        <QuotationLookupBar
+          companyType="GENERALI_CENTRAL"
+          onQuotationLoaded={handleQuotationLoaded}
+        />
       </div>
 
       <form

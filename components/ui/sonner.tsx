@@ -30,6 +30,7 @@ export function Toaster({ ...props }: ToasterProps) {
   const isCyberpunk = isThemeActive && currentTheme === "cyberpunk";
   const isChristmas = isThemeActive && currentTheme === "christmas";
   const isSankranti = isThemeActive && currentTheme === "sankranti";
+  const isNewYear = isThemeActive && currentTheme === "newyear";
   const isDark =
     !isAuthPage &&
     (currentTheme === "dark" || (isThemeActive && currentTheme === "cyberpunk"));
@@ -50,7 +51,9 @@ export function Toaster({ ...props }: ToasterProps) {
               ? "group toast group-[.toaster]:!bg-white group-[.toaster]:!text-[#173F5F] group-[.toaster]:!border-[#7DD3FC] group-[.toaster]:!shadow-[0_10px_28px_rgba(14,165,233,0.16)] group-[.toaster]:!rounded-2xl font-sans text-sm"
               : isSankranti
                 ? "group toast group-[.toaster]:!bg-[#FFFDF8] group-[.toaster]:!text-[#3B1A08] group-[.toaster]:!border-[#EA580C]/40 group-[.toaster]:!shadow-[0_8px_24px_rgba(234,88,12,0.15)] group-[.toaster]:!rounded-2xl font-sans text-sm"
-                : isDark
+                : isNewYear
+                  ? "group toast group-[.toaster]:!bg-[#FFFDF7] group-[.toaster]:!text-[#1E1B4B] group-[.toaster]:!border-[#F59E0B]/45 group-[.toaster]:!shadow-[0_8px_24px_rgba(217,119,6,0.18)] group-[.toaster]:!rounded-2xl font-sans text-sm"
+                  : isDark
                   ? "group toast group-[.toaster]:!bg-slate-900 group-[.toaster]:!text-slate-100 group-[.toaster]:!border-slate-800 group-[.toaster]:!shadow-2xl group-[.toaster]:!rounded-2xl font-sans text-sm"
                   : "group toast group-[.toaster]:!bg-white group-[.toaster]:!text-slate-900 group-[.toaster]:!border-slate-200 group-[.toaster]:!shadow-xl group-[.toaster]:!rounded-2xl font-sans text-sm",
           description: isCyberpunk
@@ -59,7 +62,9 @@ export function Toaster({ ...props }: ToasterProps) {
               ? "group-[.toast]:!text-[#475569] text-xs"
               : isSankranti
                 ? "group-[.toast]:!text-[#854D27] text-xs"
-                : isDark
+                : isNewYear
+                  ? "group-[.toast]:!text-[#6B5B45] text-xs"
+                  : isDark
                   ? "group-[.toast]:!text-slate-400 text-xs"
                   : "group-[.toast]:!text-slate-500 text-xs",
           actionButton:

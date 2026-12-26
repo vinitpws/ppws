@@ -140,7 +140,7 @@ export function ManagerDetailClient({ variant }: { variant: ManagerVariant }) {
       `Office Mobile: ${item.office_mobile ? `+91 ${item.office_mobile}` : "—"}`,
       `Office Email: ${item.office_email || "—"}`,
       `Reporting Head: ${item.reporting_head_name || item.reporting_head || "—"}`,
-      `${supervisorLabel}: ${item.leader_name || item.leader_uuid || "—"}`,
+      `${supervisorLabel}: ${item.leader_name || "—"}`,
       `Branches: ${item.branch_names.join(", ") || "—"}`,
       `Address: ${fullAddress || "—"}`,
       `Status: ${item.status}`,
@@ -215,18 +215,18 @@ export function ManagerDetailClient({ variant }: { variant: ManagerVariant }) {
           { label: item.full_name },
         ]}
         actions={
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-2 w-full sm:w-auto">
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={() => router.push(basePath)}
-              className="gap-1.5 self-start sm:self-auto"
+              className="gap-1.5 self-end sm:self-auto"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               Back
             </Button>
-            <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
               <Button
                 type="button"
                 variant="outline"
@@ -315,7 +315,7 @@ export function ManagerDetailClient({ variant }: { variant: ManagerVariant }) {
                 />
                 <PreviewFieldBox
                   label={supervisorLabel}
-                  value={item.leader_name || item.leader_uuid}
+                  value={item.leader_name || "—"}
                 />
                 <PreviewFieldBox
                   label="Reporting Head"
@@ -385,7 +385,7 @@ export function ManagerDetailClient({ variant }: { variant: ManagerVariant }) {
               />
               <PreviewFieldBox
                 label={supervisorLabel}
-                value={item.leader_name || item.leader_uuid}
+                value={item.leader_name || "—"}
               />
               <PreviewFieldBox label="Roles">
                 {item.role_names.length > 0 ? (

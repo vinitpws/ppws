@@ -69,6 +69,13 @@ import {
   pickPreferredSumInsured,
   useRegisterAutoFill,
 } from "@/helpers/auto-fill.helper";
+import {
+  mapLookupToFullForm,
+  matchOptionUuidByName,
+  matchSumInsuredOption,
+  type LookupPendingResolution,
+} from "@/helpers/quotationLookup";
+import { QuotationLookupBar } from "@/components/quotation/QuotationLookupBar";
 import { extractPostOffices } from "@/utils/zone.utils";
 import type {
   BajajFullBusinessType,
@@ -78,6 +85,7 @@ import type {
   BajajMedicalConditions,
 } from "@/types/full-quotation";
 import type { BajajRiderOption } from "@/types/quick-quotation";
+import type { QuotationItem } from "@/types/quotation";
 import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
@@ -142,6 +150,8 @@ export function BajajFullQuotationFormClient() {
   const [selectedPostOfficeIdx, setSelectedPostOfficeIdx] = useState<number>(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [autoFillPending, setAutoFillPending] = useState(false);
+  const [lookupPendingTick, setLookupPendingTick] = useState(0);
+  const pendingLookupRef = useRef<LookupPendingResolution | null>(null);
   const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({
     1: true,
   });
@@ -568,6 +578,188 @@ export function BajajFullQuotationFormClient() {
     subProductOptions,
     subProductsQuery.data,
     sumInsuredOptions,
+    values.members,
+    values.product_uuid,
+    values.sub_product_uuid,
+    values.sum_insured,
+  ]);
+
+  const handleQuotationLoaded = (quotation: QuotationItem) => {
+    const mapped = mapLookupToFullForm(quotation, {
+      targetCompany: "BAJAJ",
+      current: values,
+      categories: categoriesQuery.data ?? [],
+      products: productsQuery.data ?? [],
+      subProducts: subProductsQuery.data ?? [],
+      sumInsuredOptions: sumInsuredQuery.data ?? [],
+      riders: ridersQuery.data ?? [],
+      occupations: occupationsQuery.data ?? [],
+    });
+
+    setSelectedPostOfficeIdx(0);
+    setValues(mapped.values);
+    const nextExpanded: Record<number, boolean> = {};
+    mapped.values.members.forEach((m) => {
+      nextExpanded[m.id] = true;
+    });
+    setExpandedMap(nextExpanded);
+    setErrors({});
+    pendingLookupRef.current = mapped.pending;
+    setLookupPendingTick((t) => t + 1);
+  };
+
+  useEffect(() => {
+    const pending = pendingLookupRef.current;
+    if (!pending) return;
+
+    if (
+      occupationOptions.length > 0 &&
+      values.members.some((m) => !m.occupation_code)
+    ) {
+      const fallbackOcc = pickFirstOptionValue(occupationOptions);
+      setValues((prev) => ({
+        ...prev,
+        members: prev.members.map((m, idx) => {
+          if (m.occupation_code) return m;
+          const label = pending.targetOccupationLabels?.[idx];
+          const matched =
+            matchOptionUuidByName(
+              occupationOptions.map((o) => ({ uuid: o.value, label: o.label })),
+              label
+            ) || fallbackOcc;
+          return matched ? { ...m, occupation_code: matched } : m;
+        }),
+      }));
+      return;
+    }
+
+    const loadedProducts = productsQuery.data ?? [];
+    if (loadedProducts.length > 0 && !values.product_uuid) {
+      const matchedProdUuid =
+        (pending.sameCompany
+          ? matchOptionUuidByName(
+              loadedProducts.map((p) => ({
+                uuid: p.uuid,
+                label: p.product_name,
+              })),
+              pending.targetProductName
+            )
+          : "") ||
+        resolveProductForFamilyType(loadedProducts, values.family_type)?.uuid ||
+        "";
+      if (matchedProdUuid) {
+        const prod = loadedProducts.find((p) => p.uuid === matchedProdUuid);
+        const code = String(
+          prod?.raw?.product_code ||
+            prod?.raw?.code ||
+            BAJAJ_PRODUCT_CODES.FAMILY
+        );
+        setValues((prev) => ({
+          ...prev,
+          product_uuid: matchedProdUuid,
+          product_code: code,
+        }));
+      }
+      return;
+    }
+
+    const loadedSubProducts = subProductsQuery.data ?? [];
+    if (
+      values.product_uuid &&
+      loadedSubProducts.length > 0 &&
+      !values.sub_product_uuid
+    ) {
+      const matchedSubUuid =
+        (pending.sameCompany
+          ? matchOptionUuidByName(
+              loadedSubProducts.map((s) => ({
+                uuid: s.uuid,
+                label: s.sub_product_name,
+              })),
+              pending.targetSubProductName
+            )
+          : "") || pickFirstOptionValue(subProductOptions, ["PLAN 9", "MHCP"]);
+      if (matchedSubUuid) {
+        const sub = loadedSubProducts.find((s) => s.uuid === matchedSubUuid);
+        const isP1 = detectIsPlan1(sub?.sub_product_name, sub?.raw);
+        setValues((prev) => ({
+          ...prev,
+          sub_product_uuid: matchedSubUuid,
+          plan: isP1 ? "Plan 1" : "Plan 9",
+          sub_plan: isP1 ? "MHCP Plan 1" : "MHCP Plan 9",
+        }));
+      }
+      return;
+    }
+
+    const loadedSi = sumInsuredQuery.data ?? [];
+    if (values.sub_product_uuid && loadedSi.length > 0) {
+      const resolvedSi = pending.targetSumInsured
+        ? matchSumInsuredOption(loadedSi, pending.targetSumInsured)
+        : pickPreferredSumInsured(sumInsuredOptions);
+      if (resolvedSi && !values.sum_insured) {
+        setValues((prev) => ({
+          ...prev,
+          sum_insured: resolvedSi,
+          members: prev.members.map((m, idx) => {
+            const memberTarget = pending.targetMemberSumInsureds?.[idx];
+            const mSi =
+              prev.family_type === "FAMILY"
+                ? resolvedSi
+                : memberTarget
+                  ? matchSumInsuredOption(loadedSi, memberTarget)
+                  : resolvedSi;
+            return { ...m, sum_insured: mSi || resolvedSi };
+          }),
+        }));
+        return;
+      }
+    }
+
+    const loadedRiders = ridersQuery.data ?? [];
+    if (
+      values.sub_product_uuid &&
+      loadedRiders.length > 0 &&
+      pending.targetRiderFlags
+    ) {
+      const targetFlags = pending.targetRiderFlags;
+      const riderIds = loadedRiders
+        .filter((r) => targetFlags[r.flagKey] === "Y")
+        .map((r) => r.uuid);
+      if (riderIds.length > 0) {
+        setValues((prev) => {
+          const merged = Array.from(
+            new Set([...prev.selected_riders, ...riderIds])
+          );
+          if (merged.length === prev.selected_riders.length) return prev;
+          return {
+            ...prev,
+            selected_riders: merged,
+            rider_flags: syncBajajFullAddonFlags(
+              merged,
+              loadedRiders,
+              prev.rider_flags
+            ),
+          };
+        });
+      }
+      pendingLookupRef.current = null;
+      return;
+    }
+
+    if (values.product_uuid && values.sub_product_uuid && values.sum_insured) {
+      pendingLookupRef.current = null;
+    }
+  }, [
+    lookupPendingTick,
+    occupationOptions,
+    productsQuery.data,
+    subProductOptions,
+    subProductsQuery.data,
+    sumInsuredOptions,
+    sumInsuredQuery.data,
+    ridersQuery.data,
+    values.family_type,
     values.members,
     values.product_uuid,
     values.sub_product_uuid,
@@ -1291,6 +1483,13 @@ export function BajajFullQuotationFormClient() {
           </Button>
         }
       />
+
+      <div className="w-full px-3 pt-3 sm:px-4 sm:pt-4 2xl:px-6 2xl:pt-5">
+        <QuotationLookupBar
+          companyType="BAJAJ"
+          onQuotationLoaded={handleQuotationLoaded}
+        />
+      </div>
 
       <form onSubmit={handleSubmit} className="w-full p-3 sm:p-4 2xl:p-6 space-y-3.5 sm:space-y-4 2xl:space-y-5">
         {/* 1. Business Type & Family Type */}

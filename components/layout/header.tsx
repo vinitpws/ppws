@@ -12,6 +12,7 @@ import {
   Zap,
   Snowflake,
   Wind,
+  PartyPopper,
   Check,
   Search,
   PanelLeftClose,
@@ -55,13 +56,15 @@ export function Header() {
     | "dark"
     | "cyberpunk"
     | "christmas"
-    | "sankranti";
+    | "sankranti"
+    | "newyear";
 
   const effectiveVisualTheme =
     isAuthPage &&
     (activeTheme === "cyberpunk" ||
       activeTheme === "christmas" ||
-      activeTheme === "sankranti")
+      activeTheme === "sankranti" ||
+      activeTheme === "newyear")
       ? "light"
       : activeTheme;
 
@@ -105,6 +108,14 @@ export function Header() {
       icon: Wind,
       swatch: "bg-gradient-to-r from-[#EA580C] to-[#0EA5E9]",
       iconClass: "text-[#EA580C]",
+    },
+    {
+      id: "newyear" as const,
+      label: "Happy New Year",
+      hint: "Bottle Pop, Balloons & 2027",
+      icon: PartyPopper,
+      swatch: "bg-gradient-to-r from-[#F59E0B] via-[#FDE047] to-[#EC4899]",
+      iconClass: "text-[#D97706]",
     },
   ];
 
@@ -193,9 +204,11 @@ export function Header() {
                         ? "border-[#38BDF8]/55 bg-[#F0F9FF] text-[#0284C7] shadow-[0_0_10px_rgba(56,189,248,0.2)] hover:border-[#0284C7]/60 hover:bg-[#E0F2FE]"
                         : effectiveVisualTheme === "sankranti"
                           ? "border-[#EA580C]/45 bg-[#FFF7ED] text-[#EA580C] shadow-[0_0_10px_rgba(234,88,12,0.16)] hover:border-[#EA580C] hover:bg-[#FFEDD5]"
-                          : "hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
+                          : effectiveVisualTheme === "newyear"
+                            ? "border-[#F59E0B]/55 bg-[#FFFBEB] text-[#B45309] shadow-[0_0_10px_rgba(245,158,11,0.22)] hover:border-[#D97706] hover:bg-[#FEF3C7]"
+                            : "hover:border-[var(--teal)]/45 hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
                   )}
-                  aria-label="Select theme (Light, Dark, Cyberpunk, Christmas, Makar Sankranti)"
+                  aria-label="Select theme (Light, Dark, Cyberpunk, Christmas, Makar Sankranti, Happy New Year)"
                   title={`Theme: ${activeTheme.charAt(0).toUpperCase() + activeTheme.slice(1)} (Press D to switch)`}
                 >
                   {effectiveVisualTheme === "dark" ? (
@@ -206,6 +219,8 @@ export function Header() {
                     <Snowflake className="h-4 w-4 text-[#0284C7]" />
                   ) : effectiveVisualTheme === "sankranti" ? (
                     <Wind className="h-4 w-4 text-[#EA580C]" />
+                  ) : effectiveVisualTheme === "newyear" ? (
+                    <PartyPopper className="h-4 w-4 text-[#D97706]" />
                   ) : (
                     <Sun className="h-4 w-4 text-amber-500" />
                   )}
@@ -238,7 +253,9 @@ export function Header() {
                             item.id === "christmas" &&
                             "border-[#38BDF8]/50 bg-[#F0F9FF] shadow-[0_0_8px_rgba(56,189,248,0.18)]",
                             item.id === "sankranti" &&
-                            "border-[#EA580C]/40 bg-[#FFF7ED] shadow-[0_0_8px_rgba(234,88,12,0.16)]"
+                            "border-[#EA580C]/40 bg-[#FFF7ED] shadow-[0_0_8px_rgba(234,88,12,0.16)]",
+                            item.id === "newyear" &&
+                            "border-[#F59E0B]/45 bg-[#FFFBEB] shadow-[0_0_8px_rgba(245,158,11,0.2)]"
                           )}
                         >
                           <Icon className={cn("h-3.5 w-3.5", item.iconClass)} />
@@ -259,6 +276,11 @@ export function Header() {
                             {item.id === "sankranti" && (
                               <span className="rounded px-1 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-[#EA580C]/12 text-[#EA580C] border border-[#EA580C]/35">
                                 KITE
+                              </span>
+                            )}
+                            {item.id === "newyear" && (
+                              <span className="rounded px-1 py-0.2 text-[9px] font-bold uppercase tracking-wider bg-amber-500/15 text-[#B45309] border border-amber-500/40">
+                                2027
                               </span>
                             )}
                           </span>

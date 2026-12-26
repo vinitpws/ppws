@@ -171,7 +171,7 @@ export function PplFilterDrawer({
               <div className="flex items-center justify-between rounded-lg border border-[var(--teal)] bg-[var(--section-teal)] px-3 py-2 text-xs text-[var(--teal-dark)]">
                 <span className="flex items-center gap-2 font-semibold truncate">
                   <UserCheck className="h-3.5 w-3.5 shrink-0" />
-                  Selected: {draft.user_name || draft.user_uuid}
+                  Selected: {draft.user_name || "Selected RM"}
                 </span>
                 <button
                   type="button"

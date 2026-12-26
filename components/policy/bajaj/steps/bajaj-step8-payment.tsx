@@ -9,8 +9,14 @@ import { Input } from "@/components/ui/input";
 import { MobileNumberInput } from "@/components/ui/mobile-number-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AppSelect } from "@/components/ui/app-select";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
+import { QuoteExpiredModal } from "@/components/policy/QuoteExpiredModal";
+import {
+  checkQuoteExpiry,
+  extractUpdatedAtFromPolicyPayload,
+  isQuoteExpiredGatewayError,
+  type QuoteExpiryResult,
+} from "@/helpers/quoteExpiryUtils";
 import {
   Drawer,
   DrawerBody,
@@ -31,7 +37,6 @@ import {
   getBajajMemberFullName,
 } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import {
-  isQuoteUpdatedToday,
   validateBajajFibeModal,
   type FieldErrors,
 } from "@/components/policy/bajaj/bajaj-proposal.validation";
@@ -42,6 +47,7 @@ import {
   saveBajajProposalStep,
 } from "@/queries/policy/bajaj-proposal.queries";
 import { APP_ENV } from "@/lib/config/env";
+import { isValidUuid } from "@/lib/regex";
 import { formatCurrency } from "@/lib/formatters/currency";
 import {
   getBajajStep8FibeAutoFillValues,
@@ -92,7 +98,8 @@ export function BajajStep8Payment({
   } | null>(null);
 
   const [isCheckingFreshness, setIsCheckingFreshness] = useState(false);
-  const [quoteExpiredOpen, setQuoteExpiredOpen] = useState(false);
+  const [quoteExpiredState, setQuoteExpiredState] =
+    useState<QuoteExpiryResult | null>(null);
   const [isPgPolling, setIsPgPolling] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [fibeDrawerOpen, setFibeDrawerOpen] = useState(false);
@@ -174,21 +181,35 @@ export function BajajStep8Payment({
   const payableAmount =
     cachedPayment?.amount || breakdown.finalPremium || 0;
 
-  const verifyFreshness = useCallback(async (): Promise<boolean> => {
+  const verifyFreshness = useCallback(async (): Promise<{
+    ok: boolean;
+    freshPaymentUrl?: string;
+  }> => {
     try {
       setIsCheckingFreshness(true);
       const fresh = await getBajajProposalById(proposal.policy_uuid);
-      if (!isQuoteUpdatedToday(fresh.updated_at)) {
-        setQuoteExpiredOpen(true);
-        return false;
+      const expiry = checkQuoteExpiry(extractUpdatedAtFromPolicyPayload(fresh));
+      if (expiry.isExpired) {
+        setQuoteExpiredState(expiry);
+        return { ok: false };
       }
-      return true;
+      return {
+        ok: true,
+        freshPaymentUrl: fresh.step7_payment?.paymentUrl || undefined,
+      };
     } catch {
-      return true;
+      const fallbackExpiry = checkQuoteExpiry(
+        extractUpdatedAtFromPolicyPayload(proposal)
+      );
+      if (fallbackExpiry.isExpired) {
+        setQuoteExpiredState(fallbackExpiry);
+        return { ok: false };
+      }
+      return { ok: true };
     } finally {
       setIsCheckingFreshness(false);
     }
-  }, [proposal.policy_uuid]);
+  }, [proposal]);
 
   const saveStep8AndAdvance = useCallback(
     async (params: {
@@ -289,19 +310,21 @@ export function BajajStep8Payment({
   ]);
 
   const handleOpenBajajPg = async () => {
-    if (!paymentUrl) {
+    const check = await verifyFreshness();
+    if (!check.ok) return;
+
+    const resolvedPaymentUrl = check.freshPaymentUrl || paymentUrl;
+    if (!resolvedPaymentUrl) {
       toast.error("Payment gateway URL not generated. Please return to Step 7.");
       return;
     }
-    const fresh = await verifyFreshness();
-    if (!fresh) return;
 
     const w = 960;
     const h = 720;
     const left = Math.max(0, Math.round((window.screen.width - w) / 2));
     const top = Math.max(0, Math.round((window.screen.height - h) / 2));
     const popup = window.open(
-      paymentUrl,
+      resolvedPaymentUrl,
       "BajajPaymentChildWindow",
       `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
     );
@@ -364,8 +387,8 @@ export function BajajStep8Payment({
   }, [isPgPolling, handleVerifyPgStatus]);
 
   const handleOpenFibeDrawer = async () => {
-    const fresh = await verifyFreshness();
-    if (!fresh) return;
+    const check = await verifyFreshness();
+    if (!check.ok) return;
     setFibeDrawerOpen(true);
   };
 
@@ -434,7 +457,16 @@ export function BajajStep8Payment({
       toast.success("Fibe EMI portal opened. Verify status once completed.");
     } catch (err: any) {
       popup?.close();
-      toast.error(err?.message || "Failed to initiate Fibe EMI.");
+      const msg = err?.message || "Failed to initiate Fibe EMI.";
+      if (isQuoteExpiredGatewayError(msg)) {
+        const fallbackExpiry = checkQuoteExpiry(
+          extractUpdatedAtFromPolicyPayload(proposal)
+        );
+        setFibeDrawerOpen(false);
+        setQuoteExpiredState({ ...fallbackExpiry, isExpired: true });
+        return;
+      }
+      toast.error(msg);
     } finally {
       setFibeSubmitting(false);
     }
@@ -489,17 +521,24 @@ export function BajajStep8Payment({
   const resolvedAmount =
     confirmedSuccess?.amount ||
     Number(raw.payment_amount || raw.total_payable_premium || payableAmount || 0);
+  const rawResolvedTxn = String(
+    confirmedSuccess?.txn || raw.transaction_id || transactionId || quoteNo || ""
+  ).trim();
   const resolvedTxn =
-    confirmedSuccess?.txn ||
-    String(raw.transaction_id || transactionId || quoteNo || "—");
-  const resolvedPgRef =
+    rawResolvedTxn && !isValidUuid(rawResolvedTxn) ? rawResolvedTxn : "—";
+  const rawResolvedPgRef = String(
     confirmedSuccess?.policyRef ||
-    proposal.policy_number ||
-    String(raw.pg_transaction_id || raw.fibe_transaction_id || "—");
+      proposal.policy_number ||
+      raw.pg_transaction_id ||
+      raw.fibe_transaction_id ||
+      ""
+  ).trim();
+  const resolvedPgRef =
+    rawResolvedPgRef && !isValidUuid(rawResolvedPgRef) ? rawResolvedPgRef : "—";
   const resolvedPaidAt =
     confirmedSuccess?.paidAt ||
     String(raw.payment_date || proposal.updated_at || "");
-  const directRiskManager = String(
+  const rawDirectRm = String(
     (typeof raw.risk_manager === "string"
       ? raw.risk_manager
       : raw.risk_manager?.name) ||
@@ -507,6 +546,8 @@ export function BajajStep8Payment({
       proposal.step1.risk_manager_name ||
       ""
   ).trim();
+  const directRiskManager =
+    rawDirectRm && !isValidUuid(rawDirectRm) ? rawDirectRm : "";
   const rmUuidForLookup = String(
     raw.risk_manager_uuid || proposal.step1.risk_manager_uuid || ""
   ).trim();
@@ -517,8 +558,11 @@ export function BajajStep8Payment({
     retry: false,
     queryFn: () => getRiskManagerNameByUuid(rmUuidForLookup),
   });
+  const rawRmLookup = String(rmLookupQuery.data || "").trim();
   const resolvedRiskManager =
-    directRiskManager || String(rmLookupQuery.data || "").trim() || undefined;
+    directRiskManager ||
+    (rawRmLookup && !isValidUuid(rawRmLookup) ? rawRmLookup : "") ||
+    undefined;
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -749,21 +793,14 @@ export function BajajStep8Payment({
       </Card>
       )}
 
-      {/* Quote Expired Alert Dialog */}
-      <ConfirmDialog
-        open={quoteExpiredOpen}
-        onOpenChange={setQuoteExpiredOpen}
-        title="Quotation Expired"
-        description="This Bajaj quotation was calculated on an earlier date and must be refreshed before payment. Go back to Step 4 to recalculate the premium?"
-        confirmText="Yes, Go to Step 4"
-        cancelText="No, Cancel"
-        variant="warning"
+      <QuoteExpiredModal
+        open={Boolean(quoteExpiredState)}
+        onClose={() => setQuoteExpiredState(null)}
+        onMoveToStep4={onGoToStep4}
+        generatedDateLabel={quoteExpiredState?.generatedDateLabel || "—"}
+        currentDateLabel={quoteExpiredState?.currentDateLabel || "—"}
+        quoteNo={quoteNo}
         brandTheme="bajaj"
-        companyLabel="Bajaj General Insurance"
-        onConfirm={() => {
-          setQuoteExpiredOpen(false);
-          onGoToStep4();
-        }}
       />
 
       {/* Fibe EMI Right-to-Left Drawer */}
@@ -959,6 +996,7 @@ export function BajajStep8Payment({
         onOpenChange={setProofOpen}
         brand="bajaj"
         bajajProposal={proposal}
+        riskManagerName={resolvedRiskManager}
       />
     </div>
   );

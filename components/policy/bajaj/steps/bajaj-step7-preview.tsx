@@ -17,8 +17,13 @@ import {
 } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { formatCurrency } from "@/lib/formatters/currency";
 import { copyPolicyText } from "@/helpers/policy.helper";
+import {
+  checkQuoteExpiry,
+  extractUpdatedAtFromPolicyPayload,
+} from "@/helpers/quoteExpiryUtils";
 import type { BajajProposalRecord } from "@/types/bajaj-proposal";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -74,6 +79,9 @@ export function BajajStep7Preview({
   const quotationNo =
     breakdown.quotationNo || proposal.bajaj_qno || proposal.step3.bajaj_qno || "—";
   const isPlan9 = detectIsBajajPlan9(proposal.step3.sub_product_name);
+  const quoteExpiry = checkQuoteExpiry(
+    extractUpdatedAtFromPolicyPayload(proposal)
+  );
 
   const toggle = (key: keyof typeof openSections) =>
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -140,6 +148,34 @@ export function BajajStep7Preview({
           </Button>
         </CardContent>
       </Card>
+
+      {quoteExpiry.isExpired && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 sm:p-4 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="h-4.5 w-4.5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="font-bold text-amber-950 dark:text-amber-100">
+                Quotation Expired (Generated on {quoteExpiry.generatedDateLabel})
+              </p>
+              <p className="text-amber-800 dark:text-amber-300">
+                Today is {quoteExpiry.currentDateLabel}. Please move to Step 4 and recreate the quotation before proceeding to payment.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={onGoToStep4}
+            className="shrink-0 gap-1.5 bg-[#0277BD] text-white hover:bg-[#01579B] font-semibold"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Move to Step 4
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Collapsible Summary Cards */}

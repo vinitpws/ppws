@@ -221,7 +221,7 @@ export function GcRenewExistingPolicyDetails({
           <CardContent className="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
             <DetailField
               label="Sub Plan"
-              value={proposal.step3.sub_product_name || proposal.step3.sub_product_uuid}
+              value={proposal.step3.sub_product_name}
             />
             <DetailField
               label="Tenure"

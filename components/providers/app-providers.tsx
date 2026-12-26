@@ -9,6 +9,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa/pwa-register";
 import { Snowfall } from "@/components/christmas/Snowfall";
 import { SankrantiThemeOverlay } from "@/components/theme/sankranti-theme-overlay";
+import { NewYearThemeOverlay } from "@/components/theme/newyear-theme-overlay";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -19,6 +20,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             {children}
             <Snowfall />
             <SankrantiThemeOverlay />
+            <NewYearThemeOverlay />
             <Toaster />
             <PwaRegister />
           </TooltipProvider>

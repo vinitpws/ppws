@@ -61,9 +61,6 @@ export function ProductCategoryDetailModal({
                       </TagBadge>
                     </div>
                   </div>
-                  <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                    UUID: {category.uuid}
-                  </p>
                 </div>
               </div>
               <div className="hidden sm:block shrink-0">

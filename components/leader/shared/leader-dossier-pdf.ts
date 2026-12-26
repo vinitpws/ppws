@@ -659,7 +659,7 @@ export function downloadManagerProfilePdf(
     reporting_head_name: item.reporting_head_name,
     reporting_head: item.reporting_head,
     supervisorLabel,
-    supervisorValue: item.leader_name || item.leader_uuid,
+    supervisorValue: item.leader_name || "—",
     roles: item.role_names,
     branches: item.branch_names,
     dob: item.dob,

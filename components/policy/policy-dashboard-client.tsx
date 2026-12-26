@@ -243,24 +243,24 @@ export function PolicyDashboardClient() {
           { label: "Policy Dashboard" },
         ]}
         actions={
-          <div className="flex flex-nowrap items-center gap-2 w-full sm:w-auto">
-            <Link href="/admin/policy/renew" className="flex-1 sm:flex-initial shrink-0">
+          <div className="flex flex-nowrap items-center justify-end gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <Link href="/admin/policy/renew" className="shrink-0">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="w-full sm:w-auto h-8.5 px-2.5 text-xs sm:h-9 sm:px-3 gap-1.5 whitespace-nowrap justify-center"
+                className="h-8.5 px-2.5 text-xs sm:h-9 sm:px-3 gap-1.5 whitespace-nowrap justify-center"
               >
                 <RefreshCw className="h-3.5 w-3.5 shrink-0" />
                 <span>Renew Policy</span>
               </Button>
             </Link>
-            <Link href="/admin/new-policy/create" className="flex-1 sm:flex-initial shrink-0">
+            <Link href="/admin/new-policy/create" className="shrink-0">
               <Button
                 type="button"
                 variant="teal"
                 size="sm"
-                className="w-full sm:w-auto h-8.5 px-2.5 text-xs sm:h-9 sm:px-3 gap-1.5 font-semibold whitespace-nowrap justify-center"
+                className="h-8.5 px-2.5 text-xs sm:h-9 sm:px-3 gap-1.5 font-semibold whitespace-nowrap justify-center"
               >
                 <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                 <span>Create Manual Policy</span>

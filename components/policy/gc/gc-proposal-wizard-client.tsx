@@ -1032,6 +1032,7 @@ export function GcProposalWizardClient({
             proposal={proposal}
             onPaymentSuccess={handlePaymentSuccess}
             onBack={() => requestBackToStep(7)}
+            onGoToStep4={() => goToStep(4)}
             onNext={() => {
               setStep9AttemptKey((k) => k + 1);
               goToStep(9);

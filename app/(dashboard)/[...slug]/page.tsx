@@ -266,8 +266,8 @@ export default async function ComingSoonModulePage({
 
       <div className="p-3.5 sm:p-5 2xl:p-6 w-full">
         <Card className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
-          {/* Gradient Banner Header */}
-          <div className="border-b border-[var(--border-light)] bg-gradient-to-r from-[var(--section-teal)] via-[var(--section-teal)]/50 to-transparent px-4 py-5 sm:px-6 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Header */}
+          <div className="border-b border-[var(--border-light)] bg-[var(--section-teal)]/60 px-4 py-5 sm:px-6 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3.5">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--teal-dark)] text-white shadow-sm">
                 <Sparkles className="h-6 w-6" />

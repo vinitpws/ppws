@@ -40,6 +40,8 @@ import { FileText, Loader2 } from "lucide-react";
 
 interface BajajQuickPolicyDetailsSectionProps {
   values: BajajQuickFormValues;
+  companyName?: string;
+  categoryName?: string;
   selectedSubProductName?: string;
   productOptions: AppSelectOption[];
   subProductOptions: AppSelectOption[];
@@ -79,6 +81,8 @@ function SectionSubHeader({ title }: { title: string }) {
 
 export function BajajQuickPolicyDetailsSection({
   values,
+  companyName = "BAJAJ GENERAL INSURANCE COMPANY",
+  categoryName = "HEALTH",
   selectedSubProductName = "",
   productOptions,
   subProductOptions,
@@ -124,14 +128,44 @@ export function BajajQuickPolicyDetailsSection({
 
   return (
     <FormSectionCard
-      title="2. Policy, Location & Plan Features"
-      description="Configure Bajaj product variant, pincode zone, waiting periods, and Plan 9 benefits."
+      title="2. Company & Product Selection"
+      description="Insurance provider, product category, plan variant, and Plan 9 features."
       icon={FileText}
       brandTone="blue"
     >
       <div className="space-y-5">
-        {/* Product & Cover Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Read-only Company & Category Row matching GC */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <div>
+            <FormFieldLabel
+              required
+              tooltip="Automatically resolved to Bajaj General Insurance Company for this quote."
+              brandTone="blue"
+            >
+              Insurance Company
+            </FormFieldLabel>
+            <Input
+              disabled
+              value={companyName}
+              className="h-11 rounded-lg border-[var(--input-border)] bg-[var(--surface-muted)] text-[var(--text-primary)] font-semibold"
+            />
+          </div>
+
+          <div>
+            <FormFieldLabel
+              required
+              tooltip="Active product category for this Bajaj quotation."
+              brandTone="blue"
+            >
+              Product Category Name
+            </FormFieldLabel>
+            <Input
+              disabled
+              value={categoryName}
+              className="h-11 rounded-lg border-[var(--input-border)] bg-[var(--surface-muted)] text-[var(--text-primary)] font-semibold"
+            />
+          </div>
+
           <div>
             <FormFieldLabel
               required
@@ -150,7 +184,10 @@ export function BajajQuickPolicyDetailsSection({
             />
             <FormFieldError message={errors.product_uuid} />
           </div>
+        </div>
 
+        {/* Sub Product & Family Sum Insured Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           <div>
             <FormFieldLabel
               required

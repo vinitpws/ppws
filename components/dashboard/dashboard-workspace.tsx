@@ -232,7 +232,7 @@ export function DashboardWorkspace() {
         description="Unified insurance operations, policy portfolio, premium inflows, and advisor performance."
         breadcrumbs={[{ label: "Dashboard" }]}
         actions={
-          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Button
               variant="secondary"
               size="sm"
@@ -302,22 +302,28 @@ export function DashboardWorkspace() {
                 />
               </div>
 
-              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div
+                role="tablist"
+                aria-label="Policy status filter"
+                className="w-full lg:w-auto flex flex-nowrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--background)] p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
                 {STATUS_FILTERS.map((status) => {
                   const active = statusFilter === status;
                   return (
                     <button
                       key={status}
                       type="button"
+                      role="tab"
+                      aria-selected={active}
                       onClick={() => {
                         setStatusFilter(status);
                         setPageIndex(0);
                       }}
                       className={cn(
-                        "shrink-0 whitespace-nowrap min-h-[34px] rounded-lg px-2.5 sm:px-3 py-1.5 text-[11.5px] sm:text-xs font-semibold transition-colors cursor-pointer",
+                        "flex-1 lg:flex-none min-w-fit whitespace-nowrap min-h-[34px] rounded-lg px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold text-center transition-colors cursor-pointer",
                         active
                           ? "bg-[var(--teal-dark)] text-white shadow-2xs"
-                          : "bg-[var(--secondary)] text-[var(--secondary-text)] hover:bg-[var(--secondary-hover)]"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
                       )}
                     >
                       {status}

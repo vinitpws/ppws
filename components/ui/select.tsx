@@ -4,6 +4,40 @@ import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isValidUuid } from "@/lib/regex";
+
+/**
+ * Returns true on touch/mobile viewports where auto-focusing a dropdown's search input
+ * would immediately pop open the on-screen virtual keyboard.
+ */
+export function isMobileOrTouchViewport(): boolean {
+  if (typeof window === "undefined") return false;
+  const coarsePointer =
+    typeof window.matchMedia === "function" &&
+    (window.matchMedia("(pointer: coarse)").matches ||
+      window.matchMedia("(hover: none)").matches);
+  return coarsePointer || window.innerWidth < 1024;
+}
+
+export function blurActiveTextInput(): void {
+  if (typeof document === "undefined") return;
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLInputElement ||
+    active instanceof HTMLTextAreaElement
+  ) {
+    active.blur();
+  }
+}
+
+export function preventMobilePopoverOpenAutoFocus(
+  event: Event,
+  container?: HTMLElement | null
+): void {
+  if (!isMobileOrTouchViewport()) return;
+  event.preventDefault();
+  container?.focus({ preventScroll: true });
+}
 
 interface SelectContextType {
   value: string;
@@ -151,7 +185,7 @@ export interface SelectTriggerProps
 export const SelectTrigger = React.forwardRef<
   HTMLButtonElement,
   SelectTriggerProps
->(({ className, children, size = "default", ...props }, ref) => {
+>(({ className, children, size = "default", onPointerDown, ...props }, ref) => {
   const { open } = useSelect();
 
   return (
@@ -159,6 +193,10 @@ export const SelectTrigger = React.forwardRef<
       <button
         ref={ref}
         type="button"
+        onPointerDown={(e) => {
+          blurActiveTextInput();
+          onPointerDown?.(e);
+        }}
         className={cn(
           "flex w-full items-center justify-between border border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-primary)] transition-all cursor-pointer select-none",
           "hover:border-[var(--teal)]/60 hover:bg-[var(--section-teal)]/50",
@@ -193,7 +231,13 @@ export function SelectValue({
   className?: string;
 }) {
   const { value, labels } = useSelect();
-  const displayLabel = labels[value] || value;
+  const rawLabel = labels[value];
+  const displayLabel =
+    rawLabel && !isValidUuid(rawLabel)
+      ? rawLabel
+      : value && !isValidUuid(value)
+        ? value
+        : "";
 
   return (
     <span
@@ -271,9 +315,13 @@ export function SelectContent({
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         ref={contentRef}
+        tabIndex={-1}
         align={align}
         sideOffset={sideOffset}
         data-radix-scroll-lock-ignore="true"
+        onOpenAutoFocus={(e) => {
+          preventMobilePopoverOpenAutoFocus(e, contentRef.current);
+        }}
         onWheel={(e) => e.stopPropagation()}
         className={cn(
           "z-[99999] w-[var(--radix-popover-trigger-width)] min-w-[8.5rem] max-h-72 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-primary)] shadow-xl outline-none flex flex-col",
@@ -337,12 +385,12 @@ export function SelectItem({
   const isSelected = selectedValue === value;
 
   const textLabel = React.useMemo(
-    () => getTextContent(children) || value,
+    () => getTextContent(children) || (isValidUuid(value) ? "" : value),
     [children, value]
   );
 
   React.useEffect(() => {
-    if (typeof children === "string") {
+    if (typeof children === "string" && !isValidUuid(children)) {
       registerLabel(value, children);
     }
   }, [value, children, registerLabel]);
@@ -350,7 +398,8 @@ export function SelectItem({
   if (
     searchQuery.trim() &&
     !textLabel.toLowerCase().includes(searchQuery.trim().toLowerCase()) &&
-    !value.toLowerCase().includes(searchQuery.trim().toLowerCase())
+    (isValidUuid(value) ||
+      !value.toLowerCase().includes(searchQuery.trim().toLowerCase()))
   ) {
     return null;
   }
@@ -358,6 +407,7 @@ export function SelectItem({
   const handleSelect = (e: React.MouseEvent) => {
     e.preventDefault();
     if (disabled) return;
+    blurActiveTextInput();
     onValueChange(value);
     setOpen(false);
   };

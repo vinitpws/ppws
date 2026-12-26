@@ -2,6 +2,10 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
+import {
+  blurActiveTextInput,
+  preventMobilePopoverOpenAutoFocus,
+} from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -160,6 +164,10 @@ function GroupExistingCombobox({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={6}
+          tabIndex={-1}
+          onOpenAutoFocus={(e) =>
+            preventMobilePopoverOpenAutoFocus(e, e.currentTarget as HTMLElement)
+          }
           className="z-[99999] w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-xl outline-none"
         >
           <div className="relative flex items-center pb-2 border-b border-[var(--border-light)] mb-1.5">
@@ -217,6 +225,7 @@ function GroupExistingCombobox({
                     key={grp.uuid}
                     type="button"
                     onClick={() => {
+                      blurActiveTextInput();
                       onSelectGroup(grp);
                       setOpen(false);
                     }}
@@ -387,7 +396,7 @@ export function Step1ProposerDetail({
   const lockedGroupDisplay =
     values.group_code && values.group_name
       ? `${values.group_code}-${values.group_name}`
-      : values.group_name || values.group_code || values.group_uuid;
+      : values.group_name || values.group_code || "";
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 sm:space-y-5">
@@ -736,7 +745,7 @@ export function Step1ProposerDetail({
                     placeholder="GROUP NAME"
                   />
                   <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                    Prefilled from proposer name; group code &amp; UUID are auto-generated on save.
+                    Prefilled from proposer name; group code is auto-generated on save.
                   </p>
                 </div>
               )}

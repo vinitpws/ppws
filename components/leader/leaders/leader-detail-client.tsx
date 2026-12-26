@@ -174,18 +174,18 @@ export function LeaderDetailClient() {
           { label: leader.full_name },
         ]}
         actions={
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-2 w-full sm:w-auto">
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={() => router.push("/admin/leader")}
-              className="gap-1.5 self-start sm:self-auto"
+              className="gap-1.5 self-end sm:self-auto"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               Back
             </Button>
-            <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
               <Button
                 type="button"
                 variant="outline"

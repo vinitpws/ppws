@@ -2,8 +2,9 @@
 
 import React from "react";
 import { motion } from "motion/react";
-import { CheckCircle2, Copy } from "lucide-react";
+import { CheckCircle2, Copy, UserCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { isValidUuid } from "@/lib/regex";
 import { AnimatedScallopedSuccessBadge } from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
 import { GcFirecrackerCelebration } from "@/components/policy/gc/steps/policy-details/gc-firecracker-celebration";
 import { copyPolicyText } from "@/helpers/policy.helper";
@@ -79,12 +80,20 @@ export function GcPayuSuccessCard({
   const isBajaj = brand === "bajaj";
   const formattedAmount = formatInrWholeOrDecimal(receipt.amount);
   const formattedDate = formatDisplayDateTime(receipt.paidAt);
+  const rawTxn = String(receipt.transactionId || "").trim();
   const cleanTxn =
-    receipt.transactionId && receipt.transactionId !== "—"
-      ? receipt.transactionId
-      : "—";
+    rawTxn && rawTxn !== "—" && !isValidUuid(rawTxn) ? rawTxn : "—";
+  const rawPgId = String(receipt.gatewayId || "").trim();
   const cleanPgId =
-    receipt.gatewayId && receipt.gatewayId !== "0" ? receipt.gatewayId : "—";
+    rawPgId && rawPgId !== "0" && !isValidUuid(rawPgId) ? rawPgId : "—";
+  const rawProposalNo = String(receipt.proposalNumber || "").trim();
+  const cleanProposalNo =
+    rawProposalNo && rawProposalNo !== "—" && !isValidUuid(rawProposalNo)
+      ? rawProposalNo
+      : "";
+  const rawRm = String(receipt.riskManager || "").trim();
+  const cleanRiskManager =
+    rawRm && rawRm !== "—" && !isValidUuid(rawRm) ? rawRm : "";
 
   return (
     <>
@@ -142,6 +151,20 @@ export function GcPayuSuccessCard({
                   {receipt.customerName || "—"}
                 </span>
               </p>
+
+              <div className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-light)] bg-[var(--surface-muted)]/70 px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                <UserCheck
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    isBajaj
+                      ? "text-[#0277BD] dark:text-sky-400"
+                      : "text-[#C83E4D] dark:text-rose-400"
+                  }`}
+                />
+                <span>Risk Manager:</span>
+                <span className="font-bold text-[var(--text-primary)]">
+                  {cleanRiskManager || "—"}
+                </span>
+              </div>
             </motion.div>
 
             <motion.div
@@ -283,34 +306,23 @@ export function GcPayuSuccessCard({
                 </div>
               </div>
 
-              {receipt.proposalNumber && receipt.proposalNumber !== "—" && (
+              {cleanProposalNo && (
                 <div className="flex items-center justify-between gap-4 border-b border-[var(--border-light)] px-4 py-3 sm:px-5">
                   <span className="text-[var(--text-secondary)]">
                     Proposal Number
                   </span>
                   <span className="font-mono font-semibold text-[var(--text-primary)] text-right break-all">
-                    {receipt.proposalNumber}
+                    {cleanProposalNo}
                   </span>
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-4 border-b border-[var(--border-light)] last:border-b-0 px-4 py-3 sm:px-5">
+              <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
                 <span className="text-[var(--text-secondary)]">Date &amp; Time</span>
                 <span className="font-medium text-[var(--text-primary)] text-right">
                   {formattedDate}
                 </span>
               </div>
-
-              {receipt.riskManager && (
-                <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
-                  <span className="text-[var(--text-secondary)]">
-                    Risk Manager
-                  </span>
-                  <span className="font-semibold text-[var(--text-primary)] text-right">
-                    {receipt.riskManager}
-                  </span>
-                </div>
-              )}
             </div>
           </motion.div>
 

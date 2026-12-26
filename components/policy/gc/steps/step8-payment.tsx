@@ -68,6 +68,13 @@ import {
   useGcPayuLinkMutation,
 } from "@/queries/policy/gc-proposal.queries";
 import { formatCurrency } from "@/lib/formatters/currency";
+import { QuoteExpiredModal } from "@/components/policy/QuoteExpiredModal";
+import {
+  checkQuoteExpiry,
+  extractUpdatedAtFromPolicyPayload,
+  isQuoteExpiredGatewayError,
+  type QuoteExpiryResult,
+} from "@/helpers/quoteExpiryUtils";
 import {
   getGcStep8FibeAutoFillValues,
   useRegisterAutoFill,
@@ -101,6 +108,7 @@ interface Step8PaymentProps {
   proposal: GcProposalRecord;
   onPaymentSuccess: (receipt: GcPaymentReceipt) => void;
   onBack: () => void;
+  onGoToStep4: () => void;
   onNext: () => void;
 }
 
@@ -113,10 +121,14 @@ export function Step8Payment({
   proposal,
   onPaymentSuccess,
   onBack,
+  onGoToStep4,
   onNext,
 }: Step8PaymentProps) {
   const [selectedGateway, setSelectedGateway] = useState<"PAYU" | "FIBE">("PAYU");
   const [payuChoiceOpen, setPayuChoiceOpen] = useState(false);
+  const [isCheckingQuoteExpiry, setIsCheckingQuoteExpiry] = useState(false);
+  const [quoteExpiredState, setQuoteExpiredState] =
+    useState<QuoteExpiryResult | null>(null);
 
   // Direct PayU Checkout state
   const [directPayInfo, setDirectPayInfo] = useState<GcPayuPayInfo | null>(null);
@@ -233,7 +245,8 @@ export function Step8Payment({
 
   const proposalNumberDisplay =
     proposal.proposal_number ||
-    String(proposal.raw?.proposal_id || proposal.policy_uuid);
+    String(proposal.raw?.proposal_id || "").trim() ||
+    "—";
   const directRiskManagerDisplay = String(
     (typeof proposal.raw?.risk_manager === "string"
       ? proposal.raw.risk_manager
@@ -753,9 +766,64 @@ export function Step8Payment({
     return () => window.clearInterval(interval);
   }, [isPaid, linkState.status, syncPolicyAndLinkStatus]);
 
+  const verifyGcQuoteFreshness = useCallback(async (): Promise<boolean> => {
+    try {
+      setIsCheckingQuoteExpiry(true);
+      const fresh = await getGcProposalById(proposal.policy_uuid);
+      const expiry = checkQuoteExpiry(extractUpdatedAtFromPolicyPayload(fresh));
+      if (expiry.isExpired) {
+        setQuoteExpiredState(expiry);
+        return false;
+      }
+      return true;
+    } catch {
+      const fallbackExpiry = checkQuoteExpiry(
+        extractUpdatedAtFromPolicyPayload(proposal)
+      );
+      if (fallbackExpiry.isExpired) {
+        setQuoteExpiredState(fallbackExpiry);
+        return false;
+      }
+      return true;
+    } finally {
+      setIsCheckingQuoteExpiry(false);
+    }
+  }, [proposal]);
+
+  const handleSelectGateway = async (gateway: "PAYU" | "FIBE") => {
+    if (isCheckingQuoteExpiry) return;
+    if (gateway !== selectedGateway) {
+      const isFresh = await verifyGcQuoteFreshness();
+      if (!isFresh) return;
+    }
+    setSelectedGateway(gateway);
+  };
+
+  const handleOpenPayuChoice = async () => {
+    if (isCheckingQuoteExpiry) return;
+    const isFresh = await verifyGcQuoteFreshness();
+    if (!isFresh) return;
+    setSelectedGateway("PAYU");
+    setPayuChoiceOpen(true);
+  };
+
+  const handleOpenFibeDrawer = async () => {
+    if (isCheckingQuoteExpiry) return;
+    const isFresh = await verifyGcQuoteFreshness();
+    if (!isFresh) return;
+    setSelectedGateway("FIBE");
+    setFibeOpen(true);
+  };
+
   // Option A: Direct PayU Checkout
   const handleDirectPayuCheckout = async () => {
-    if (disableChoiceButtons) return;
+    if (disableChoiceButtons || isCheckingQuoteExpiry) return;
+
+    const isFresh = await verifyGcQuoteFreshness();
+    if (!isFresh) {
+      setPayuChoiceOpen(false);
+      return;
+    }
 
     handledResponseRef.current = false;
     setFailedDetails(null);
@@ -870,6 +938,16 @@ export function Step8Payment({
         payuPopupRef.current.close();
       }
       payuPopupRef.current = null;
+      const errMsg = err?.message || "Unable to initiate PayU payment gateway.";
+      if (isQuoteExpiredGatewayError(errMsg)) {
+        const fallbackExpiry = checkQuoteExpiry(
+          extractUpdatedAtFromPolicyPayload(proposal)
+        );
+        setDirectStatus("idle");
+        setPayuChoiceOpen(false);
+        setQuoteExpiredState({ ...fallbackExpiry, isExpired: true });
+        return;
+      }
       setDirectStatus("failed");
       setFailedDetails({
         responseStatus: "Initiation Error",
@@ -877,17 +955,22 @@ export function Step8Payment({
         pgId: "—",
         proposalNumber: proposalNumberDisplay,
         amount: payableAmount,
-        reason: err?.message || "Unable to initiate PayU payment gateway.",
+        reason: errMsg,
         occurredAt: new Date().toLocaleString("en-IN"),
         riskManager: riskManagerDisplay || undefined,
       });
       setPayuChoiceOpen(false);
-      toast.error(err?.message || "Unable to start PayU payment gateway.");
+      toast.error(errMsg);
     }
   };
 
   // Option B: Generate / Regenerate Shareable Payment Link
   const handleGenerateShareLink = async () => {
+    const isFresh = await verifyGcQuoteFreshness();
+    if (!isFresh) {
+      setPayuChoiceOpen(false);
+      return;
+    }
     try {
       const nextLink = await payuLinkMutation.mutateAsync({
         policy_uuid: proposal.policy_uuid,
@@ -900,7 +983,16 @@ export function Step8Payment({
       setLinkExpirySeconds(getRemainingSeconds(nextLink.expires_at));
       toast.success("Shareable PayU payment link generated.");
     } catch (err: any) {
-      toast.error(err?.message || "Failed to generate shareable payment link.");
+      const errMsg = err?.message || "Failed to generate shareable payment link.";
+      if (isQuoteExpiredGatewayError(errMsg)) {
+        const fallbackExpiry = checkQuoteExpiry(
+          extractUpdatedAtFromPolicyPayload(proposal)
+        );
+        setPayuChoiceOpen(false);
+        setQuoteExpiredState({ ...fallbackExpiry, isExpired: true });
+        return;
+      }
+      toast.error(errMsg);
     }
   };
 
@@ -951,7 +1043,16 @@ export function Step8Payment({
       await fibeApplyMutation.mutateAsync(fibeValues);
       toast.success("Fibe EMI application submitted!");
     } catch (err: any) {
-      toast.error(err?.message || "Failed to submit Fibe EMI application.");
+      const errMsg = err?.message || "Failed to submit Fibe EMI application.";
+      if (isQuoteExpiredGatewayError(errMsg)) {
+        const fallbackExpiry = checkQuoteExpiry(
+          extractUpdatedAtFromPolicyPayload(proposal)
+        );
+        setFibeOpen(false);
+        setQuoteExpiredState({ ...fallbackExpiry, isExpired: true });
+        return;
+      }
+      toast.error(errMsg);
     }
   };
 
@@ -976,14 +1077,17 @@ export function Step8Payment({
     <div className="w-full space-y-4">
       <BrandLoaderOverlay
         open={
+          isCheckingQuoteExpiry ||
           directStatus === "confirming" ||
           isRecoveringProcessing ||
           (isCheckingStatus && payuChoiceOpen)
         }
         text={
-          isCheckingStatus
-            ? "Checking PayU Payment Status..."
-            : "Confirming PayU Payment..."
+          isCheckingQuoteExpiry
+            ? "Verifying Quotation Validity..."
+            : isCheckingStatus
+              ? "Checking PayU Payment Status..."
+              : "Confirming PayU Payment..."
         }
         subtext="Verifying payment status with Generali Central"
       />
@@ -1111,11 +1215,11 @@ export function Step8Payment({
                   role="radio"
                   tabIndex={0}
                   aria-checked={selectedGateway === "PAYU"}
-                  onClick={() => setSelectedGateway("PAYU")}
+                  onClick={() => void handleSelectGateway("PAYU")}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setSelectedGateway("PAYU");
+                      void handleSelectGateway("PAYU");
                     }
                   }}
                   className={`group relative flex flex-col justify-between gap-3.5 rounded-xl border-2 p-4 sm:p-5 transition-all cursor-pointer select-none ${
@@ -1202,10 +1306,8 @@ export function Step8Payment({
                     <Button
                       type="button"
                       size="sm"
-                      onClick={() => {
-                        setSelectedGateway("PAYU");
-                        setPayuChoiceOpen(true);
-                      }}
+                      disabled={isCheckingQuoteExpiry}
+                      onClick={() => void handleOpenPayuChoice()}
                       className="w-full h-9 gap-1.5 bg-gradient-to-r from-[#A32937] to-[#C83E4D] text-xs font-bold text-white hover:from-[#8F212E] hover:to-[#B53240]"
                     >
                       <CreditCard className="h-3.5 w-3.5 shrink-0" />
@@ -1219,11 +1321,11 @@ export function Step8Payment({
                   role="radio"
                   tabIndex={0}
                   aria-checked={selectedGateway === "FIBE"}
-                  onClick={() => setSelectedGateway("FIBE")}
+                  onClick={() => void handleSelectGateway("FIBE")}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setSelectedGateway("FIBE");
+                      void handleSelectGateway("FIBE");
                     }
                   }}
                   className={`group relative flex flex-col justify-between gap-3.5 rounded-xl border-2 p-4 sm:p-5 transition-all cursor-pointer select-none ${
@@ -1303,11 +1405,9 @@ export function Step8Payment({
                     <Button
                       type="button"
                       size="sm"
+                      disabled={isCheckingQuoteExpiry}
                       variant={selectedGateway === "FIBE" ? "default" : "outline"}
-                      onClick={() => {
-                        setSelectedGateway("FIBE");
-                        setFibeOpen(true);
-                      }}
+                      onClick={() => void handleOpenFibeDrawer()}
                       className={
                         selectedGateway === "FIBE"
                           ? "w-full h-9 gap-1.5 bg-gradient-to-r from-[#A32937] to-[#C83E4D] text-xs font-bold text-white hover:from-[#8F212E] hover:to-[#B53240]"
@@ -1949,6 +2049,16 @@ export function Step8Payment({
         open={proofOpen}
         onOpenChange={setProofOpen}
         proposal={proposal}
+      />
+
+      <QuoteExpiredModal
+        open={Boolean(quoteExpiredState)}
+        onClose={() => setQuoteExpiredState(null)}
+        onMoveToStep4={onGoToStep4}
+        generatedDateLabel={quoteExpiredState?.generatedDateLabel || "—"}
+        currentDateLabel={quoteExpiredState?.currentDateLabel || "—"}
+        quoteNo={proposalNumberDisplay}
+        brandTheme="gc"
       />
     </div>
   );

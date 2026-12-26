@@ -6,6 +6,7 @@ import {
   type PincodeApiResponse,
 } from "@/utils/zone.utils";
 import { calculateExternalMedicalAidAmount } from "@/utils/external-medical-aid";
+import { extractUpdatedAtFromPolicyPayload } from "@/helpers/quoteExpiryUtils";
 import {
   buildMemberPedPayload,
   createEmptyMedicalDeclaration,
@@ -2102,7 +2103,7 @@ export function mapBajajProposalApiToRecord(
     is_issued: Boolean(policyNumber || d?.is_issued),
     is_kyc_done: isKycDone,
     payment_status: paymentStatus,
-    updated_at: d?.updated_at ? String(d.updated_at) : undefined,
+    updated_at: extractUpdatedAtFromPolicyPayload(d),
     step1,
     step2,
     step3,

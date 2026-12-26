@@ -157,7 +157,7 @@ export function PplDashboardClient() {
       parts.push(`Stage: ${selectedProspectStatus}`);
     }
     if (hasRmFilter) {
-      parts.push(`RM selected: ${drawerFilters.user_name || drawerFilters.user_uuid}`);
+      parts.push(`RM selected: ${drawerFilters.user_name || "Selected RM"}`);
     }
     if (activeDateLabel) {
       parts.push(`Date: ${activeDateLabel}`);
@@ -318,7 +318,7 @@ export function PplDashboardClient() {
           { label: "PPL" },
         ]}
         actions={
-          <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Button
               type="button"
               variant="secondary"
@@ -390,7 +390,7 @@ export function PplDashboardClient() {
                 />
               </div>
 
-              <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <Button
                   type="button"
                   variant="outline"
@@ -446,7 +446,7 @@ export function PplDashboardClient() {
                     <span className="inline-flex items-center gap-1 rounded-md border border-[var(--teal)]/40 bg-[var(--section-teal)] px-2 py-0.5 text-[11px] font-semibold text-[var(--teal-dark)]">
                       <UserCheck className="h-3 w-3" />
                       RM selected:{" "}
-                      {drawerFilters.user_name || drawerFilters.user_uuid}
+                      {drawerFilters.user_name || "Selected RM"}
                     </span>
                   )}
                   {activeDateLabel && (

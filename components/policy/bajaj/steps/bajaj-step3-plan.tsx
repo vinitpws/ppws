@@ -87,10 +87,11 @@ export function BajajStep3PolicyDetail({
     }));
     if (
       values.sub_product_uuid &&
+      values.sub_product_name &&
       !list.some((o) => o.value === values.sub_product_uuid)
     ) {
       list.unshift({
-        label: values.sub_product_name || values.sub_product_uuid,
+        label: values.sub_product_name,
         value: values.sub_product_uuid,
       });
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,8 @@ import {
   checkBajajScrutinyStatus,
   fetchBajajPolicyPdf,
 } from "@/queries/policy/bajaj-proposal.queries";
+import { getRiskManagerNameByUuid } from "@/queries/policy/policy.queries";
+import { isValidUuid } from "@/lib/regex";
 import { copyPolicyText } from "@/helpers/policy.helper";
 import type {
   BajajProposalRecord,
@@ -233,20 +236,6 @@ export function BajajStep9PolicySummary({
             <p className="text-xs text-[var(--text-secondary)]">
               Policy number was not returned for this Bajaj proposal.
             </p>
-            <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-mono">
-              <span>Policy UUID: {proposal.policy_uuid}</span>
-              <button
-                type="button"
-                onClick={() => void handleCopy(proposal.policy_uuid, "Policy UUID")}
-                className="text-[#0277BD] cursor-pointer"
-              >
-                {copiedKey === "Policy UUID" ? (
-                  <Check className="h-3.5 w-3.5 text-[var(--success)]" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
             <div className="flex justify-center gap-2 pt-2">
               <Button variant="outline" onClick={onBackToPolicies}>
                 Back to Policy Dashboard
@@ -372,12 +361,40 @@ export function BajajStep9PolicySummary({
         proposal.step41.premium_amount ||
         payableAmount
     ) || 0;
-  const transactionId = String(
+  const rawTransactionId = String(
     raw.transaction_id ||
       proposal.step41.transaction_id ||
       proposal.bajaj_qno ||
       ""
   ).trim();
+  const transactionId =
+    rawTransactionId && !isValidUuid(rawTransactionId) ? rawTransactionId : "";
+
+  const rawDirectRm = String(
+    (typeof raw.risk_manager === "string"
+      ? raw.risk_manager
+      : raw.risk_manager?.name) ||
+      raw.risk_manager_name ||
+      proposal.step1.risk_manager_name ||
+      ""
+  ).trim();
+  const directRiskManager =
+    rawDirectRm && !isValidUuid(rawDirectRm) ? rawDirectRm : "";
+  const rmUuidForLookup = String(
+    raw.risk_manager_uuid || proposal.step1.risk_manager_uuid || ""
+  ).trim();
+  const rmLookupQuery = useQuery({
+    queryKey: ["leader", "risk-manager-detail", rmUuidForLookup],
+    enabled: Boolean(!directRiskManager && rmUuidForLookup),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+    queryFn: () => getRiskManagerNameByUuid(rmUuidForLookup),
+  });
+  const rawRmLookup = String(rmLookupQuery.data || "").trim();
+  const resolvedRiskManager =
+    directRiskManager ||
+    (rawRmLookup && !isValidUuid(rawRmLookup) ? rawRmLookup : "") ||
+    "";
   const paymentDateDisplay = formatReadableDate(raw.payment_date);
   const paymentScreenshotUrl = String(
     proposal.step41.payment_screenshot_url || raw.payment_file_path || ""
@@ -865,9 +882,7 @@ export function BajajStep9PolicySummary({
             />
             <DetailField
               label="Risk Manager"
-              value={String(
-                raw.risk_manager || proposal.step1.risk_manager_name || "—"
-              )}
+              value={resolvedRiskManager || "—"}
             />
             <DetailField label="Group" value={groupLabel} />
           </CardContent>
@@ -1470,6 +1485,7 @@ export function BajajStep9PolicySummary({
         onOpenChange={setProofOpen}
         bajajProposal={proposal}
         brand="bajaj"
+        riskManagerName={resolvedRiskManager || undefined}
       />
     </div>
   );

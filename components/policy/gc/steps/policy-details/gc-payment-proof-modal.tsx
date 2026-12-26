@@ -16,9 +16,11 @@ import { PolicyAnimatedLogo } from "@/components/policy/gc/steps/policy-details/
 import { inr } from "@/components/policy/gc/steps/policy-details/gc-policy-shared";
 import { copyPolicyText } from "@/helpers/policy.helper";
 import { useGcProposalQuery } from "@/queries/policy/gc-proposal.queries";
+import { getBajajProposalById } from "@/queries/policy/bajaj-proposal.queries";
 import { getRiskManagerNameByUuid } from "@/queries/policy/policy.queries";
 import type { GcProposalRecord } from "@/types/gc-proposal";
 import type { BajajProposalRecord } from "@/types/bajaj-proposal";
+import { isValidUuid } from "@/lib/regex";
 import {
   CheckCircle2,
   Clock,
@@ -26,8 +28,15 @@ import {
   Landmark,
   Loader2,
   ReceiptText,
+  UserCheck,
   X,
 } from "lucide-react";
+
+function sanitizeDisplayValue(value: unknown): string {
+  const s = String(value ?? "").trim();
+  if (!s || isValidUuid(s)) return "";
+  return s;
+}
 
 export function GcPaymentGatewayBadge({
   paymentType,
@@ -258,16 +267,16 @@ export interface GcPaymentProofModalProps {
 
 function extractRiskManagerText(val: unknown): string {
   if (!val) return "";
-  if (typeof val === "string") return val.replace(/\s+/g, " ").trim();
+  if (typeof val === "string") return sanitizeDisplayValue(val.replace(/\s+/g, " "));
   if (typeof val === "object") {
     const obj = val as Record<string, unknown>;
     const combined = [obj.first_name, obj.middle_name, obj.last_name]
       .filter((p) => typeof p === "string" && p.trim())
       .join(" ");
-    if (combined) return combined.replace(/\s+/g, " ").trim();
-    return String(obj.name || obj.full_name || obj.rm_name || "")
-      .replace(/\s+/g, " ")
-      .trim();
+    if (combined) return sanitizeDisplayValue(combined.replace(/\s+/g, " "));
+    return sanitizeDisplayValue(
+      String(obj.name || obj.full_name || obj.rm_name || "").replace(/\s+/g, " ")
+    );
   }
   return "";
 }
@@ -284,22 +293,42 @@ export function GcPaymentProofModal({
 }: GcPaymentProofModalProps) {
   const pathname = usePathname() || "";
 
-  const shouldFetch = Boolean(open && !propProposal && !bajajProposal && policyUuid);
-  const query = useGcProposalQuery(policyUuid || "", shouldFetch);
+  const isBajajIntent =
+    explicitBrand === "bajaj" ||
+    Boolean(bajajProposal) ||
+    /bajaj/i.test(pathname);
+  const shouldFetchGc = Boolean(
+    open && !propProposal && !bajajProposal && policyUuid && !isBajajIntent
+  );
+  const shouldFetchBajaj = Boolean(
+    open && !propProposal && !bajajProposal && policyUuid && isBajajIntent
+  );
+
+  const query = useGcProposalQuery(policyUuid || "", shouldFetchGc);
+  const bajajQuery = useQuery({
+    queryKey: ["bajaj-proposal", policyUuid || ""],
+    queryFn: () => getBajajProposalById(policyUuid || ""),
+    enabled: shouldFetchBajaj,
+    staleTime: 30_000,
+  });
+
   const gcProposal = propProposal ?? query.data ?? null;
-  const activeProposal = bajajProposal || gcProposal;
-  const isLoading = externalLoading || (shouldFetch && query.isLoading);
+  const resolvedBajajProposal = bajajProposal ?? bajajQuery.data ?? null;
+  const activeProposal = resolvedBajajProposal || gcProposal;
+  const isLoading =
+    externalLoading ||
+    (shouldFetchGc && query.isLoading) ||
+    (shouldFetchBajaj && bajajQuery.isLoading);
 
   const raw = activeProposal?.raw || {};
-  const step1 = gcProposal?.step1 || bajajProposal?.step1;
-  const step3 = gcProposal?.step3 || bajajProposal?.step3;
-  const step41 = gcProposal?.step41 || bajajProposal?.step41;
+  const step1 = gcProposal?.step1 || resolvedBajajProposal?.step1;
+  const step3 = gcProposal?.step3 || resolvedBajajProposal?.step3;
+  const step41 = gcProposal?.step41 || resolvedBajajProposal?.step41;
   const receipt = gcProposal?.payment_receipt;
   const issuance = gcProposal?.issuance;
 
   const isBajaj =
-    explicitBrand === "bajaj" ||
-    Boolean(bajajProposal) ||
+    isBajajIntent ||
     /bajaj/i.test(`${raw?.insurance_company_name || ""} ${step3?.company_name || ""} ${pathname}`);
   const activeBrand: "gc" | "bajaj" = isBajaj ? "bajaj" : "gc";
 
@@ -348,7 +377,9 @@ export function GcPaymentProofModal({
     Number(
       raw?.payment_amount ??
       receipt?.amount ??
-      (gcProposal ? gcProposal.step41?.premium_amount : bajajProposal?.step41?.premium_amount) ??
+      (gcProposal
+        ? gcProposal.step41?.premium_amount
+        : resolvedBajajProposal?.step41?.premium_amount) ??
       raw?.total_payable_premium ??
       raw?.basic_premium ??
       0
@@ -356,32 +387,32 @@ export function GcPaymentProofModal({
 
   const basicPremium = Number(raw?.basic_premium ?? paidAmount) || 0;
 
-  const transactionId = String(
+  const transactionId = sanitizeDisplayValue(
     raw?.transaction_id ||
-    step41?.transaction_id ||
-    receipt?.transaction_id ||
-    bajajProposal?.bajaj_qno ||
-    ""
-  ).trim();
+      step41?.transaction_id ||
+      receipt?.transaction_id ||
+      resolvedBajajProposal?.bajaj_qno ||
+      ""
+  );
 
-  const pgRefId = String(
+  const pgRefId = sanitizeDisplayValue(
     raw?.pg_transaction_id ||
-    raw?.fg_transaction_id ||
-    receipt?.gateway_id ||
-    raw?.bajaj_json_policy?.bajaj_qno ||
-    ""
-  ).trim();
+      raw?.fg_transaction_id ||
+      receipt?.gateway_id ||
+      raw?.bajaj_json_policy?.bajaj_qno ||
+      ""
+  );
 
-  const proposalOrPolicyNo = String(
+  const proposalOrPolicyNo = sanitizeDisplayValue(
     issuance?.policy_number ||
-    bajajProposal?.policy_number ||
-    raw?.policy_number ||
-    step41?.policy_number ||
-    activeProposal?.proposal_number ||
-    raw?.proposal_id ||
-    receipt?.proposal_number ||
-    ""
-  ).trim();
+      resolvedBajajProposal?.policy_number ||
+      raw?.policy_number ||
+      step41?.policy_number ||
+      activeProposal?.proposal_number ||
+      raw?.proposal_id ||
+      receipt?.proposal_number ||
+      ""
+  );
 
   const paymentDateFormatted = formatPaymentDateTime(
     raw?.payment_date || receipt?.paid_at
@@ -394,7 +425,7 @@ export function GcPaymentProofModal({
     extractRiskManagerText(raw?.assigned_rm) ||
     extractRiskManagerText(raw?.proposer?.risk_manager) ||
     extractRiskManagerText(gcProposal?.step1?.rm_name) ||
-    extractRiskManagerText(bajajProposal?.step1?.risk_manager_name) ||
+    extractRiskManagerText(resolvedBajajProposal?.step1?.risk_manager_name) ||
     extractRiskManagerText(
       explicitRiskManagerName && explicitRiskManagerName !== "—"
         ? explicitRiskManagerName
@@ -406,7 +437,7 @@ export function GcPaymentProofModal({
       raw?.rm_uuid ||
       raw?.proposer?.risk_manager_uuid ||
       gcProposal?.step1?.rm_uuid ||
-      bajajProposal?.step1?.risk_manager_uuid ||
+      resolvedBajajProposal?.step1?.risk_manager_uuid ||
       ""
   ).trim();
 
@@ -418,21 +449,22 @@ export function GcPaymentProofModal({
     queryFn: () => getRiskManagerNameByUuid(resolvedRmUuid),
   });
 
-  const riskManager =
-    directRiskManager || String(rmLookupQuery.data || "").trim();
+  const riskManager = sanitizeDisplayValue(
+    directRiskManager || String(rmLookupQuery.data || "").trim()
+  );
 
   const fibeOrderStatus = String(
     raw?.fibe_order_status || "DISBURSED"
   ).trim();
-  const fibeLoanId = String(
+  const fibeLoanId = sanitizeDisplayValue(
     raw?.fibe_loan_id ||
-    gcProposal?.step41?.loan_id ||
-    bajajProposal?.step41?.customer_ref_id ||
-    ""
-  ).trim();
-  const fibeOrderId = String(
+      gcProposal?.step41?.loan_id ||
+      resolvedBajajProposal?.step41?.customer_ref_id ||
+      ""
+  );
+  const fibeOrderId = sanitizeDisplayValue(
     raw?.fibe_order_id || gcProposal?.step41?.order_id || ""
-  ).trim();
+  );
   const fibeEmiAmount =
     raw?.fibe_emi_amount || step41?.emi_amount || "";
   const fibeEmiTenure =
@@ -536,6 +568,20 @@ export function GcPaymentProofModal({
                     {customerName}
                   </span>
                 </p>
+
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-light)] bg-[var(--surface-muted)]/70 px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                  <UserCheck
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      isBajaj
+                        ? "text-[#0277BD] dark:text-sky-400"
+                        : "text-[#C83E4D] dark:text-rose-400"
+                    }`}
+                  />
+                  <span>Risk Manager:</span>
+                  <span className="font-bold text-[var(--text-primary)]">
+                    {riskManager || "—"}
+                  </span>
+                </div>
 
                 <span
                   className={`mt-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
@@ -646,11 +692,6 @@ export function GcPaymentProofModal({
                       label="Approved On"
                       value={paymentDateFormatted}
                     />
-                    <ReceiptRow
-                      brand={activeBrand}
-                      label="Risk Manager"
-                      value={riskManager}
-                    />
                   </div>
                 </>
               ) : (
@@ -709,11 +750,6 @@ export function GcPaymentProofModal({
                     brand={activeBrand}
                     label="Date & Time"
                     value={paymentDateFormatted}
-                  />
-                  <ReceiptRow
-                    brand={activeBrand}
-                    label="Risk Manager / Agent"
-                    value={riskManager}
                   />
                 </div>
               )}

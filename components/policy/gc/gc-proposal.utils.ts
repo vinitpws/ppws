@@ -1,5 +1,6 @@
 import type { AppSelectOption } from "@/components/ui/app-select";
 import { isValidHttpUrl, isValidUuid } from "@/lib/regex";
+import { extractUpdatedAtFromPolicyPayload } from "@/helpers/quoteExpiryUtils";
 import {
   autoFillGcNominees,
   normalizeGcNomineeRelationCode,
@@ -1234,6 +1235,7 @@ export function mapProposalApiToRecord(
     is_issued: Boolean(String(d?.policy_number || "").trim()),
     ckyc_verified: ckycVerified,
     payment_status,
+    updated_at: extractUpdatedAtFromPolicyPayload(d),
     step1,
     step2,
     step3,
