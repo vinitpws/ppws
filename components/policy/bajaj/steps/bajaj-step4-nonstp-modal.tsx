@@ -111,14 +111,17 @@ export function BajajStep4NonStpReviewModal({
                           </span>
                         </div>
 
-                        {item.conditionLabels.length > 0 && (
-                          <div className="flex flex-wrap gap-1">
-                            {item.conditionLabels.map((lbl) => (
+                        {item.conditions.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {item.conditions.map((cond) => (
                               <span
-                                key={lbl}
-                                className="rounded-full border border-[#BFDBFE] bg-[#EAF3FA] px-2 py-0.5 text-[10px] font-semibold text-[#0277BD] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300"
+                                key={cond.code}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EAF3FA] px-2 py-0.5 text-[10px] font-semibold text-[#0277BD] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300"
                               >
-                                {lbl}
+                                <span className="rounded bg-[#0277BD] px-1 font-mono text-[9px] font-bold text-white">
+                                  {cond.code}
+                                </span>
+                                <span>{cond.label}</span>
                               </span>
                             ))}
                           </div>

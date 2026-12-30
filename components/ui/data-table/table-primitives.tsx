@@ -192,7 +192,7 @@ export function TableActionButtons({
 }) {
   return (
     <div
-      className="flex items-center justify-center gap-1.5"
+      className="flex items-center justify-center gap-1 xl:gap-1.5"
       onClick={(e) => e.stopPropagation()}
     >
       {onPreview && (
@@ -202,9 +202,9 @@ export function TableActionButtons({
           size="sm"
           onClick={onPreview}
           title={previewLabel}
-          className="h-8 gap-1.5 rounded-lg border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--teal-dark)] hover:border-[var(--teal)]/50 hover:bg-[var(--section-teal)]"
+          className="h-7 lg:h-8 gap-1 xl:gap-1.5 rounded-lg border-[var(--border)] bg-[var(--surface)] px-2 xl:px-2.5 text-[11px] xl:text-xs font-medium text-[var(--teal-dark)] hover:border-[var(--teal)]/50 hover:bg-[var(--section-teal)]"
         >
-          <Eye className="h-3.5 w-3.5" />
+          <Eye className="h-3.5 w-3.5 shrink-0" />
           <span>{previewLabel}</span>
         </Button>
       )}
@@ -216,9 +216,9 @@ export function TableActionButtons({
           onMouseEnter={onEditHover}
           onClick={onEdit}
           title={editLabel}
-          className="h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium"
+          className="h-7 lg:h-8 gap-1 xl:gap-1.5 rounded-lg px-2 xl:px-2.5 text-[11px] xl:text-xs font-medium"
         >
-          <Pencil className="h-3.5 w-3.5" />
+          <Pencil className="h-3.5 w-3.5 shrink-0" />
           <span>{editLabel}</span>
         </Button>
       )}
@@ -291,9 +291,9 @@ export function SummaryMetricCard({
         className
       )}
     >
-      <CardContent className="p-3.5 sm:p-4 flex items-center justify-between gap-2.5">
+      <CardContent className="p-3 sm:p-3.5 lg:p-4 flex items-center justify-between gap-2 sm:gap-2.5">
         <div className="min-w-0 flex-1">
-          <p className="text-[10.5px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] truncate">
+          <p className="text-[10px] sm:text-[11px] lg:text-xs font-semibold uppercase tracking-wide lg:tracking-wider text-[var(--text-secondary)] leading-snug break-words">
             {label}
           </p>
           <p

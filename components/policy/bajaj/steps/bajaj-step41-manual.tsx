@@ -5,6 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppSelect } from "@/components/ui/app-select";
+import { TagBadge } from "@/components/ui/data-table/table-primitives";
+import {
+  extractFibeEsStatus,
+  getPaymentGatewayStatusTone,
+  resolvePaymentGatewayStatus,
+} from "@/helpers/policy.helper";
 import {
   FormFieldError,
   FormFieldLabel,
@@ -233,6 +239,23 @@ export function BajajStep5ManualPolicy({
   );
 
   if (forceView === "details") {
+    const raw = proposal.raw || {};
+    const resolvedPaymentMode = String(
+      values.payment_type || raw.payment_type || "PAYU"
+    ).toUpperCase();
+    const fibeEsStatus = extractFibeEsStatus(
+      raw,
+      values as Record<string, any>,
+      proposal as Record<string, any>
+    );
+    const resolvedGatewayStatus = resolvePaymentGatewayStatus(
+      resolvedPaymentMode,
+      raw.payment_status || proposal.payment_status,
+      "SUCCESS",
+      fibeEsStatus
+    );
+    const gatewayStatusTone = getPaymentGatewayStatusTone(resolvedGatewayStatus);
+
     return (
       <Card className="border-emerald-200 bg-[var(--surface)] shadow-xs dark:border-emerald-900/50">
         <CardHeader className="border-b border-[var(--border)] bg-emerald-50/50 px-5 py-4 dark:bg-emerald-950/20">
@@ -242,7 +265,7 @@ export function BajajStep5ManualPolicy({
           </CardTitle>
         </CardHeader>
         <CardContent className="p-5 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 text-xs">
             <div>
               <p className="text-[var(--text-muted)]">Policy Number</p>
               <p className="font-mono text-sm font-bold text-[#0277BD] dark:text-sky-300">
@@ -262,7 +285,21 @@ export function BajajStep5ManualPolicy({
             <div>
               <p className="text-[var(--text-muted)]">Payment Mode</p>
               <p className="font-semibold text-[var(--text-primary)]">
-                {values.payment_type || "—"}
+                {resolvedPaymentMode || "—"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[var(--text-muted)]">Payment Gateway Status</p>
+              <div className="mt-1">
+                <TagBadge tone={gatewayStatusTone} dot>
+                  {resolvedGatewayStatus}
+                </TagBadge>
+              </div>
+            </div>
+            <div>
+              <p className="text-[var(--text-muted)]">Transaction ID</p>
+              <p className="font-mono font-semibold text-[var(--text-primary)] break-all">
+                {values.transaction_id || raw.transaction_id || "—"}
               </p>
             </div>
             <div>
@@ -284,7 +321,7 @@ export function BajajStep5ManualPolicy({
             <Button
               type="button"
               onClick={onGoToPolicyList}
-              className="gap-2 bg-gradient-to-r from-[#0277BD] to-[#01579B] text-white hover:from-[#0266A4] hover:to-[#014C86]"
+              className="gap-2 bg-[#0277BD] text-white hover:bg-[#01579B]"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to Policy Dashboard

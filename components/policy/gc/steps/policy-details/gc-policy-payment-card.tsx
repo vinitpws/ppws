@@ -10,13 +10,19 @@ import {
   DetailField,
   inr,
 } from "@/components/policy/gc/steps/policy-details/gc-policy-shared";
-import { copyPolicyText } from "@/helpers/policy.helper";
+import {
+  copyPolicyText,
+  extractFibeEsStatus,
+  getPaymentGatewayStatusTone,
+  resolvePaymentGatewayStatus,
+} from "@/helpers/policy.helper";
 import type {
   GcStep2AddressValues,
   GcStep41Values,
 } from "@/types/gc-proposal";
 import {
   CheckCircle2,
+  Clock,
   Copy,
   CreditCard,
   MapPin,
@@ -50,6 +56,15 @@ export function GcPolicyPaymentAndAddressSection({
   onPreview,
   onOpenPaymentProof,
 }: GcPolicyPaymentAndAddressSectionProps) {
+  const fibeEsStatus = extractFibeEsStatus(raw, step41);
+  const resolvedPaymentStatus = resolvePaymentGatewayStatus(
+    paymentMode,
+    paymentStatus,
+    "SUCCESS",
+    fibeEsStatus
+  );
+  const paymentStatusTone = getPaymentGatewayStatusTone(resolvedPaymentStatus);
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
       {/* Address Card */}
@@ -122,11 +137,13 @@ export function GcPolicyPaymentAndAddressSection({
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             <GcPaymentGatewayBadge paymentType={paymentMode} />
-            <TagBadge
-              tone={paymentStatus === "SUCCESS" ? "success" : "warning"}
-            >
-              <CheckCircle2 className="h-3 w-3 mr-1" />
-              {paymentStatus}
+            <TagBadge tone={paymentStatusTone}>
+              {paymentStatusTone === "warning" ? (
+                <Clock className="h-3 w-3 mr-1" />
+              ) : (
+                <CheckCircle2 className="h-3 w-3 mr-1" />
+              )}
+              {resolvedPaymentStatus}
             </TagBadge>
             <Button
               type="button"
@@ -184,7 +201,16 @@ export function GcPolicyPaymentAndAddressSection({
               </div>
 
               <DetailField label="Payment Date" value={paymentDate} />
-              <DetailField label="Payment Status" value={paymentStatus} />
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                  Payment Gateway Status
+                </p>
+                <div className="mt-1">
+                  <TagBadge tone={paymentStatusTone} dot>
+                    {resolvedPaymentStatus}
+                  </TagBadge>
+                </div>
+              </div>
               <DetailField
                 label="Risk Manager"
                 value={

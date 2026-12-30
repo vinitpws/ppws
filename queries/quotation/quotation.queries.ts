@@ -497,9 +497,16 @@ export function normalizeQuotation(raw: any): QuotationItem {
     company_name: String(
       details?.insurance_company_name ||
         details?.company_name ||
-        (isBajaj
-          ? "BAJAJ GENERAL INSURANCE COMPANY"
-          : "GENERALI CENTRAL INSURANCE COMPANY")
+        (details &&
+        typeof details === "object" &&
+        "insurance_company_name" in details &&
+        details.insurance_company_name === null &&
+        !details?.company_type &&
+        !isBajaj
+          ? "—"
+          : isBajaj
+            ? "BAJAJ GENERAL INSURANCE COMPANY"
+            : "GENERALI CENTRAL INSURANCE COMPANY")
     ).trim(),
     company_type: companyType,
     is_bajaj: isBajaj,
@@ -660,6 +667,29 @@ export async function getCardsCount(
 }
 
 /**
+ * Deduplicate normalized quotations by `uuid` (falling back to `unique_code` / `id`)
+ * while preserving API response order. Prevents duplicate rows and React key collisions
+ * when backend list queries return joined duplicate records.
+ */
+export function deduplicateQuotations(
+  items: QuotationItem[]
+): QuotationItem[] {
+  const seen = new Set<string>();
+  const unique: QuotationItem[] = [];
+  for (const item of items) {
+    const key = String(item.uuid || item.unique_code || item.id || "").trim();
+    if (!key) {
+      unique.push(item);
+      continue;
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(item);
+  }
+  return unique;
+}
+
+/**
  * GET /quotation/quotation_dashboard — lists quotation customers
  */
 export async function listQuotationCustomers(
@@ -704,10 +734,12 @@ export async function listQuotationCustomers(
     payload?.total ??
     payload?.pagination?.total;
 
+  const items = deduplicateQuotations(rawItems.map(normalizeQuotation));
+
   const total =
     totalFromMeta !== undefined && totalFromMeta !== null
       ? Number(totalFromMeta) || 0
-      : rawItems.length;
+      : items.length;
 
   const totalPages = Math.max(
     1,
@@ -721,7 +753,7 @@ export async function listQuotationCustomers(
   );
 
   return {
-    items: rawItems.map(normalizeQuotation),
+    items,
     total,
     page,
     perPage: per_page,

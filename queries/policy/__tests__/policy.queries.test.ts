@@ -93,6 +93,34 @@ describe("policy list and count status query params", () => {
     );
   });
 
+  it("sends only company_uuid and omits insurance_company_uuid, company_type, and company in listPolicyapi", async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      data: { data: [], total_rows: 0 },
+    });
+
+    const companyUuid = "c673e0c7-0531-4445-9b6c-f4d84cda0bb4";
+    await listPolicyapi({
+      page: 1,
+      per_page: 1000,
+      current_status: "POLICY",
+      status: "ACTIVE",
+      search: "120000022222",
+      company_uuid: companyUuid,
+      company_filter: "GENERALI_CENTRAL",
+      company: "generali_central",
+    });
+
+    const callParams = mockedGet.mock.calls[0]?.[1]?.params as Record<
+      string,
+      unknown
+    >;
+    expect(callParams.company_uuid).toBe(companyUuid);
+    expect(callParams).not.toHaveProperty("insurance_company_uuid");
+    expect(callParams).not.toHaveProperty("company_type");
+    expect(callParams).not.toHaveProperty("company");
+  });
+
   it("sends current_status='PENDING' in getPolicyCardsCount query params", async () => {
     mockedGet.mockResolvedValueOnce({
       success: true,

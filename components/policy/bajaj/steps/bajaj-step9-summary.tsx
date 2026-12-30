@@ -7,14 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
 import { BajajFilePreviewDialog } from "@/components/policy/bajaj/steps/bajaj-file-upload-field";
-import { GlassyBlueAddonBadgesRow } from "@/components/policy/bajaj/steps/bajaj-active-rider-badges";
-import { BajajMemberNonStpSummaryBox } from "@/components/policy/bajaj/steps/bajaj-nonstp-summary-box";
-import { extractActiveRiders } from "@/components/policy/bajaj/bajaj-rider.utils";
-import {
-  computeBajajAge,
-  formatBajajDatePartsDmy,
-  getBajajMemberFullName,
-} from "@/components/policy/bajaj/bajaj-proposal.utils";
+import { Step9MemberCard } from "@/components/policy/bajaj/steps/step9-member-card";
+import { formatBajajDatePartsDmy } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { GcFirecrackerCelebration } from "@/components/policy/gc/steps/policy-details/gc-firecracker-celebration";
 import { PolicyAnimatedLogo } from "@/components/policy/gc/steps/policy-details/gc-policy-animated-logo";
 import { GcDocumentPreviewCard } from "@/components/policy/gc/steps/policy-details/gc-document-preview-card";
@@ -24,10 +18,8 @@ import {
 } from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
 import {
   DetailField,
-  formatAadhaarDisplay,
   formatReadableDate,
   genderLabel,
-  getMemberInitials,
   inr,
   maritalLabel,
 } from "@/components/policy/gc/steps/policy-details/gc-policy-shared";
@@ -37,7 +29,12 @@ import {
 } from "@/queries/policy/bajaj-proposal.queries";
 import { getRiskManagerNameByUuid } from "@/queries/policy/policy.queries";
 import { isValidUuid } from "@/lib/regex";
-import { copyPolicyText } from "@/helpers/policy.helper";
+import {
+  copyPolicyText,
+  extractFibeEsStatus,
+  getPaymentGatewayStatusTone,
+  resolvePaymentGatewayStatus,
+} from "@/helpers/policy.helper";
 import type {
   BajajProposalRecord,
   BajajScrutinyStatus,
@@ -50,13 +47,10 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Copy,
   CreditCard,
   Download,
-  HeartPulse,
   History,
   IndianRupee,
   Loader2,
@@ -75,12 +69,6 @@ interface BajajStep9PolicySummaryProps {
   proposal: BajajProposalRecord;
   onRefreshProposal: () => Promise<void>;
   onBackToPolicies: () => void;
-}
-
-function maskSensitive(val: string, showFull: boolean): string {
-  if (!val) return "—";
-  if (showFull || val.length <= 4) return val;
-  return `${"•".repeat(val.length - 4)}${val.slice(-4)}`;
 }
 
 function parseRawResponse(raw: unknown): Record<string, any> {
@@ -355,6 +343,19 @@ export function BajajStep9PolicySummary({
   const paymentMode = String(
     raw.payment_type || proposal.step41.payment_type || "BAGIC"
   ).toUpperCase();
+  const fibeEsStatus = extractFibeEsStatus(
+    raw,
+    proposal.step41,
+    proposal.step7_payment as Record<string, any> | undefined,
+    proposal as Record<string, any>
+  );
+  const resolvedPaymentStatus = resolvePaymentGatewayStatus(
+    paymentMode,
+    raw.payment_status || proposal.payment_status,
+    "SUCCESS",
+    fibeEsStatus
+  );
+  const paymentStatusTone = getPaymentGatewayStatusTone(resolvedPaymentStatus);
   const paymentAmount =
     Number(
       raw.payment_amount ||
@@ -765,16 +766,8 @@ export function BajajStep9PolicySummary({
                     </span>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
-                    <TagBadge
-                      tone={
-                        proposal.payment_status === "SUCCESS"
-                          ? "success"
-                          : proposal.payment_status === "FAILED"
-                            ? "error"
-                            : "warning"
-                      }
-                    >
-                      {proposal.payment_status}
+                    <TagBadge tone={paymentStatusTone}>
+                      {resolvedPaymentStatus}
                     </TagBadge>
                     <span className="text-sm font-bold text-[var(--text-primary)] tabular-nums">
                       {inr(paymentAmount)}
@@ -964,17 +957,13 @@ export function BajajStep9PolicySummary({
             </CardTitle>
             <div className="flex flex-wrap items-center gap-2">
               <GcPaymentGatewayBadge paymentType={paymentMode} brand="bajaj" />
-              <TagBadge
-                tone={
-                  proposal.payment_status === "SUCCESS"
-                    ? "success"
-                    : proposal.payment_status === "FAILED"
-                      ? "error"
-                      : "warning"
-                }
-              >
-                <CheckCircle2 className="h-3 w-3 mr-1" />
-                {proposal.payment_status}
+              <TagBadge tone={paymentStatusTone}>
+                {paymentStatusTone === "warning" ? (
+                  <Clock className="h-3 w-3 mr-1" />
+                ) : (
+                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                )}
+                {resolvedPaymentStatus}
               </TagBadge>
               <Button
                 type="button"
@@ -1036,7 +1025,16 @@ export function BajajStep9PolicySummary({
                 </div>
 
                 <DetailField label="Payment Date" value={paymentDateDisplay} />
-                <DetailField label="Payment Status" value={proposal.payment_status} />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Payment Gateway Status
+                  </p>
+                  <div className="mt-1">
+                    <TagBadge tone={paymentStatusTone} dot>
+                      {resolvedPaymentStatus}
+                    </TagBadge>
+                  </div>
+                </div>
 
                 {paymentMode === "FIBE" && (
                   <>
@@ -1180,242 +1178,32 @@ export function BajajStep9PolicySummary({
                 ) ||
                 (Array.isArray(raw.members) ? raw.members[idx] || {} : {});
 
-              const fullName =
-                getBajajMemberFullName(m) ||
-                String(rawMember?.member_name || `Member ${idx + 1}`).toUpperCase();
-              const hMeters = Number(m.height) / 100;
-              const bmi =
-                hMeters > 0 && Number(m.weight) > 0
-                  ? (Number(m.weight) / (hMeters * hMeters)).toFixed(1)
-                  : "—";
-              const age = computeBajajAge(m.dob);
-              const readableDob = formatReadableDate(
-                rawMember?.date_of_birth ||
-                  (m.dob?.year
-                    ? `${m.dob.year}-${m.dob.month}-${m.dob.day}`
-                    : "")
-              );
-              const memberPhone = String(
-                m.mobile_number ||
-                  rawMember?.mobile_number ||
-                  (idx === 0 ? proposerMobile : "") ||
-                  ""
-              ).trim();
-              const loadingPct = Number(rawMember?.premium_loading ?? 0);
-              const memberPremium = Number(m.premium || rawMember?.premium || 0);
-              const kycDocCount = [
-                m.aadhaar_front_url,
-                m.aadhaar_back_url,
-                m.pan_url,
-              ].filter(Boolean).length;
-              const riderBadges = m.is_proposer_only
-                ? []
-                : extractActiveRiders(
-                    m,
-                    rawMember,
-                    [],
-                    proposal.step3.sub_product_name
-                  );
-              const nomineeDob = m.nominee_dob?.day
-                ? formatBajajDatePartsDmy(m.nominee_dob)
-                : "";
-              const isExpanded = !collapsedMembers[m.id];
-
               return (
-                <div
+                <Step9MemberCard
                   key={m.id}
-                  className="rounded-2xl border border-[#0277BD]/25 bg-[var(--surface)] overflow-hidden shadow-2xs"
-                >
-                  {/* Member Accordion Header */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCollapsedMembers((prev) => ({
-                        ...prev,
-                        [m.id]: !prev[m.id],
-                      }))
-                    }
-                    className="w-full px-3.5 py-3 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 text-left transition-colors hover:bg-[#EAF3FA]/40 cursor-pointer dark:hover:bg-sky-950/15"
-                  >
-                    <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                      <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FA] text-xs sm:text-sm font-extrabold text-[#0277BD] border border-[#0277BD]/20 dark:bg-sky-950/40 dark:text-sky-300">
-                        {getMemberInitials(fullName)}
-                      </span>
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                          <span className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] uppercase">
-                            {fullName}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF3FA] border border-[#0277BD]/25 px-2 sm:px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-bold text-[#01579B] dark:bg-sky-950/35 dark:text-sky-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#0277BD]" />
-                            {m.is_head || idx === 0
-                              ? "Primary"
-                              : m.relation || "Member"}
-                          </span>
-                          {kycDocCount > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--background)] px-2 sm:px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[var(--text-secondary)]">
-                              <CheckCircle2 className="h-3 w-3 text-[#0277BD]" />
-                              {kycDocCount} {kycDocCount === 1 ? "Doc" : "Docs"}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] sm:text-xs text-[var(--text-secondary)]">
-                          {genderLabel(m.gender)} • DOB: {readableDob} (
-                          {age && age !== "—" ? `${age} Yrs` : "—"})
-                          {memberPhone ? ` • Ph: ${memberPhone}` : ""} •{" "}
-                          {maritalLabel(m.marital_status)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-4 sm:gap-5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[var(--border-light)] sm:ml-auto shrink-0">
-                      <div className="text-left sm:text-right">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                          BMI
-                        </p>
-                        <p className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] tabular-nums">
-                          {memberPremium > 0 ? inr(memberPremium) : bmi}
-                        </p>
-                      </div>
-
-                      <div className="text-left sm:text-right">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                          Sum Insured
-                        </p>
-                        <p className="text-xs sm:text-sm font-extrabold text-[#01579B] dark:text-sky-300 tabular-nums">
-                          {inr(m.sum_insured, "—")}
-                        </p>
-                      </div>
-
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)]">
-                        {isExpanded ? (
-                          <ChevronUp className="h-4 w-4" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4" />
-                        )}
-                      </span>
-                    </div>
-                  </button>
-
-                  {/* Expandable Member Body */}
-                  {isExpanded && (
-                    <div className="border-t border-[var(--border-light)] bg-[var(--background)]/50 px-3.5 py-3.5 sm:px-5 sm:py-4 space-y-4">
-                      {/* Member Health & Occupation Strip */}
-                      <div className="rounded-xl border border-[var(--border-light)] bg-[var(--surface)] p-3 sm:p-3.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                        <DetailField label="Relation" value={m.relation || "—"} />
-                        <DetailField
-                          label="Height / Weight"
-                          value={`${m.height || "—"} cm / ${m.weight || "—"} kg`}
-                        />
-                        <DetailField label="Occupation" value={m.occupation} />
-                        <DetailField
-                          label="Loading %"
-                          value={loadingPct > 0 ? `${loadingPct}%` : "0%"}
-                        />
-                        <DetailField
-                          label="Smoke / Tobacco"
-                          value={`${m.smoking === "Y" ? "YES" : "NO"} / ${m.tobacco === "Y" ? "YES" : "NO"}`}
-                        />
-                        <DetailField
-                          label="Gross Income"
-                          value={m.gross_income ? inr(m.gross_income) : "—"}
-                        />
-                      </div>
-
-                      {/* Nominee Details */}
-                      {m.nominee_name && (
-                        <div className="rounded-xl border border-[var(--border-light)] bg-[var(--surface)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="inline-flex items-center gap-1.5 font-bold text-[var(--text-secondary)]">
-                            <HeartPulse className="h-3.5 w-3.5 text-[#0277BD]" />
-                            Nominee Details:
-                          </span>
-                          <span className="font-semibold text-[var(--text-primary)]">
-                            {m.nominee_name} ({m.nominee_relation || "—"}
-                            {nomineeDob ? ` • DOB: ${nomineeDob}` : ""})
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Active Riders & Non-STP Summary */}
-                      {!m.is_proposer_only && (
-                        <div className="space-y-2">
-                          <GlassyBlueAddonBadgesRow badges={riderBadges} />
-                          <BajajMemberNonStpSummaryBox member={m} />
-                        </div>
-                      )}
-
-                      {/* KYC Documents & Verification Section (3-Column Visual Cards) */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#EAF3FA] text-[#0277BD] dark:bg-sky-950/40 dark:text-sky-300">
-                              <ShieldCheck className="h-3.5 w-3.5" />
-                            </span>
-                            KYC Documents &amp; Verification
-                          </span>
-                          <span className="text-xs font-bold text-[#0277BD] dark:text-sky-300">
-                            {kycDocCount} Verified{" "}
-                            {kycDocCount === 1 ? "Image" : "Images"}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-                          <GcDocumentPreviewCard
-                            brand="bajaj"
-                            title="Aadhaar Card (Front)"
-                            badge="FRONT"
-                            iconType="check"
-                            numberLabel="AADHAAR NO"
-                            numberValue={
-                              m.aadhaar_no
-                                ? showSensitive
-                                  ? formatAadhaarDisplay(m.aadhaar_no)
-                                  : maskSensitive(m.aadhaar_no, false)
-                                : "—"
-                            }
-                            copyLabel="Aadhaar Number"
-                            imageUrl={m.aadhaar_front_url}
-                            onPreview={(url, title) => setPreviewDoc({ url, title })}
-                          />
-
-                          <GcDocumentPreviewCard
-                            brand="bajaj"
-                            title="Aadhaar Card (Back)"
-                            badge="BACK"
-                            iconType="check"
-                            numberLabel="AADHAAR NO"
-                            numberValue={
-                              m.aadhaar_no
-                                ? showSensitive
-                                  ? formatAadhaarDisplay(m.aadhaar_no)
-                                  : maskSensitive(m.aadhaar_no, false)
-                                : "—"
-                            }
-                            copyLabel="Aadhaar Number"
-                            imageUrl={m.aadhaar_back_url}
-                            onPreview={(url, title) => setPreviewDoc({ url, title })}
-                          />
-
-                          <GcDocumentPreviewCard
-                            brand="bajaj"
-                            title="PAN Card"
-                            badge="PAN"
-                            iconType="card"
-                            numberLabel="PAN NO"
-                            numberValue={
-                              m.pan_no
-                                ? maskSensitive(m.pan_no, showSensitive)
-                                : "—"
-                            }
-                            copyLabel="PAN Number"
-                            imageUrl={m.pan_url}
-                            onPreview={(url, title) => setPreviewDoc({ url, title })}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                  member={m}
+                  rawMember={rawMember}
+                  index={idx}
+                  proposerMobile={proposerMobile}
+                  subProductName={proposal.step3.sub_product_name}
+                  pedWaitingPeriod={
+                    proposal.step3.ped_waiting_period ||
+                    bajajPolicyJson?.ped_waiting_period
+                  }
+                  specificDiseaseWaiting={
+                    proposal.step3.specific_disease_waiting ||
+                    bajajPolicyJson?.specific_disease_waiting_period
+                  }
+                  showSensitive={showSensitive}
+                  isExpanded={!collapsedMembers[m.id]}
+                  onToggleExpand={() =>
+                    setCollapsedMembers((prev) => ({
+                      ...prev,
+                      [m.id]: !prev[m.id],
+                    }))
+                  }
+                  onPreview={(url, title) => setPreviewDoc({ url, title })}
+                />
               );
             })}
           </CardContent>

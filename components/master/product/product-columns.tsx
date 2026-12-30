@@ -73,7 +73,7 @@ export function getProductColumns({
         />
       ),
       cell: ({ row }) => (
-        <span className="font-medium uppercase text-[var(--text-primary)]">
+        <span className="block max-w-[155px] lg:max-w-[200px] mx-auto font-medium uppercase leading-snug text-[var(--text-primary)]">
           {row.original.product_name || "—"}
         </span>
       ),
@@ -83,7 +83,7 @@ export function getProductColumns({
       accessorKey: "insurance_company_name",
       header: "COMPANY NAME",
       cell: ({ row }) => (
-        <span className="text-xs font-normal uppercase text-[var(--text-primary)]">
+        <span className="block max-w-[165px] lg:max-w-[210px] mx-auto text-xs font-normal uppercase leading-snug text-[var(--text-primary)]">
           {row.original.insurance_company_name || "—"}
         </span>
       ),

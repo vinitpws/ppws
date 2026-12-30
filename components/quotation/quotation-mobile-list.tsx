@@ -9,7 +9,10 @@ import {
   TagBadge,
   type TagBadgeTone,
 } from "@/components/ui/data-table/table-primitives";
-import { formatQuotationDateEnIn } from "@/components/quotation/quotation-columns";
+import {
+  formatQuotationDateEnIn,
+  getQuotationCompanyBadge,
+} from "@/components/quotation/quotation-columns";
 import { copyPolicyText, formatPolicyAmount } from "@/helpers/policy.helper";
 import type { QuotationItem } from "@/types/quotation";
 import { cn } from "@/lib/utils";
@@ -170,13 +173,14 @@ export function QuotationMobileList({
         </Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {items.map((item) => {
+          {items.map((item, idx) => {
             const primaryCode =
               item.unique_code && item.unique_code !== "—"
                 ? item.unique_code
                 : item.bajaj_qno || "";
             const isBusy = startingPolicyId === item.uuid;
-            const companyLabel = item.is_bajaj ? "BAJAJ" : "GENERALI";
+            const companyBadge = getQuotationCompanyBadge(item);
+            const companyLabel = companyBadge.label;
             const statusMeta = getQuotationStatusMeta(item.current_status);
 
             const productName = item.product_name?.trim() || "—";
@@ -201,7 +205,7 @@ export function QuotationMobileList({
 
             return (
               <Card
-                key={item.uuid || item.id}
+                key={`${item.uuid || item.id || "quote"}-${idx}`}
                 onClick={() => onViewDetails(item)}
                 className="flex flex-col border border-[var(--border)] bg-[var(--surface)] transition-all cursor-pointer hover:border-[var(--teal)]/45 active:scale-[0.995]"
               >
@@ -269,7 +273,7 @@ export function QuotationMobileList({
                             <span className="font-mono">{item.mobile}</span>
                           </a>
                         )}
-                        <TagBadge tone={item.is_bajaj ? "blue" : "error"} dot>
+                        <TagBadge tone={companyBadge.tone} dot>
                           {companyLabel}
                         </TagBadge>
                         {item.policy_type && (

@@ -160,8 +160,8 @@ export function ManagementTableCard({
       <div
         className={cn(
           renderMobileCard
-            ? "hidden md:block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-12 [&_th]:px-3.5 [&_td]:px-3.5 2xl:[&_th]:h-12 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
-            : "overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-12 [&_th]:px-3.5 [&_td]:px-3.5 2xl:[&_th]:h-12 2xl:[&_th]:px-4 2xl:[&_td]:px-4",
+            ? "hidden md:block w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-11 [&_th]:px-2.5 [&_td]:px-2.5 lg:[&_th]:h-12 lg:[&_th]:px-3.5 lg:[&_td]:px-3.5 2xl:[&_th]:px-4 2xl:[&_td]:px-4"
+            : "w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs [&_th]:h-11 [&_th]:px-2.5 [&_td]:px-2.5 lg:[&_th]:h-12 lg:[&_th]:px-3.5 lg:[&_td]:px-3.5 2xl:[&_th]:px-4 2xl:[&_td]:px-4",
           tableWrapperClassName
         )}
       >

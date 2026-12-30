@@ -515,14 +515,6 @@ export async function getPolicyCardsCount(
 export async function listPolicyapi(
   params: PolicyListParams
 ): Promise<PolicyListResult> {
-  const companyValue =
-    params.company ||
-    (params.company_filter === "BAJAJ"
-      ? "bajaj"
-      : params.company_filter === "GENERALI_CENTRAL"
-        ? "generali_central"
-        : undefined);
-
   const res = await apiClient.get<any>(POLICY_ENDPOINTS.CUSTOMER, {
     params: {
       page: params.page,
@@ -540,9 +532,6 @@ export async function listPolicyapi(
       payment_type: params.payment_type ?? "",
       user_uuid: params.user_uuid || undefined,
       company_uuid: params.company_uuid || undefined,
-      insurance_company_uuid: params.company_uuid || undefined,
-      company_type: companyValue || undefined,
-      company: companyValue || undefined,
       business_type: params.business_type || undefined,
       field_name: params.field_name || undefined,
       order_type: params.order_type || undefined,

@@ -252,13 +252,7 @@ export function usePolicyDashboardData() {
       status: statusApiParams.status,
       search: debouncedSearch,
       user_uuid: effectiveUserUuid,
-      company_filter:
-        filters.companyFilter === "BAJAJ" ||
-        filters.companyFilter === "GENERALI_CENTRAL"
-          ? filters.companyFilter
-          : undefined,
       company_uuid: resolvedCompanyInfo.companyUuid,
-      company: resolvedCompanyInfo.companySlug,
       business_type: filters.businessType || undefined,
       payment_type: filters.paymentType || undefined,
       tenure: filters.tenure || undefined,
@@ -267,7 +261,11 @@ export function usePolicyDashboardData() {
       field_name: activeSort?.id || undefined,
       order_type: activeSort ? (activeSort.desc ? "desc" : "asc") : undefined,
     },
-    isMeReady && isPaginationReady
+    isMeReady &&
+      isPaginationReady &&
+      (!isSpecialCompanyFilter ||
+        Boolean(resolvedCompanyInfo.companyUuid) ||
+        (!countsQuery.isLoading && !companiesQuery.isLoading))
   );
 
   const deactiveMutation = useDeactivePolicyMutation();

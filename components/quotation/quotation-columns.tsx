@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import {
   SortableHeader,
   TagBadge,
+  type TagBadgeTone,
 } from "@/components/ui/data-table/table-primitives";
 import type { QuotationItem } from "@/types/quotation";
 import { ArrowRight, CheckCircle2, FileText, Loader2 } from "lucide-react";
@@ -36,6 +37,25 @@ export function formatQuotationDateEnIn(input?: string): string {
     month: "short",
     year: "numeric",
   }).format(d);
+}
+
+export function getQuotationCompanyBadge(
+  item: Pick<QuotationItem, "is_bajaj" | "company_name">
+): { label: string; tone: TagBadgeTone } {
+  if (item.is_bajaj) {
+    return { label: "BAJAJ", tone: "blue" };
+  }
+  const upper = (item.company_name || "").trim().toUpperCase();
+  if (!upper || upper === "—") {
+    return { label: "N/A", tone: "neutral" };
+  }
+  if (upper.includes("GENERALI") || upper.includes("FUTURE")) {
+    return { label: "GENERALI", tone: "error" };
+  }
+  return {
+    label: upper.split(/\s+/)[0] || upper,
+    tone: "teal",
+  };
 }
 
 export function getQuotationColumns({
@@ -160,11 +180,14 @@ export function getQuotationColumns({
       id: "company_name",
       accessorKey: "company_name",
       header: "Company",
-      cell: ({ row }) => (
-        <TagBadge tone={row.original.is_bajaj ? "blue" : "error"} dot>
-          {row.original.is_bajaj ? "BAJAJ" : "GENERALI"}
-        </TagBadge>
-      ),
+      cell: ({ row }) => {
+        const badge = getQuotationCompanyBadge(row.original);
+        return (
+          <TagBadge tone={badge.tone} dot>
+            {badge.label}
+          </TagBadge>
+        );
+      },
     },
     {
       id: "sum_insured",

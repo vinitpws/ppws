@@ -267,6 +267,93 @@ export function getPolicyDisplayCode(
   return sanitizeNonUuidText(policy.unique_code === "—" ? "" : policy.unique_code);
 }
 
+const FIBE_ES_STATUS_KEYS = [
+  "fibe_esStatus",
+  "fibe_es_status",
+  "es_status",
+  "esStatus",
+  "ES_status",
+] as const;
+
+function normalizeGatewayStatusToken(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  const trimmed = String(value).trim();
+  if (
+    !trimmed ||
+    trimmed === "—" ||
+    trimmed === "-" ||
+    trimmed.toLowerCase() === "null" ||
+    trimmed.toLowerCase() === "undefined"
+  ) {
+    return "";
+  }
+  return trimmed.toUpperCase();
+}
+
+/**
+ * Extracts Fibe eSign / disbursement status across one or more candidate payload objects.
+ */
+export function extractFibeEsStatus(
+  ...sources: Array<Record<string, any> | null | undefined>
+): string {
+  for (const source of sources) {
+    if (!source || typeof source !== "object") continue;
+    for (const key of FIBE_ES_STATUS_KEYS) {
+      const normalized = normalizeGatewayStatusToken(source[key]);
+      if (normalized) return normalized;
+    }
+  }
+  return "";
+}
+
+/**
+ * Resolves the displayed Payment Gateway Status for Fibe and non-Fibe gateways.
+ */
+export function resolvePaymentGatewayStatus(
+  paymentType?: string | null,
+  paymentStatus?: string | null,
+  defaultStatus = "SUCCESS",
+  esStatus?: string | null
+): string {
+  const cleanType = normalizeGatewayStatusToken(paymentType);
+  const cleanPayStatus = normalizeGatewayStatusToken(paymentStatus);
+  const cleanEsStatus = normalizeGatewayStatusToken(esStatus);
+
+  if (cleanType === "FIBE") {
+    if (cleanPayStatus === "FAILED" || cleanPayStatus === "CANCELLED") {
+      return cleanPayStatus;
+    }
+    if (cleanEsStatus) {
+      return cleanEsStatus === "ES_DISBURSED" || cleanEsStatus === "DISBURSED"
+        ? "ES_DISBURSED"
+        : cleanEsStatus;
+    }
+    if (cleanPayStatus === "ES_DISBURSED") {
+      return "ES_DISBURSED";
+    }
+    if (cleanPayStatus === "PENDING") {
+      return "PENDING";
+    }
+    return "DISBURSED";
+  }
+
+  return cleanPayStatus || defaultStatus;
+}
+
+/**
+ * Maps a resolved Payment Gateway Status to amber (`warning`) for pending/negative states or green (`success`) otherwise.
+ */
+export function getPaymentGatewayStatusTone(
+  status?: string | null
+): "warning" | "success" {
+  const upper = normalizeGatewayStatusToken(status);
+  if (!upper) return "warning";
+  if (/(PENDING|FAIL|CANCEL|REJECT|EXPIRED|DECLINED)/.test(upper)) {
+    return "warning";
+  }
+  return "success";
+}
+
 /**
  * Exports policy records to an Excel-compatible CSV file.
  */

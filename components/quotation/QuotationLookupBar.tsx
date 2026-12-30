@@ -488,7 +488,7 @@ export function QuotationLookupBar({
                       : "No quotations available."}
                   </div>
                 ) : (
-                  displayedItems.map((item) => {
+                  displayedItems.map((item, idx) => {
                     const isSelected =
                       loadedQuotation?.uuid === item.uuid ||
                       (Boolean(loadedQuotation?.unique_code) &&
@@ -500,7 +500,7 @@ export function QuotationLookupBar({
 
                     return (
                       <button
-                        key={item.uuid || item.unique_code}
+                        key={`${item.uuid || item.unique_code || "quote"}-${idx}`}
                         type="button"
                         role="option"
                         aria-selected={isSelected}

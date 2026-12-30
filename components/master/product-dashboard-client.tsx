@@ -275,7 +275,7 @@ export function ProductDashboardClient() {
   const hasFilters = Boolean(debouncedSearch) || statusFilter !== "ACTIVE";
 
   return (
-    <div className="flex flex-col min-h-full">
+    <div className="flex flex-col min-h-full w-full min-w-0">
       <PageHeader
         title="Product Management"
         description="Manage list of products and their details"
@@ -285,7 +285,7 @@ export function ProductDashboardClient() {
           { label: "Product" },
         ]}
         actions={
-          <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full md:w-auto">
             <Button
               type="button"
               variant="secondary"
@@ -323,8 +323,8 @@ export function ProductDashboardClient() {
         }
       />
 
-      <div className="p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+      <div className="w-full min-w-0 p-3.5 sm:p-4 lg:p-5 2xl:p-6 space-y-4 sm:space-y-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 lg:gap-4">
           <SummaryMetricCard
             label="Total Products"
             value={totalItems}
@@ -347,7 +347,7 @@ export function ProductDashboardClient() {
 
         <Card className="border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
           <CardContent className="p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
-            <div className="flex-1 w-full md:max-w-md">
+            <div className="flex-1 min-w-0 w-full md:max-w-sm lg:max-w-md">
               <Input
                 type="text"
                 value={searchInput}
@@ -377,8 +377,8 @@ export function ProductDashboardClient() {
               />
             </div>
 
-            <div className="w-full md:w-auto flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div className="flex-1 min-w-0 md:flex-none md:w-40">
+            <div className="w-full md:w-auto flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 shrink-0">
+              <div className="flex-1 min-w-[120px] md:flex-none md:w-36 lg:w-40">
                 <Select
                   value={statusFilter}
                   onValueChange={(val) => {

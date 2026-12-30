@@ -26,7 +26,12 @@ import {
   inr,
   maritalLabel,
 } from "@/components/policy/gc/steps/policy-details/gc-policy-shared";
-import { copyPolicyText } from "@/helpers/policy.helper";
+import {
+  copyPolicyText,
+  extractFibeEsStatus,
+  getPaymentGatewayStatusTone,
+  resolvePaymentGatewayStatus,
+} from "@/helpers/policy.helper";
 import {
   downloadGcPolicyPdf,
   useGcIssuePolicyMutation,
@@ -260,9 +265,19 @@ export function Step9PolicyIssuance({
     payment_receipt?.payment_mode ||
     "PAYU"
   ).toUpperCase();
-  const paymentStatus = String(
-    raw?.payment_status || proposal.payment_status || "SUCCESS"
-  ).toUpperCase();
+  const fibeEsStatus = extractFibeEsStatus(
+    raw,
+    step41,
+    payment_receipt as Record<string, any> | undefined,
+    proposal as Record<string, any>
+  );
+  const paymentStatus = resolvePaymentGatewayStatus(
+    paymentMode,
+    raw?.payment_status || proposal.payment_status,
+    "SUCCESS",
+    fibeEsStatus
+  );
+  const paymentStatusTone = getPaymentGatewayStatusTone(paymentStatus);
   const paymentAmount =
     Number(
       raw?.payment_amount ??
@@ -518,9 +533,7 @@ export function Step9PolicyIssuance({
                     </span>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
-                    <TagBadge
-                      tone={paymentStatus === "SUCCESS" ? "success" : "warning"}
-                    >
+                    <TagBadge tone={paymentStatusTone}>
                       {paymentStatus}
                     </TagBadge>
                     <span className="text-sm font-bold text-[var(--text-primary)] tabular-nums">

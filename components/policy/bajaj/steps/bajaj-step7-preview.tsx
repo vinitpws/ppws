@@ -435,7 +435,14 @@ export function BajajStep7Preview({
                             title="Riders & Covers:"
                             compact
                           />
-                          <BajajMemberNonStpSummaryBox member={m} />
+                          <BajajMemberNonStpSummaryBox
+                            member={m}
+                            rawMember={proposal.raw?.members?.find(
+                              (rm: any) =>
+                                rm?.uuid === m.uuid ||
+                                rm?.client_member_uuid === m.uuid
+                            )}
+                          />
                         </>
                       )}
                     </div>

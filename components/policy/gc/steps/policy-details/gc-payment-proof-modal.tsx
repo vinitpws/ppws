@@ -14,7 +14,12 @@ import {
 } from "@/components/ui/dialog";
 import { PolicyAnimatedLogo } from "@/components/policy/gc/steps/policy-details/gc-policy-animated-logo";
 import { inr } from "@/components/policy/gc/steps/policy-details/gc-policy-shared";
-import { copyPolicyText } from "@/helpers/policy.helper";
+import {
+  copyPolicyText,
+  extractFibeEsStatus,
+  getPaymentGatewayStatusTone,
+  resolvePaymentGatewayStatus,
+} from "@/helpers/policy.helper";
 import { useGcProposalQuery } from "@/queries/policy/gc-proposal.queries";
 import { getBajajProposalById } from "@/queries/policy/bajaj-proposal.queries";
 import { getRiskManagerNameByUuid } from "@/queries/policy/policy.queries";
@@ -354,13 +359,19 @@ export function GcPaymentProofModal({
   ).toUpperCase();
   const isFibe = paymentType === "FIBE";
 
-  const paymentStatus = String(
-    raw?.payment_status || activeProposal?.payment_status || "SUCCESS"
-  ).toUpperCase();
-  const isSuccess =
-    paymentStatus === "SUCCESS" ||
-    paymentStatus === "PAID" ||
-    paymentStatus === "DISBURSED";
+  const fibeEsStatus = extractFibeEsStatus(
+    raw,
+    step41,
+    receipt as Record<string, any> | undefined,
+    activeProposal as Record<string, any> | undefined
+  );
+  const paymentStatus = resolvePaymentGatewayStatus(
+    paymentType,
+    raw?.payment_status || activeProposal?.payment_status,
+    "SUCCESS",
+    fibeEsStatus
+  );
+  const isSuccess = getPaymentGatewayStatusTone(paymentStatus) !== "warning";
 
   const customerName =
     String(
@@ -453,9 +464,12 @@ export function GcPaymentProofModal({
     directRiskManager || String(rmLookupQuery.data || "").trim()
   );
 
-  const fibeOrderStatus = String(
-    raw?.fibe_order_status || "DISBURSED"
-  ).trim();
+  const fibeOrderStatus = resolvePaymentGatewayStatus(
+    "FIBE",
+    raw?.fibe_order_status || raw?.payment_status || activeProposal?.payment_status,
+    "DISBURSED",
+    fibeEsStatus
+  );
   const fibeLoanId = sanitizeDisplayValue(
     raw?.fibe_loan_id ||
       gcProposal?.step41?.loan_id ||
@@ -585,14 +599,20 @@ export function GcPaymentProofModal({
 
                 <span
                   className={`mt-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
-                    isBajaj
-                      ? "bg-[#EAF3FA] border-[#0277BD]/20 text-[#01579B] dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
-                      : "bg-[#FDF2F4] border-[#C83E4D]/20 text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
+                    !isSuccess
+                      ? "border-amber-200 bg-amber-50 text-[#B76E12] dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-300"
+                      : isBajaj
+                        ? "bg-[#EAF3FA] border-[#0277BD]/20 text-[#01579B] dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
+                        : "bg-[#FDF2F4] border-[#C83E4D]/20 text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      isBajaj ? "bg-[#0277BD]" : "bg-[#C83E4D]"
+                      !isSuccess
+                        ? "bg-amber-500"
+                        : isBajaj
+                          ? "bg-[#0277BD]"
+                          : "bg-[#C83E4D]"
                     }`}
                   />
                   {isFibe
@@ -703,12 +723,18 @@ export function GcPaymentProofModal({
                     customValue={
                       <span
                         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                          isBajaj
-                            ? "bg-[#EAF3FA] border-[#0277BD]/20 text-[#01579B] dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
-                            : "bg-[#FDF2F4] border-[#C83E4D]/20 text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
+                          !isSuccess
+                            ? "border-amber-200 bg-amber-50 text-[#B76E12] dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-300"
+                            : isBajaj
+                              ? "bg-[#EAF3FA] border-[#0277BD]/20 text-[#01579B] dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
+                              : "bg-[#FDF2F4] border-[#C83E4D]/20 text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
                         }`}
                       >
-                        <CheckCircle2 className="h-3 w-3" />
+                        {!isSuccess ? (
+                          <Clock className="h-3 w-3" />
+                        ) : (
+                          <CheckCircle2 className="h-3 w-3" />
+                        )}
                         {isSuccess ? "Success" : paymentStatus}
                       </span>
                     }

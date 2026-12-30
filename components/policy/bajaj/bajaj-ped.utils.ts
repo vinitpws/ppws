@@ -154,6 +154,42 @@ export function formatCommaRemarks(raw?: string): string {
     .join(", ");
 }
 
+/**
+ * Formats Bajaj PED/medical remarks for clean UI display:
+ * - Strips raw `1:D,CD,OTHER:` / `1:` prefixes
+ * - Cleans leading/trailing `:`, `,`, `;`, whitespace
+ * - Normalizes commas and collapses extra whitespace
+ * - Adds a space after numbered prefixes like `3.Do` -> `3. Do`
+ */
+export function formatPedDisplayRemarks(raw?: string | null): string {
+  let text = String(raw ?? "").trim();
+  if (!text || text === "0" || text === "1") return "";
+
+  const rawPrefixMatch = text.match(
+    /^1:(?:#?(?:D|H|CD|O|C|OTHER)(?:\s*,\s*#?(?:D|H|CD|O|C|OTHER))*)(?::|$)/i
+  );
+  if (rawPrefixMatch) {
+    text = text.slice(rawPrefixMatch[0].length);
+  } else if (text.startsWith("1:")) {
+    text = text.slice(2);
+  }
+
+  text = text.replace(/^[:;,\s]+|[:;,\s]+$/g, "");
+  if (!text) return "";
+
+  text = text
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+
+  text = text.replace(/\s+/g, " ").trim();
+  text = text.replace(/(\b\d+\.)(?=[A-Za-z])/g, "$1 ");
+  text = text.replace(/^[:;,\s]+|[:;,\s]+$/g, "").trim();
+
+  return text;
+}
+
 function parseQ1PedValue(rawVal: unknown): {
   answer: "Y" | "N";
   selected_codes: string[];
@@ -292,37 +328,144 @@ export function buildMemberPedPayload(
   return ped;
 }
 
-function extractPedObjectSource(member: any, fallbackMember?: any): Record<string, any> {
-  const candidates = [
-    member?.ped,
-    member?.bajaj_json_members?.ped,
-    member?.bajaj_json?.ped,
-    fallbackMember?.ped,
-    fallbackMember?.bajaj_json_members?.ped,
-    fallbackMember?.bajaj_json?.ped,
-  ];
-  for (const c of candidates) {
-    if (c && typeof c === "object" && !Array.isArray(c)) {
-      return c as Record<string, any>;
-    }
+function pedObjectFromCandidate(candidate: unknown): Record<string, any> {
+  if (!candidate || typeof candidate !== "object") return {};
+  if (!Array.isArray(candidate)) {
+    return candidate as Record<string, any>;
   }
-  // Fallback if backend returned array of { ped_key, question_id, disease_name, details }
-  const arr = Array.isArray(member?.ped)
-    ? member.ped
-    : Array.isArray(fallbackMember?.ped)
-      ? fallbackMember.ped
-      : null;
-  if (arr && arr.length > 0) {
-    const reconstructed: Record<string, any> = {};
-    for (const item of arr) {
-      if (item && typeof item === "object" && item.ped_key) {
-        const remarks = String(item.details || "").trim();
-        reconstructed[String(item.ped_key)] = remarks ? `1:${remarks}` : "1";
+  const reconstructed: Record<string, any> = {};
+  for (const item of candidate) {
+    if (!item || typeof item !== "object") continue;
+    const pedKey = String((item as any).ped_key || "").trim();
+    if (!pedKey) continue;
+    const remarks = String((item as any).details || "").trim();
+    if (pedKey === "ped_details" && (item as any).disease_name) {
+      const reverseMap: Record<string, string> = Object.fromEntries(
+        BAJAJ_Q1_DISEASE_CODES.map((c) => [c.label.toUpperCase(), c.code])
+      );
+      const codes = normalizeQ1Codes(
+        String((item as any).disease_name)
+          .split(",")
+          .map((part) => {
+            const upper = part.trim().toUpperCase();
+            return reverseMap[upper] || upper;
+          })
+      );
+      if (codes.length > 0 && remarks) {
+        reconstructed[pedKey] = `1:${codes.join(",")}:${remarks}`;
+        continue;
+      }
+      if (codes.length > 0) {
+        reconstructed[pedKey] = `1:${codes.join(",")}`;
+        continue;
       }
     }
-    return reconstructed;
+    reconstructed[pedKey] = remarks ? `1:${remarks}` : "1";
   }
-  return {};
+  return reconstructed;
+}
+
+function isTruthyPedValue(val: unknown): boolean {
+  const str = String(val ?? "").trim();
+  return str === "1" || str.startsWith("1:") || str.toUpperCase() === "Y";
+}
+
+function extractPedObjectSource(member: any, fallbackMember?: any): Record<string, any> {
+  // Priority order: fallback sources first, primary member sources last so richer values merge cleanly
+  const candidates = [
+    fallbackMember?.bajaj_json?.ped,
+    fallbackMember?.bajaj_json_members?.ped,
+    fallbackMember?.ped,
+    member?.bajaj_json?.ped,
+    member?.bajaj_json_members?.ped,
+    member?.ped,
+  ];
+  const merged: Record<string, any> = {};
+  for (const c of candidates) {
+    const obj = pedObjectFromCandidate(c);
+    for (const [key, val] of Object.entries(obj)) {
+      if (val === undefined || val === null) continue;
+      const str = String(val).trim();
+      if (!str) continue;
+      const existing = merged[key];
+      if (existing === undefined || existing === null || String(existing).trim() === "") {
+        merged[key] = val;
+        continue;
+      }
+      if (isTruthyPedValue(val) && !isTruthyPedValue(existing)) {
+        merged[key] = val;
+      } else if (isTruthyPedValue(val) && isTruthyPedValue(existing)) {
+        // Keep the more descriptive `1:...` payload over bare `1`
+        if (str.length >= String(existing).trim().length) {
+          merged[key] = val;
+        }
+      }
+    }
+  }
+  return merged;
+}
+
+function extractMedicalQuestionsSource(
+  member: any,
+  fallbackMember?: any
+): Record<string, BajajMedicalDeclarationEntry> {
+  const sources = [
+    fallbackMember?.bajaj_json?.medical_questions,
+    fallbackMember?.bajaj_json_members?.medical_questions,
+    fallbackMember?.medical_questions,
+    member?.bajaj_json?.medical_questions,
+    member?.bajaj_json_members?.medical_questions,
+    member?.medical_questions,
+  ];
+  const merged: Record<string, BajajMedicalDeclarationEntry> = {};
+
+  for (const src of sources) {
+    if (!src || typeof src !== "object" || Array.isArray(src)) continue;
+    for (const q of BAJAJ_MEDICAL_DECLARATION_QUESTIONS) {
+      const rawEntry =
+        (src as Record<string, any>)[q.id] ??
+        (q.id === "q6_covid_vaccination"
+          ? (src as Record<string, any>).q6_covid_positive
+          : undefined);
+      if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) {
+        continue;
+      }
+      const prev = merged[q.id];
+      const nextAns: "Y" | "N" =
+        String(rawEntry.answer ?? "N").toUpperCase() === "Y" ? "Y" : "N";
+      const prevAns: "Y" | "N" = prev?.answer === "Y" ? "Y" : "N";
+      const finalAns: "Y" | "N" =
+        nextAns === "Y" || prevAns === "Y" ? "Y" : "N";
+
+      const nextDetails =
+        typeof rawEntry.details === "string" &&
+        rawEntry.details !== "0" &&
+        rawEntry.details !== "1"
+          ? rawEntry.details
+          : "";
+      const prevDetails = prev?.details || "";
+      const finalDetails =
+        nextDetails.trim() ? nextDetails : prevDetails;
+
+      const nextCodes = Array.isArray(rawEntry.selected_codes)
+        ? normalizeQ1Codes(rawEntry.selected_codes)
+        : [];
+      const prevCodes = Array.isArray(prev?.selected_codes)
+        ? normalizeQ1Codes(prev.selected_codes)
+        : [];
+      const finalCodes = normalizeQ1Codes([...prevCodes, ...nextCodes]);
+
+      merged[q.id] = {
+        answer: finalAns,
+        details: finalAns === "Y" ? finalDetails : "",
+        ...(q.id === "q1_ailments"
+          ? { selected_codes: finalAns === "Y" ? finalCodes : [] }
+          : {}),
+      };
+    }
+  }
+
+  return merged;
 }
 
 /**
@@ -395,37 +538,53 @@ export function hydrateMemberMedicalDeclaration(
     };
   }
 
-  const savedMq = (member?.medical_questions ||
-    fallbackMember?.medical_questions ||
-    {}) as Record<string, any>;
+  const savedMq = extractMedicalQuestionsSource(member, fallbackMember);
   const savedPed = extractPedObjectSource(member, fallbackMember);
 
   const hydratedMq: BajajMedicalDeclarationState = {};
   let anyQuestionYes = false;
 
   for (const q of BAJAJ_MEDICAL_DECLARATION_QUESTIONS) {
-    const rawEntry =
-      savedMq[q.id] ??
-      (q.id === "q6_covid_vaccination" ? savedMq.q6_covid_positive : undefined);
+    const rawEntry = savedMq[q.id];
     const rawPedVal = savedPed[q.pedKey];
 
     if (rawEntry && typeof rawEntry === "object") {
+      const pedParsed =
+        q.id === "q1_ailments"
+          ? parseQ1PedValue(rawPedVal)
+          : parseGenericPedValue(rawPedVal);
       const ans: "Y" | "N" =
-        String(rawEntry.answer ?? "N").toUpperCase() === "Y" ? "Y" : "N";
+        String(rawEntry.answer ?? "N").toUpperCase() === "Y" ||
+        pedParsed.answer === "Y"
+          ? "Y"
+          : "N";
       if (ans === "Y") anyQuestionYes = true;
 
       if (q.id === "q1_ailments") {
-        // Parse PED too in case codes need extraction and UI details wasn't defined
-        const parsedFromPed = parseQ1PedValue(rawPedVal);
-        const liveDetails =
+        const rawLiveDetails =
           typeof rawEntry.details === "string"
             ? rawEntry.details === "0" || rawEntry.details === "1"
               ? ""
               : rawEntry.details
-            : parsedFromPed.details;
-        const selectedCodes = Array.isArray(rawEntry.selected_codes)
-          ? normalizeQ1Codes(rawEntry.selected_codes)
-          : parsedFromPed.selected_codes;
+            : "";
+        const parsedFromDetails = rawLiveDetails.startsWith("1:")
+          ? parseQ1PedValue(rawLiveDetails)
+          : null;
+        const parsedFromPed = pedParsed as {
+          answer: "Y" | "N";
+          selected_codes: string[];
+          details: string;
+        };
+        const liveDetails = parsedFromDetails
+          ? parsedFromDetails.details
+          : rawLiveDetails || parsedFromPed.details;
+        const selectedCodes = normalizeQ1Codes([
+          ...(Array.isArray(rawEntry.selected_codes)
+            ? rawEntry.selected_codes
+            : []),
+          ...(parsedFromDetails?.selected_codes ?? []),
+          ...parsedFromPed.selected_codes,
+        ]);
 
         hydratedMq[q.id] = {
           answer: ans,
@@ -433,13 +592,13 @@ export function hydrateMemberMedicalDeclaration(
           selected_codes: ans === "Y" ? selectedCodes : [],
         };
       } else {
-        const parsedFromPed = parseGenericPedValue(rawPedVal);
-        const liveDetails =
+        const rawLiveDetails =
           typeof rawEntry.details === "string"
             ? rawEntry.details === "0" || rawEntry.details === "1"
               ? ""
               : rawEntry.details
-            : parsedFromPed.details;
+            : "";
+        const liveDetails = rawLiveDetails || pedParsed.details;
 
         hydratedMq[q.id] = {
           answer: ans,
@@ -533,26 +692,44 @@ export function hasAnyNonStpMember(
   });
 }
 
+export interface BajajPedConditionItem {
+  code: string;
+  label: string;
+}
+
 export interface BajajNonStpDeclarationItem {
   id: BajajMedicalQuestionId;
+  number: number;
   shortLabel: string;
   pedKey: BajajPedKey;
+  conditions: BajajPedConditionItem[];
   conditionLabels: string[];
   remarks: string;
 }
 
 export function getMemberNonStpSummary(
-  member: Partial<BajajStep4MemberValues> & { is_proposer?: boolean }
+  member: Partial<BajajStep4MemberValues> & { is_proposer?: boolean },
+  fallbackMember?: Record<string, any> | null
 ): {
   isNonStp: boolean;
   declaredCount: number;
   items: BajajNonStpDeclarationItem[];
+  ped: BajajMemberPedPayload;
 } {
-  if (member.is_proposer_only || member.is_proposer) {
-    return { isNonStp: false, declaredCount: 0, items: [] };
+  if (
+    member.is_proposer_only ||
+    member.is_proposer ||
+    String(fallbackMember?.isselfcover ?? "").toUpperCase() === "N"
+  ) {
+    return {
+      isNonStp: false,
+      declaredCount: 0,
+      items: [],
+      ped: createEmptyPedPayload(),
+    };
   }
 
-  const hydrated = hydrateMemberMedicalDeclaration(member);
+  const hydrated = hydrateMemberMedicalDeclaration(member, fallbackMember);
   const mq = hydrated.medical_questions;
   const items: BajajNonStpDeclarationItem[] = [];
 
@@ -562,24 +739,37 @@ export function getMemberNonStpSummary(
 
     const codes =
       q.id === "q1_ailments" ? normalizeQ1Codes(entry.selected_codes) : [];
-    const conditionLabels = codes.map((c) => Q1_CODE_LABEL_MAP[c] || c);
+    const conditions = codes.map((c) => ({
+      code: c,
+      label: Q1_CODE_LABEL_MAP[c] || c,
+    }));
+    const conditionLabels = conditions.map((c) => c.label);
 
     items.push({
       id: q.id,
+      number: q.number,
       shortLabel: q.shortLabel,
       pedKey: q.pedKey,
+      conditions,
       conditionLabels,
-      remarks: formatCommaRemarks(entry.details),
+      remarks: formatPedDisplayRemarks(entry.details),
     });
   }
 
+  const rawMergedPed = extractPedObjectSource(member, fallbackMember);
+  const hasExtraPedFlag =
+    isTruthyPedValue(rawMergedPed.memdiabetes) ||
+    isTruthyPedValue(rawMergedPed.memhypertension);
+
   const isNonStp =
     items.length > 0 ||
+    hasExtraPedFlag ||
     Object.values(hydrated.ped).some((v) => String(v ?? "").startsWith("1"));
 
   return {
     isNonStp,
     declaredCount: items.length,
     items,
+    ped: hydrated.ped,
   };
 }

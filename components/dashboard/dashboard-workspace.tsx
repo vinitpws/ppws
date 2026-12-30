@@ -232,7 +232,7 @@ export function DashboardWorkspace() {
         description="Unified insurance operations, policy portfolio, premium inflows, and advisor performance."
         breadcrumbs={[{ label: "Dashboard" }]}
         actions={
-          <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full md:w-auto">
             <Button
               variant="secondary"
               size="sm"

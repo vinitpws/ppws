@@ -26,6 +26,7 @@ import { QuotationKpiCards } from "@/components/quotation/quotation-kpi-cards";
 import {
   formatQuotationDateEnIn,
   getQuotationColumns,
+  getQuotationCompanyBadge,
   QUOTATION_COLUMN_DEFS,
 } from "@/components/quotation/quotation-columns";
 import {
@@ -212,7 +213,7 @@ export function QuotationDashboardClient() {
         r.full_name,
         r.mobile,
         r.product_name || "N/A",
-        r.is_bajaj ? "BAJAJ" : "GENERALI",
+        getQuotationCompanyBadge(r).label,
         r.sum_insured,
         r.duration,
         r.current_status,
@@ -239,7 +240,9 @@ export function QuotationDashboardClient() {
     };
 
     const bajajCount = allItems.filter((r) => r.is_bajaj).length;
-    const generaliCount = allItems.length - bajajCount;
+    const generaliCount = allItems.filter(
+      (r) => getQuotationCompanyBadge(r).label === "GENERALI"
+    ).length;
     const statusLabel = statusFilter === "ALL" ? "All Statuses" : statusFilter;
 
     openPrintReportWindow({
@@ -284,7 +287,7 @@ export function QuotationDashboardClient() {
               <div>${escapeHtml(productName)}</div>
               ${hasPlan ? `<div class="muted">Plan: ${escapeHtml(rawPlan)}</div>` : ""}
             </td>
-            <td class="nowrap"><span class="badge ${r.is_bajaj ? "badge-bajaj" : "badge-gc"}">${r.is_bajaj ? "BAJAJ" : "GENERALI"}</span></td>
+            <td class="nowrap"><span class="badge ${getQuotationCompanyBadge(r).label === "BAJAJ" ? "badge-bajaj" : "badge-gc"}">${escapeHtml(getQuotationCompanyBadge(r).label)}</span></td>
             <td class="nowrap text-right"><strong>${escapeHtml(formatSumInsured(r.sum_insured))}</strong></td>
             <td class="nowrap">${escapeHtml(r.duration || "—")}</td>
           </tr>`;
@@ -310,6 +313,8 @@ export function QuotationDashboardClient() {
     features,
     data: allItems,
     columns,
+    getRowId: (row, index) =>
+      `${row.uuid || row.unique_code || row.id || "quote"}-${index}`,
     state: { pagination, sorting, columnVisibility },
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -336,7 +341,7 @@ export function QuotationDashboardClient() {
           { label: "Quotation Dashboard" },
         ]}
         actions={
-          <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full md:w-auto">
             <Button
               type="button"
               variant="secondary"

@@ -172,7 +172,7 @@ export function PolicyMobileList({
         </Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {items.map((item) => {
+          {items.map((item, idx) => {
             const primaryCode = getPolicyDisplayCode(item);
             const cleanRmName = sanitizeNonUuidText(item.rm_name);
             const isCloning = pendingCloneId === item.uuid;
@@ -201,7 +201,7 @@ export function PolicyMobileList({
 
             return (
               <Card
-                key={item.uuid || item.id}
+                key={`${item.uuid || item.id || "policy"}-${idx}`}
                 onClick={() => onViewDetails(item)}
                 className="flex flex-col border border-[var(--border)] bg-[var(--surface)] transition-all cursor-pointer hover:border-[var(--teal)]/45 active:scale-[0.995]"
               >

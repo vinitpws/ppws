@@ -37,7 +37,7 @@ export default function DashboardLayout({
         <main
           id="main-content"
           aria-label="Workspace content"
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+          className="flex-1 min-h-0 min-w-0 w-full overflow-y-auto overflow-x-hidden overscroll-contain"
         >
           {children}
         </main>
