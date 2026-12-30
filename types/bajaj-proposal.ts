@@ -266,6 +266,23 @@ export interface BajajScrutinyStatus {
   raw?: Record<string, any>;
 }
 
+export interface Step9MemberCardProps {
+  member: BajajStep4MemberValues;
+  rawMember?: Record<string, any>;
+  index: number;
+  isProposerOnly?: boolean;
+  insuredNumber?: number;
+  proposerMobile?: string;
+  proposerEmail?: string;
+  subProductName?: string;
+  pedWaitingPeriod?: string | number | null;
+  specificDiseaseWaiting?: string | number | null;
+  showSensitive: boolean;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  onPreview: (url: string, title: string) => void;
+}
+
 export interface BajajProposalRecord {
   policy_uuid: string;
   quotation_uuid?: string;

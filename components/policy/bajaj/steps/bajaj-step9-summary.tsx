@@ -8,10 +8,16 @@ import { Button } from "@/components/ui/button";
 import { TagBadge } from "@/components/ui/data-table/table-primitives";
 import { BajajFilePreviewDialog } from "@/components/policy/bajaj/steps/bajaj-file-upload-field";
 import { Step9MemberCard } from "@/components/policy/bajaj/steps/step9-member-card";
-import { formatBajajDatePartsDmy } from "@/components/policy/bajaj/bajaj-proposal.utils";
+import {
+  checkIsSelfCovered,
+  findRawBajajMember,
+  formatBajajDatePartsDmy,
+  isProposerMember,
+} from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { GcFirecrackerCelebration } from "@/components/policy/gc/steps/policy-details/gc-firecracker-celebration";
 import { PolicyAnimatedLogo } from "@/components/policy/gc/steps/policy-details/gc-policy-animated-logo";
 import { GcDocumentPreviewCard } from "@/components/policy/gc/steps/policy-details/gc-document-preview-card";
+import { GcSpDetailsCard } from "@/components/policy/gc/steps/policy-details/gc-sp-details-card";
 import {
   GcPaymentGatewayBadge,
   GcPaymentProofModal,
@@ -97,9 +103,6 @@ export function BajajStep9PolicySummary({
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [proofOpen, setProofOpen] = useState(false);
   const [showSensitive, setShowSensitive] = useState(false);
-  const [collapsedMembers, setCollapsedMembers] = useState<
-    Record<string, boolean>
-  >({});
   const [previewDoc, setPreviewDoc] = useState<{
     url: string;
     title: string;
@@ -328,17 +331,59 @@ export function BajajStep9PolicySummary({
         : "")
   );
 
-  const insuredMembers = proposal.members.filter((m) => !m.is_proposer_only);
+  const isSelfCovered = useMemo(
+    () => checkIsSelfCovered(raw, proposal),
+    [raw, proposal]
+  );
+
+  const memberEntries = useMemo(
+    () =>
+      proposal.members.map((m, idx) => {
+        const rawMember = findRawBajajMember(
+          proposal.raw?.members ?? raw.members,
+          m,
+          idx
+        );
+        const mergedCheck = { ...rawMember, ...m };
+        const proposerOnly = isProposerMember(mergedCheck, idx, isSelfCovered);
+        return { member: m, rawMember, idx, isProposerOnly: proposerOnly };
+      }),
+    [proposal.members, proposal.raw?.members, raw.members, isSelfCovered]
+  );
+
+  const proposerMemberEntry = useMemo(
+    () =>
+      !isSelfCovered
+        ? memberEntries.find((entry) => entry.isProposerOnly) || null
+        : null,
+    [isSelfCovered, memberEntries]
+  );
+
+  const insuredMembersWithIndex = useMemo(
+    () =>
+      isSelfCovered
+        ? memberEntries
+        : memberEntries.filter((entry) => !entry.isProposerOnly),
+    [isSelfCovered, memberEntries]
+  );
+
+  const insuredMembers = insuredMembersWithIndex.map((entry) => entry.member);
+  const planTypeUpper = String(
+    proposal.step1.plan_type || raw.plan_type || ""
+  )
+    .trim()
+    .toUpperCase();
+  const isFloaterPlan =
+    planTypeUpper === "FAMILY" ||
+    planTypeUpper === "FLOATER" ||
+    planTypeUpper.includes("FAMILY");
   const totalMembersSumInsured = insuredMembers.reduce(
     (sum, m) => sum + (Number(m.sum_insured) || 0),
     0
   );
-  const displaySumInsured =
-    String(proposal.step1.plan_type || raw.plan_type || "")
-      .toUpperCase()
-      .includes("FAMILY")
-      ? Number(insuredMembers[0]?.sum_insured) || totalMembersSumInsured
-      : totalMembersSumInsured;
+  const displaySumInsured = isFloaterPlan
+    ? Number(insuredMembers[0]?.sum_insured) || totalMembersSumInsured
+    : totalMembersSumInsured;
 
   const paymentMode = String(
     raw.payment_type || proposal.step41.payment_type || "BAGIC"
@@ -824,37 +869,23 @@ export function BajajStep9PolicySummary({
         </motion.div>
       )}
 
-      {/* 3. Proposer & Plan Overview (GC Step 9 6-column Grid) */}
+      {/* 3. Policy Details + SP Details + Proposer Details */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, delay: 0.16, ease: "easeOut" }}
+        className="space-y-4 sm:space-y-5"
       >
         <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
           <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5">
             <CardTitle className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#0277BD] dark:bg-sky-950/40 dark:text-sky-300">
-                <UserCheck className="h-4 w-4" />
+                <ShieldCheck className="h-4 w-4" />
               </span>
-              Proposer &amp; Plan Details
+              Policy Details
             </CardTitle>
           </CardHeader>
           <CardContent className="p-3.5 sm:p-5 grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3.5 sm:gap-4">
-            <DetailField label="Policyholder Name" value={proposerName} />
-            <DetailField label="Mobile Number" value={proposerMobile} mono />
-            <DetailField label="Email Address" value={proposerEmail} />
-            <DetailField
-              label="Gender"
-              value={genderLabel(proposal.step1.gender || raw.gender)}
-            />
-            <DetailField
-              label="Marital Status"
-              value={maritalLabel(proposal.step1.marital_status || raw.marital_status)}
-            />
-            <DetailField
-              label="Business / Client"
-              value={`${proposal.step1.business_type || raw.business_type || "—"} • ${proposal.step1.client_status || raw.client_status || "—"}`}
-            />
             <DetailField
               label="Product"
               value={String(raw.product_name || proposal.step3.product_name || "—")}
@@ -874,10 +905,55 @@ export function BajajStep9PolicySummary({
               value={`${proposal.step3.ped_waiting_period || bajajPolicyJson?.ped_waiting_period || "36"}M / ${proposal.step3.specific_disease_waiting || bajajPolicyJson?.specific_disease_waiting_period || "12"}M`}
             />
             <DetailField
+              label="Self Covered"
+              value={isSelfCovered ? "Yes (Covered)" : "No (Proposer Only)"}
+            />
+            <DetailField
               label="Risk Manager"
               value={resolvedRiskManager || "—"}
             />
             <DetailField label="Group" value={groupLabel} />
+            <DetailField
+              label="Business / Client"
+              value={`${proposal.step1.business_type || raw.business_type || "—"} • ${proposal.step1.client_status || raw.client_status || "—"}`}
+            />
+          </CardContent>
+        </Card>
+
+        <GcSpDetailsCard details={raw} fallbackDetails={proposal} accent="blue" />
+
+        <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
+          <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap flex-row items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] text-[#0277BD] dark:bg-sky-950/40 dark:text-sky-300">
+                <UserCheck className="h-4 w-4" />
+              </span>
+              Proposer Details
+            </CardTitle>
+            {isSelfCovered ? (
+              <TagBadge tone="success">Proposer &amp; Insured Person</TagBadge>
+            ) : (
+              <TagBadge tone="neutral">
+                Proposer not included in insured person
+              </TagBadge>
+            )}
+          </CardHeader>
+          <CardContent className="p-3.5 sm:p-5 grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+            <DetailField label="Policyholder Name" value={proposerName} />
+            <DetailField label="Mobile Number" value={proposerMobile} mono />
+            <DetailField label="Email Address" value={proposerEmail} />
+            <DetailField
+              label="Gender"
+              value={genderLabel(proposal.step1.gender || raw.gender)}
+            />
+            <DetailField
+              label="Marital Status"
+              value={maritalLabel(proposal.step1.marital_status || raw.marital_status)}
+            />
+            <DetailField
+              label="Plan Type"
+              value={planTypeUpper || "FAMILY"}
+            />
           </CardContent>
         </Card>
       </motion.div>
@@ -1146,17 +1222,18 @@ export function BajajStep9PolicySummary({
           <CardHeader className="border-b border-[var(--border)] px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap flex-row items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
               <Users className="h-4 w-4 text-[#0277BD] shrink-0" />
-              Insured Members ({proposal.members.length})
+              {`Insured Members (${insuredMembersWithIndex.length || (isSelfCovered ? 1 : 0)})`}
             </CardTitle>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              {!isSelfCovered && (
+                <TagBadge tone="warning">
+                  Proposer not included in insured coverage
+                </TagBadge>
+              )}
               <span className="text-xs font-bold text-[#01579B] dark:text-sky-300 tabular-nums">
                 Sum Insured: {inr(displaySumInsured, "—")}{" "}
                 <span className="font-semibold">
-                  {String(proposal.step1.plan_type || raw.plan_type || "")
-                    .toUpperCase()
-                    .includes("FAMILY")
-                    ? "floater"
-                    : "each"}
+                  {isFloaterPlan ? "(Floater)" : "each"}
                 </span>
               </span>
               <button
@@ -1170,42 +1247,52 @@ export function BajajStep9PolicySummary({
           </CardHeader>
 
           <CardContent className="p-3 sm:p-5 space-y-3 sm:space-y-4">
-            {proposal.members.map((m, idx) => {
-              const rawMember =
-                proposal.raw?.members?.find(
-                  (rm: any) =>
-                    rm?.uuid === m.uuid || rm?.client_member_uuid === m.uuid
-                ) ||
-                (Array.isArray(raw.members) ? raw.members[idx] || {} : {});
+            {!isSelfCovered && proposerMemberEntry && (
+              <Step9MemberCard
+                key={proposerMemberEntry.member.id}
+                member={proposerMemberEntry.member}
+                rawMember={proposerMemberEntry.rawMember}
+                index={proposerMemberEntry.idx}
+                isProposerOnly={true}
+                proposerMobile={proposerMobile}
+                proposerEmail={proposerEmail}
+                subProductName={proposal.step3.sub_product_name}
+                pedWaitingPeriod={
+                  proposal.step3.ped_waiting_period ||
+                  bajajPolicyJson?.ped_waiting_period
+                }
+                specificDiseaseWaiting={
+                  proposal.step3.specific_disease_waiting ||
+                  bajajPolicyJson?.specific_disease_waiting_period
+                }
+                showSensitive={showSensitive}
+                onPreview={(url, title) => setPreviewDoc({ url, title })}
+              />
+            )}
 
-              return (
-                <Step9MemberCard
-                  key={m.id}
-                  member={m}
-                  rawMember={rawMember}
-                  index={idx}
-                  proposerMobile={proposerMobile}
-                  subProductName={proposal.step3.sub_product_name}
-                  pedWaitingPeriod={
-                    proposal.step3.ped_waiting_period ||
-                    bajajPolicyJson?.ped_waiting_period
-                  }
-                  specificDiseaseWaiting={
-                    proposal.step3.specific_disease_waiting ||
-                    bajajPolicyJson?.specific_disease_waiting_period
-                  }
-                  showSensitive={showSensitive}
-                  isExpanded={!collapsedMembers[m.id]}
-                  onToggleExpand={() =>
-                    setCollapsedMembers((prev) => ({
-                      ...prev,
-                      [m.id]: !prev[m.id],
-                    }))
-                  }
-                  onPreview={(url, title) => setPreviewDoc({ url, title })}
-                />
-              );
-            })}
+            {insuredMembersWithIndex.map((entry, i) => (
+              <Step9MemberCard
+                key={entry.member.id}
+                member={entry.member}
+                rawMember={entry.rawMember}
+                index={entry.idx}
+                isProposerOnly={false}
+                insuredNumber={i + 1}
+                proposerMobile={proposerMobile}
+                proposerEmail={proposerEmail}
+                subProductName={proposal.step3.sub_product_name}
+                pedWaitingPeriod={
+                  proposal.step3.ped_waiting_period ||
+                  bajajPolicyJson?.ped_waiting_period
+                }
+                specificDiseaseWaiting={
+                  proposal.step3.specific_disease_waiting ||
+                  bajajPolicyJson?.specific_disease_waiting_period
+                }
+                showSensitive={showSensitive}
+                onPreview={(url, title) => setPreviewDoc({ url, title })}
+              />
+            ))}
           </CardContent>
         </Card>
       </motion.div>

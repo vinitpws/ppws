@@ -289,6 +289,120 @@ export function isBajajFloaterPlan(planType?: string): boolean {
   return upper.includes("FAMILY") || upper.includes("FLOAT");
 }
 
+function isFalseOrNoFlag(val: unknown): boolean {
+  if (val === false) return true;
+  const norm = String(val ?? "").trim().toUpperCase();
+  return norm === "N" || norm === "NO" || norm === "FALSE" || norm === "0";
+}
+
+function isTrueOrYesFlag(val: unknown): boolean {
+  if (val === true) return true;
+  const norm = String(val ?? "").trim().toUpperCase();
+  return norm === "Y" || norm === "YES" || norm === "TRUE" || norm === "1";
+}
+
+/**
+ * Detects whether the proposer is also covered as an insured member across policy and member payloads.
+ * Returns false when `isselfcover === "N"`, `selfcoveredflag === "N"`, or `is_proposer === "Y"` at policy or member level.
+ */
+export function checkIsSelfCovered(
+  data?: Record<string, any> | null,
+  customerData?: Record<string, any> | null
+): boolean {
+  const policySources = [
+    data,
+    data?.raw,
+    data?.bajaj_json_policy,
+    data?.bajaj_json,
+    customerData,
+    customerData?.raw,
+    customerData?.bajaj_json_policy,
+    customerData?.bajaj_json,
+  ];
+
+  for (const src of policySources) {
+    if (!src || typeof src !== "object") continue;
+    if (src.self_covered === false) return false;
+    if (isFalseOrNoFlag(src.isselfcover)) return false;
+    if (isFalseOrNoFlag(src.selfcoveredflag)) return false;
+    if (isTrueOrYesFlag(src.is_proposer)) return false;
+  }
+
+  const memberLists = [
+    data?.members,
+    data?.raw?.members,
+    customerData?.members,
+    customerData?.raw?.members,
+  ];
+
+  for (const list of memberLists) {
+    if (!Array.isArray(list)) continue;
+    for (const m of list) {
+      if (!m || typeof m !== "object") continue;
+      if (m.is_proposer_only === true) return false;
+      if (isFalseOrNoFlag(m.isselfcover)) return false;
+      if (isFalseOrNoFlag(m.selfcoveredflag)) return false;
+      if (isTrueOrYesFlag(m.is_proposer)) return false;
+      if (isTrueOrYesFlag(m.bajaj_json_members?.is_proposer)) return false;
+      if (String(m.relation ?? "").trim().toUpperCase() === "PROPOSER") {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Determines whether a member entry represents a Proposer-Only (uninsured) record.
+ */
+export function isProposerMember(
+  member: Record<string, any> | null | undefined,
+  idx: number,
+  isSelfCovered = true
+): boolean {
+  if (!member || typeof member !== "object") return false;
+  if (member.is_proposer_only === true) return true;
+  if (isFalseOrNoFlag(member.isselfcover)) return true;
+  if (isTrueOrYesFlag(member.is_proposer)) return true;
+  if (isTrueOrYesFlag(member.bajaj_json_members?.is_proposer)) return true;
+  if (isTrueOrYesFlag(member.bajaj_json?.is_proposer)) return true;
+
+  const rel = String(member.relation ?? "").trim().toUpperCase();
+  if (rel === "PROPOSER") return true;
+
+  if (!isSelfCovered && (rel === "SELF" || Boolean(member.is_head) || idx === 0)) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Safely matches a raw API member record by UUID (only when UUID is non-empty) or falls back to array index.
+ */
+export function findRawBajajMember(
+  rawMembers: unknown,
+  member: { uuid?: string | null },
+  idx: number
+): Record<string, any> {
+  if (!Array.isArray(rawMembers)) return {};
+  const memberUuid = String(member?.uuid || "").trim();
+  if (memberUuid) {
+    const matched = rawMembers.find(
+      (rm: any) =>
+        (rm?.uuid && String(rm.uuid).trim() === memberUuid) ||
+        (rm?.client_member_uuid &&
+          String(rm.client_member_uuid).trim() === memberUuid)
+    );
+    if (matched && typeof matched === "object") {
+      return matched as Record<string, any>;
+    }
+  }
+  const byIdx = rawMembers[idx];
+  return byIdx && typeof byIdx === "object" ? (byIdx as Record<string, any>) : {};
+}
+
 export function detectIsBajajPlan9(
   subProductName?: string,
   subProductUuid?: string
@@ -1980,10 +2094,7 @@ export function mapBajajProposalApiToRecord(
         })
       : [applyPlan9CompulsoryRidersToMember(createEmptyBajajMember(0), isPlan9Sub)];
 
-  const selfCovered =
-    String(
-      d?.selfcoveredflag ?? d?.isselfcover ?? bajajJson?.selfcoveredflag ?? "Y"
-    ).toUpperCase() !== "N";
+  const selfCovered = checkIsSelfCovered(d);
 
   const step41: BajajStep41ManualValues = {
     policy_number: String(d?.policy_number || "").trim(),

@@ -3,17 +3,12 @@
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TagBadge } from "@/components/ui/data-table/table-primitives";
 import { BajajFilePreviewDialog } from "@/components/policy/bajaj/steps/bajaj-file-upload-field";
-import { ActiveRiderBadgesRow } from "@/components/policy/bajaj/steps/bajaj-active-rider-badges";
-import { BajajMemberNonStpSummaryBox } from "@/components/policy/bajaj/steps/bajaj-nonstp-summary-box";
-import { extractActiveRiders } from "@/components/policy/bajaj/bajaj-rider.utils";
+import { BajajStep7InsuredMembers } from "@/components/policy/bajaj/steps/bajaj-step7-insured-members";
 import {
-  computeBajajAge,
+  checkIsSelfCovered,
   detectIsBajajPlan9,
   extractPremiums,
-  formatBajajDatePartsDmy,
-  getBajajMemberFullName,
 } from "@/components/policy/bajaj/bajaj-proposal.utils";
 import { formatCurrency } from "@/lib/formatters/currency";
 import { copyPolicyText } from "@/helpers/policy.helper";
@@ -35,7 +30,6 @@ import {
   FileCheck2,
   Shield,
   UserCheck,
-  Users,
 } from "lucide-react";
 
 interface BajajStep7PreviewProps {
@@ -366,7 +360,9 @@ export function BajajStep7Preview({
                   <div>
                     <p className="text-[var(--text-muted)]">Self Covered</p>
                     <p className="font-semibold">
-                      {proposal.self_covered ? "Yes" : "No (Proposer Only)"}
+                      {checkIsSelfCovered(proposal.raw, proposal)
+                        ? "Yes"
+                        : "No (Proposer Only)"}
                     </p>
                   </div>
                 </div>
@@ -375,82 +371,11 @@ export function BajajStep7Preview({
           </Card>
 
           {/* Members */}
-          <Card className="border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-            <CardHeader
-              onClick={() => toggle("members")}
-              className="border-b border-[var(--border)] px-4 py-3 flex flex-row items-center justify-between cursor-pointer"
-            >
-              <CardTitle className="flex items-center gap-2 text-sm font-bold">
-                <Users className="h-4 w-4 text-[#0277BD]" />
-                Insured Members ({proposal.members.length})
-              </CardTitle>
-              {openSections.members ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </CardHeader>
-            {openSections.members && (
-              <CardContent className="p-4 divide-y divide-[var(--border-light)] text-xs">
-                {proposal.members.map((m) => {
-                  const riderBadges = m.is_proposer_only
-                    ? []
-                    : extractActiveRiders(
-                        m,
-                        proposal.raw?.members?.find(
-                          (rm: any) =>
-                            rm?.uuid === m.uuid ||
-                            rm?.client_member_uuid === m.uuid
-                        ),
-                        [],
-                        proposal.step3.sub_product_name
-                      );
-                  return (
-                    <div key={m.id} className="py-3 first:pt-0 last:pb-0 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold text-[var(--text-primary)]">
-                          {getBajajMemberFullName(m)} ({m.relation})
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <TagBadge tone="neutral">
-                            DOB: {formatBajajDatePartsDmy(m.dob)} ({computeBajajAge(m.dob)}y)
-                          </TagBadge>
-                          {m.is_proposer_only ? (
-                            <TagBadge tone="warning">Proposer Only</TagBadge>
-                          ) : (
-                            <TagBadge tone="blue">
-                              SI: ₹{Number(m.sum_insured || 0).toLocaleString("en-IN")}
-                            </TagBadge>
-                          )}
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-[var(--text-secondary)]">
-                        Nominee: {m.nominee_name || "—"} ({m.nominee_relation || "—"})
-                      </p>
-
-                      {!m.is_proposer_only && (
-                        <>
-                          <ActiveRiderBadgesRow
-                            badges={riderBadges}
-                            title="Riders & Covers:"
-                            compact
-                          />
-                          <BajajMemberNonStpSummaryBox
-                            member={m}
-                            rawMember={proposal.raw?.members?.find(
-                              (rm: any) =>
-                                rm?.uuid === m.uuid ||
-                                rm?.client_member_uuid === m.uuid
-                            )}
-                          />
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </CardContent>
-            )}
-          </Card>
+          <BajajStep7InsuredMembers
+            proposal={proposal}
+            isOpen={openSections.members}
+            onToggle={() => toggle("members")}
+          />
         </div>
 
         {/* Sticky Premium Summary Card */}
