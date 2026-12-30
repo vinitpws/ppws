@@ -1011,7 +1011,8 @@ export function BajajFullQuotationFormClient() {
         next.cholesterol ||
         next.hypertension ||
         next.diabetes ||
-        next.obesity;
+        next.obesity ||
+        next.hypothyroidism;
       next.noneOfTheAbove = !hasAny;
 
       return { ...prev, medical_conditions: next };
@@ -1285,7 +1286,8 @@ export function BajajFullQuotationFormClient() {
         updatedMc.cholesterol ||
         updatedMc.hypertension ||
         updatedMc.diabetes ||
-        updatedMc.obesity;
+        updatedMc.obesity ||
+        updatedMc.hypothyroidism;
       updatedMc.noneOfTheAbove = !hasAny;
       next[idx] = { ...m, medical_conditions: updatedMc };
       return { ...prev, members: next };

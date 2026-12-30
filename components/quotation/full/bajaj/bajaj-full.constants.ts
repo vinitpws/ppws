@@ -153,6 +153,7 @@ export const MEDICAL_CONDITION_ITEMS = [
   { key: "hypertension", label: "Hypertension" },
   { key: "diabetes", label: "Diabetes" },
   { key: "obesity", label: "Obesity" },
+  { key: "hypothyroidism", label: "Hypothyroidism" },
 ] as const;
 
 export const ZONE_BADGE: Record<

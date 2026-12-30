@@ -17,6 +17,7 @@ import {
 import {
   applyPlan9CompulsoryRidersToFlags,
   applyPlan9CompulsoryRidersToMember,
+  isMemberAgeOver55,
 } from "@/components/policy/bajaj/bajaj-rider.utils";
 import type {
   BajajDateParts,
@@ -937,11 +938,26 @@ export function buildBajajStep4Payload({
   const aidAmount = isPlan9
     ? calculateExternalMedicalAidAmount(headSi)
     : "";
-  const resolvedPolicyFlags = applyPlan9CompulsoryRidersToFlags(
-    policyRiderFlags,
-    isPlan9,
-    headSi
-  );
+  const {
+    instaShield: _policyInsta,
+    asthma: _policyAsthma,
+    cholesterol: _policyChol,
+    hypertension: _policyHyp,
+    diabetes: _policyDiab,
+    obesity: _policyOb,
+    hypothyroidism: _policyHypo,
+    noneOfTheAbove: _policyNone,
+    ...floaterCleanPolicyInput
+  } = policyRiderFlags || {};
+
+  const resolvedPolicyFlags: Record<string, string> = {
+    ...applyPlan9CompulsoryRidersToFlags(
+      isFloater ? floaterCleanPolicyInput : policyRiderFlags,
+      isPlan9,
+      headSi
+    ),
+    memaddflag: isFloater ? "Y" : "N",
+  };
 
   const mappedMembers = members.map((m) => {
     const fullName = getBajajMemberFullName(m);
@@ -950,41 +966,73 @@ export function buildBajajStep4Payload({
     const effectiveFlags = m.is_proposer_only
       ? {}
       : applyPlan9CompulsoryRidersToFlags(rawFlags, isPlan9, effectiveSi);
-    const effectiveMc = isFloater ? policyMedicalConditions : m.medical_conditions;
-    const bajajPed = buildMemberPedPayload(m);
+    const effectiveMc = m.medical_conditions;
+    const anyMqYes = Object.values(m.medical_questions || {}).some(
+      (entry: any) => entry?.answer === "Y"
+    );
     const cleanHasPed: "Y" | "N" = m.is_proposer_only
       ? "N"
-      : m.has_pre_existing_disease === "Y"
+      : m.has_pre_existing_disease === "Y" || anyMqYes
         ? "Y"
         : "N";
+    const bajajPed = buildMemberPedPayload({
+      is_proposer_only: m.is_proposer_only,
+      has_pre_existing_disease: cleanHasPed,
+      medical_questions: m.medical_questions,
+    });
     const memberPlan9 = isFloater ? policyPlan9 : m.plan_9;
     const isSmoke = m.smoking === "Y";
     const isTobacco = m.tobacco === "Y";
 
-    const instaConditionsPayload =
-      effectiveFlags.instaShield === "Y"
-        ? {
-            asthma: effectiveMc.asthma ? "Y" : "N",
-            diabetes: effectiveMc.diabetes ? "Y" : "N",
-            hypertension: effectiveMc.hypertension ? "Y" : "N",
-            cholesterol: effectiveMc.cholesterol ? "Y" : "N",
-            obesity: effectiveMc.obesity ? "Y" : "N",
-            hypothyroidism: effectiveMc.hypothyroidism ? "Y" : "N",
-          }
-        : {};
+    const memberInstaEligible =
+      !m.is_proposer_only && !isMemberAgeOver55({ dob: m.dob });
+    const memberInstaFlagRaw = isFloater
+      ? m.rider_flags?.instaShield
+      : effectiveFlags.instaShield;
+    const isMemberInstaOn =
+      memberInstaEligible &&
+      String(memberInstaFlagRaw ?? "").toUpperCase() === "Y";
 
-    const memberRidersPayload = {
-      ...effectiveFlags,
-      ...instaConditionsPayload,
-      ...(isPlan9 && !m.is_proposer_only
-        ? {
-            costOfPrescribedExternalMedicalAid: calculateExternalMedicalAidAmount(
-              effectiveSi
-            ),
-            costOfPrescribedExternalMedicalAid1: "Y",
-          }
-        : {}),
+    const hasAnyMemberCond = Boolean(
+      effectiveMc &&
+        (effectiveMc.asthma ||
+          effectiveMc.diabetes ||
+          effectiveMc.hypertension ||
+          effectiveMc.cholesterol ||
+          effectiveMc.obesity ||
+          effectiveMc.hypothyroidism)
+    );
+
+    const memberMedicalRiders: Record<string, string> = {
+      instaShield: isMemberInstaOn ? "Y" : "N",
+      asthma: isMemberInstaOn && effectiveMc?.asthma ? "Y" : "N",
+      cholesterol: isMemberInstaOn && effectiveMc?.cholesterol ? "Y" : "N",
+      hypertension: isMemberInstaOn && effectiveMc?.hypertension ? "Y" : "N",
+      diabetes: isMemberInstaOn && effectiveMc?.diabetes ? "Y" : "N",
+      obesity: isMemberInstaOn && effectiveMc?.obesity ? "Y" : "N",
+      hypothyroidism:
+        isMemberInstaOn && effectiveMc?.hypothyroidism ? "Y" : "N",
+      noneOfTheAbove:
+        !isMemberInstaOn ||
+        (!hasAnyMemberCond && effectiveMc?.noneOfTheAbove !== false)
+          ? "Yes"
+          : "No",
     };
+
+    const memberRidersPayload: Record<string, string> = isFloater
+      ? memberMedicalRiders
+      : {
+          ...effectiveFlags,
+          memaddflag: "N",
+          ...memberMedicalRiders,
+          ...(isPlan9 && !m.is_proposer_only
+            ? {
+                costOfPrescribedExternalMedicalAid:
+                  calculateExternalMedicalAidAmount(effectiveSi),
+                costOfPrescribedExternalMedicalAid1: "Y",
+              }
+            : {}),
+        };
 
     const memberPlan9Payload =
       isPlan9 && !m.is_proposer_only && memberPlan9
@@ -1003,6 +1051,23 @@ export function buildBajajStep4Payload({
               memberPlan9.double_sum_insured_benefit || "N",
           }
         : undefined;
+
+    const memberBajajJsonObj = isFloater
+      ? {
+          isselfcover: m.is_proposer_only ? "N" : "Y",
+          selfcoveredflag: m.is_proposer_only ? "N" : "Y",
+          is_proposer: m.is_proposer_only ? "Y" : "N",
+          ped: bajajPed,
+          riders: memberRidersPayload,
+        }
+      : {
+          isselfcover: m.is_proposer_only ? "N" : "Y",
+          selfcoveredflag: m.is_proposer_only ? "N" : "Y",
+          is_proposer: m.is_proposer_only ? "Y" : "N",
+          ped: bajajPed,
+          riders: memberRidersPayload,
+          ...(memberPlan9Payload ? { plan_9: memberPlan9Payload } : {}),
+        };
 
     return {
       ...(m.uuid ? { client_member_uuid: m.uuid } : {}),
@@ -1039,17 +1104,9 @@ export function buildBajajStep4Payload({
         cleanHasPed === "Y" ? m.pre_existing_disease_details || "" : "",
       ped: bajajPed,
       medical_questions: cleanHasPed === "Y" ? m.medical_questions : {},
-      ...(memberPlan9Payload ? { plan_9: memberPlan9Payload } : {}),
-      bajaj_json_members: {
-        ped: bajajPed,
-        riders: memberRidersPayload,
-        ...(memberPlan9Payload ? { plan_9: memberPlan9Payload } : {}),
-      },
-      bajaj_json: {
-        ped: bajajPed,
-        riders: memberRidersPayload,
-        ...(memberPlan9Payload ? { plan_9: memberPlan9Payload } : {}),
-      },
+      ...(memberPlan9Payload && !isFloater ? { plan_9: memberPlan9Payload } : {}),
+      bajaj_json_members: memberBajajJsonObj,
+      bajaj_json: memberBajajJsonObj,
       riders: memberRidersPayload,
       documents: {
         ...(m.document_uuid ? { document_uuid: m.document_uuid } : {}),
@@ -1904,11 +1961,19 @@ export function mapBajajProposalApiToRecord(
             .trim()
             .toUpperCase();
           const hydratedMed = hydrateMemberMedicalDeclaration(m);
-          const rawRiders = (m?.bajaj_json_members?.riders ||
-            m?.bajaj_json?.riders ||
-            m?.riders ||
-            bajajJson?.riders ||
-            {}) as Record<string, any>;
+          const rawRiders = {
+            ...(bajajJson?.riders && typeof bajajJson.riders === "object"
+              ? bajajJson.riders
+              : {}),
+            ...(m?.riders && typeof m.riders === "object" ? m.riders : {}),
+            ...(m?.bajaj_json?.riders && typeof m.bajaj_json.riders === "object"
+              ? m.bajaj_json.riders
+              : {}),
+            ...(m?.bajaj_json_members?.riders &&
+            typeof m.bajaj_json_members.riders === "object"
+              ? m.bajaj_json_members.riders
+              : {}),
+          } as Record<string, any>;
           const memberPlan9Src =
             m?.bajaj_json_members?.plan_9 ||
             m?.bajaj_json?.plan_9 ||

@@ -206,6 +206,7 @@ function extractMedicalDeclarations(
       ["asthma", "Asthma"],
       ["cholesterol", "Cholesterol"],
       ["obesity", "Obesity"],
+      ["hypothyroidism", "Hypothyroidism"],
     ];
     for (const [key, label] of map) {
       if (String(ridersObj[key] ?? "").trim().toUpperCase() === "Y") {
@@ -715,7 +716,9 @@ export async function listQuotationCustomers(
   }
 
   const payload = res.data;
-  const resMeta = (res as any)?.meta || payload?.meta;
+  const root = res as Record<string, any>;
+  const resMeta =
+    root?.meta || root?.pagination || payload?.meta || payload?.pagination;
 
   const rawItems: any[] = Array.isArray(payload)
     ? payload
@@ -730,22 +733,42 @@ export async function listQuotationCustomers(
   const totalFromMeta =
     resMeta?.total_rows ??
     resMeta?.total ??
+    resMeta?.total_count ??
+    resMeta?.total_items ??
+    resMeta?.count ??
+    root?.total_rows ??
+    root?.total ??
+    root?.total_count ??
+    root?.total_items ??
+    root?.count ??
     payload?.total_rows ??
     payload?.total ??
+    payload?.total_count ??
+    payload?.total_items ??
+    payload?.count ??
     payload?.pagination?.total;
 
   const items = deduplicateQuotations(rawItems.map(normalizeQuotation));
 
-  const total =
-    totalFromMeta !== undefined && totalFromMeta !== null
-      ? Number(totalFromMeta) || 0
-      : items.length;
+  const parsedMetaTotal =
+    totalFromMeta !== undefined &&
+    totalFromMeta !== null &&
+    totalFromMeta !== ""
+      ? Number(totalFromMeta)
+      : NaN;
+  const hasExplicitTotal = Number.isFinite(parsedMetaTotal);
+
+  const total = hasExplicitTotal
+    ? Math.max(0, parsedMetaTotal)
+    : items.length;
 
   const totalPages = Math.max(
     1,
     Number(
       resMeta?.total_pages ??
         resMeta?.totalPages ??
+        root?.total_pages ??
+        root?.totalPages ??
         payload?.total_pages ??
         payload?.totalPages ??
         Math.ceil(total / Math.max(1, per_page))
@@ -758,6 +781,8 @@ export async function listQuotationCustomers(
     page,
     perPage: per_page,
     totalPages,
+    hasExplicitTotal,
+    rawCount: rawItems.length,
   };
 }
 
@@ -1219,9 +1244,8 @@ export function parseBajajFullQuoteResponse(
             formatNameParts(m.first_name, m.middle_name, m.last_name) ||
             `Member ${idx + 1}`;
           const riderSource =
-            formValues?.family_type === "INDIVIDUAL" &&
             Object.keys(m.rider_flags || {}).length > 0
-              ? m.rider_flags
+              ? { ...(formValues?.rider_flags || {}), ...m.rider_flags }
               : formValues?.rider_flags || {};
           const medDecl = extractMedicalDeclarations(
             m.medical_conditions
@@ -1231,6 +1255,7 @@ export function parseBajajFullQuoteResponse(
                   hypertension: m.medical_conditions.hypertension ? "Y" : "N",
                   diabetes: m.medical_conditions.diabetes ? "Y" : "N",
                   obesity: m.medical_conditions.obesity ? "Y" : "N",
+                  hypothyroidism: m.medical_conditions.hypothyroidism ? "Y" : "N",
                 }
               : riderSource
           );

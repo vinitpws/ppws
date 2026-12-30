@@ -4,6 +4,10 @@ import { APP_ENV } from "@/lib/config/env";
 import { GC_PROPOSAL_ENDPOINTS } from "@/lib/api/endpoints/gc-proposal.endpoints";
 import { getAgencies } from "@/queries/master/agency.queries";
 import { mapProposalApiToRecord } from "@/components/policy/gc/gc-proposal.utils";
+import {
+  extractFibeReceiptSummary,
+  type FibeReceiptSummary,
+} from "@/helpers/fibePayment.utils";
 import type {
   GcCkycState,
   GcFibeApplicationValues,
@@ -1075,35 +1079,92 @@ export async function submitGcFibeApplication(
 export async function verifyGcFibeStatus(policyUuid: string): Promise<{
   status: "PENDING" | "SUCCESS" | "DISBURSED" | "REJECTED";
   message?: string;
+  fibeDetails: FibeReceiptSummary;
+  raw: Record<string, any>;
   receipt?: GcPaymentReceipt;
 }> {
-  const res = await apiClient.get<any>(GC_PROPOSAL_ENDPOINTS.FIBE_STATUS, {
-    params: { policy_uuid: policyUuid },
+  let res = await apiClient.post<any>(GC_PROPOSAL_ENDPOINTS.FIBE_STATUS, {
+    policy_uuid: policyUuid,
+    company_type: "GENERALI_CENTRAL",
   });
+
+  if (!res.success && res.statusCode === 405) {
+    res = await apiClient.get<any>(GC_PROPOSAL_ENDPOINTS.FIBE_STATUS, {
+      params: { policy_uuid: policyUuid, company_type: "GENERALI_CENTRAL" },
+    });
+  }
+
   if (!res.success) {
     throw buildGcApiError(res, "Failed to check Fibe loan status.");
   }
-  const d = res.data?.data ?? res.data ?? {};
-  const rawSt = String(d?.loan_status || d?.payment_status || d?.status || "").toUpperCase();
-  if (rawSt === "DISBURSED" || rawSt === "SUCCESS" || rawSt === "APPROVED") {
+
+  const root = res.data?.data ?? res.data ?? {};
+  const d = Array.isArray(root) ? root[0] || {} : root;
+  const fibeDetails = extractFibeReceiptSummary([d]);
+
+  const rawSt = String(
+    fibeDetails.fibeEsStatus ||
+      fibeDetails.fibeOrderStatus ||
+      d?.loan_status ||
+      d?.payment_status ||
+      d?.status ||
+      ""
+  )
+    .trim()
+    .toUpperCase();
+
+  if (
+    fibeDetails.isDisbursed ||
+    rawSt === "ES_DISBURSED" ||
+    rawSt === "DISBURSED" ||
+    rawSt === "SUCCESS" ||
+    rawSt === "APPROVED"
+  ) {
+    const isDisbursed =
+      fibeDetails.isDisbursed ||
+      rawSt === "ES_DISBURSED" ||
+      rawSt === "DISBURSED";
     return {
-      status: rawSt === "DISBURSED" ? "DISBURSED" : "SUCCESS",
-      message: d?.message,
+      status: isDisbursed ? "DISBURSED" : "SUCCESS",
+      message: d?.message || res.message,
+      fibeDetails,
+      raw: d,
       receipt: {
         customer_name: String(d?.customer_name || d?.applicant_name || "—"),
-        transaction_id: String(d?.transaction_id || d?.loan_id || "—"),
-        amount: toNum(d?.amount),
+        transaction_id:
+          fibeDetails.transactionId ||
+          fibeDetails.loanId ||
+          String(d?.transaction_id || d?.loan_id || "—"),
+        amount: toNum(d?.amount || fibeDetails.premiumAmount),
         proposal_number: String(d?.proposal_number || "—"),
-        gateway_id: String(d?.fibe_id || d?.loan_id || "FIBE"),
+        gateway_id: String(
+          fibeDetails.loanId ||
+            fibeDetails.orderId ||
+            d?.fibe_id ||
+            "FIBE"
+        ),
         payment_mode: "FIBE",
-        paid_at: String(d?.updated_at || new Date().toISOString()),
+        paid_at: String(
+          fibeDetails.approvedOn || d?.updated_at || new Date().toISOString()
+        ),
+        fibe_details: fibeDetails,
       },
     };
   }
-  if (rawSt === "REJECTED" || rawSt === "FAILED") {
-    return { status: "REJECTED", message: d?.message || "Loan application rejected." };
+  if (rawSt === "REJECTED" || rawSt === "REJECT" || rawSt === "FAILED") {
+    return {
+      status: "REJECTED",
+      message: d?.message || "Loan application rejected.",
+      fibeDetails,
+      raw: d,
+    };
   }
-  return { status: "PENDING", message: d?.message || "Loan verification in progress." };
+  return {
+    status: "PENDING",
+    message: d?.message || "Loan verification in progress.",
+    fibeDetails,
+    raw: d,
+  };
 }
 
 export async function issueGcPolicyApi(

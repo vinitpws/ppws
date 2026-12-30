@@ -1,3 +1,5 @@
+import type { FibeReceiptSummary } from "@/helpers/fibePayment.utils";
+
 export type GcProposalStepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type GcProposalViewStep = GcProposalStepNumber | "4.1";
 
@@ -292,6 +294,7 @@ export interface GcPaymentReceipt {
   gateway_id: string;
   payment_mode: "PAYU" | "FIBE" | "EXISTING";
   paid_at: string;
+  fibe_details?: FibeReceiptSummary;
 }
 
 export interface GcPolicyIssuanceResult {

@@ -689,6 +689,7 @@ function extractRiderFlagsFromRaw(rawRiders: any): Record<string, string> {
     "instaShield",
     "smartTenure",
     "costOfPrescribedExternalMedicalAid1",
+    "hypothyroidism",
   ];
   for (const key of keys) {
     if (rawRiders[key] !== undefined && rawRiders[key] !== null) {
@@ -710,13 +711,16 @@ function extractMedicalConditionsFromRaw(rawRiders: any): BajajMedicalConditions
   const hypertension = isTruthyFlag(rawRiders.hypertension);
   const diabetes = isTruthyFlag(rawRiders.diabetes);
   const obesity = isTruthyFlag(rawRiders.obesity);
-  const hasAny = asthma || cholesterol || hypertension || diabetes || obesity;
+  const hypothyroidism = isTruthyFlag(rawRiders.hypothyroidism);
+  const hasAny =
+    asthma || cholesterol || hypertension || diabetes || obesity || hypothyroidism;
   return {
     asthma,
     cholesterol,
     hypertension,
     diabetes,
     obesity,
+    hypothyroidism,
     noneOfTheAbove: !hasAny,
   };
 }
@@ -757,9 +761,6 @@ export function normalizeQuotationLookupDetails(
     raw?.quotation_details ||
     raw?.quotation ||
     raw;
-  const bajajJson = details?.bajaj_json || raw?.bajaj_json || {};
-  const plan9 = bajajJson?.plan_9 || details?.plan_9 || {};
-
   const rawMembersList: any[] = Array.isArray(raw?.Quotation_members)
     ? raw.Quotation_members
     : Array.isArray(raw?.quotation_members)
@@ -769,6 +770,14 @@ export function normalizeQuotationLookupDetails(
         : Array.isArray(details?.members)
           ? details.members
           : [];
+  const firstMemberFallback = rawMembersList[0] || {};
+  const bajajJson =
+    details?.bajaj_json ||
+    raw?.bajaj_json ||
+    firstMemberFallback?.bajaj_json ||
+    firstMemberFallback?.bajaj_json_members ||
+    {};
+  const plan9 = bajajJson?.plan_9 || details?.plan_9 || {};
 
   const normalizedMembers: LookupNormalizedMember[] = (
     rawMembersList.length > 0 ? rawMembersList : quotation.members
@@ -1707,6 +1716,7 @@ export function mapLookupToQuickForm(
                 norm.plan.rider_flags.instaShield === "Y"
                   ? "Y"
                   : "N",
+              medical_conditions: m.medical_conditions,
             };
           })
         : current.members;

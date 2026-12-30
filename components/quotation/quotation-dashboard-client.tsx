@@ -38,6 +38,7 @@ import {
 } from "@/queries/quotation/quotation.queries";
 import { downloadCsvFile, openPrintReportWindow } from "@/lib/utils/export";
 import type {
+  QuotationCardsCount,
   QuotationCompanyFilter,
   QuotationItem,
   QuotationStatusFilter,
@@ -121,11 +122,18 @@ export function QuotationDashboardClient() {
     isMeReady
   );
 
-  // Fetch quotation list for client-side pagination
+  const isServerPaginated = companyFilter === "PARALLEL";
+  const requestPage = isServerPaginated ? pagination.pageIndex + 1 : 1;
+  const requestPerPage = isServerPaginated
+    ? pagination.pageSize
+    : Math.max(pagination.pageSize, 1000);
+
+  // Fetch quotation list with server-side pagination for All Quotations
+  // and a full-batch fetch when filtering by company client-side
   const listQuery = useQuotationListQuery(
     {
-      page: 1,
-      per_page: 500,
+      page: requestPage,
+      per_page: requestPerPage,
       current_status: statusFilter === "ALL" ? undefined : statusFilter,
       search: debouncedSearch,
       user_uuid: scopedUserUuid,
@@ -136,6 +144,7 @@ export function QuotationDashboardClient() {
   const createPolicyMutation = useCreatePolicyMutation();
 
   const rawItems = listQuery.data?.items ?? [];
+  const rawCount = listQuery.data?.rawCount ?? rawItems.length;
 
   const allItems = useMemo(() => {
     if (companyFilter === "BAJAJ") {
@@ -152,6 +161,112 @@ export function QuotationDashboardClient() {
     }
     return rawItems;
   }, [rawItems, companyFilter]);
+
+  const kpiTotal = useMemo(() => {
+    const counts = countsQuery.data;
+    if (!counts || debouncedSearch) return null;
+
+    const pickStatusCount = (
+      source:
+        | Pick<
+            QuotationCardsCount,
+            "total_quotation" | "in_process" | "submitted" | "lost"
+          >
+        | null
+        | undefined
+    ): number | null => {
+      if (!source) return null;
+      if (statusFilter === "IN_PROCESS") return Number(source.in_process ?? 0);
+      if (statusFilter === "SUBMITTED") return Number(source.submitted ?? 0);
+      if (statusFilter === "LOST") return Number(source.lost ?? 0);
+      return Number(source.total_quotation ?? 0);
+    };
+
+    if (companyFilter === "BAJAJ") {
+      return pickStatusCount(counts.bajajCompanyCard);
+    }
+    if (companyFilter === "GENERALI_CENTRAL") {
+      return pickStatusCount(counts.gcCompanyCard);
+    }
+    return pickStatusCount(counts);
+  }, [countsQuery.data, debouncedSearch, statusFilter, companyFilter]);
+
+  const safePageSize = Math.max(1, pagination.pageSize);
+  const isClientSliced =
+    !isServerPaginated || allItems.length > pagination.pageSize;
+
+  const totalItems = useMemo(() => {
+    if (isClientSliced) {
+      return allItems.length;
+    }
+    if (listQuery.data?.hasExplicitTotal) {
+      return Math.max(allItems.length, listQuery.data.total);
+    }
+    if (
+      kpiTotal !== null &&
+      (rawCount >= pagination.pageSize || pagination.pageIndex > 0) &&
+      kpiTotal > allItems.length
+    ) {
+      return kpiTotal;
+    }
+    return allItems.length;
+  }, [
+    isClientSliced,
+    allItems.length,
+    listQuery.data?.hasExplicitTotal,
+    listQuery.data?.total,
+    kpiTotal,
+    rawCount,
+    pagination.pageSize,
+    pagination.pageIndex,
+  ]);
+
+  const pageCount = useMemo(() => {
+    if (isClientSliced) {
+      return Math.max(1, Math.ceil(totalItems / safePageSize));
+    }
+    if (listQuery.data?.hasExplicitTotal) {
+      return Math.max(
+        1,
+        listQuery.data.totalPages || Math.ceil(totalItems / safePageSize)
+      );
+    }
+    return Math.max(1, Math.ceil(totalItems / safePageSize));
+  }, [
+    isClientSliced,
+    totalItems,
+    safePageSize,
+    listQuery.data?.hasExplicitTotal,
+    listQuery.data?.totalPages,
+  ]);
+
+  useEffect(() => {
+    if (
+      isPaginationReady &&
+      listQuery.data &&
+      !listQuery.isPlaceholderData &&
+      pagination.pageIndex >= pageCount &&
+      pageCount >= 1
+    ) {
+      setPagination((prev) => ({
+        ...prev,
+        pageIndex: Math.max(0, pageCount - 1),
+      }));
+    }
+  }, [
+    isPaginationReady,
+    listQuery.data,
+    listQuery.isPlaceholderData,
+    pagination.pageIndex,
+    pageCount,
+    setPagination,
+  ]);
+
+  const displayItems = useMemo(() => {
+    if (!isClientSliced) return allItems;
+    const start = pagination.pageIndex * safePageSize;
+    return allItems.slice(start, start + safePageSize);
+  }, [isClientSliced, allItems, pagination.pageIndex, safePageSize]);
 
   const handleViewDetails = useCallback(
     (row: QuotationItem) => {
@@ -301,18 +416,29 @@ export function QuotationDashboardClient() {
   const columns = useMemo(
     () =>
       getQuotationColumns({
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
         startingPolicyId,
         onViewDetails: handleViewDetails,
         onStartProposal: (row) => void handleStartProposal(row),
       }),
-    [startingPolicyId, handleViewDetails, handleStartProposal]
+    [
+      pagination.pageIndex,
+      pagination.pageSize,
+      startingPolicyId,
+      handleViewDetails,
+      handleStartProposal,
+    ]
   );
 
-  // Client-side pagination + sorting over fetched quotations
+  // Server-side pagination (with fallback client slicing for company-filtered or unpaginated responses)
   const table = useTable({
     features,
-    data: allItems,
+    data: displayItems,
     columns,
+    manualPagination: true,
+    pageCount,
+    rowCount: totalItems,
     getRowId: (row, index) =>
       `${row.uuid || row.unique_code || row.id || "quote"}-${index}`,
     state: { pagination, sorting, columnVisibility },
@@ -321,10 +447,6 @@ export function QuotationDashboardClient() {
     onColumnVisibilityChange: setColumnVisibility,
   });
 
-  const clientPageCount = Math.max(
-    1,
-    Math.ceil(allItems.length / Math.max(1, pagination.pageSize))
-  );
   const hasFilters =
     Boolean(debouncedSearch) ||
     statusFilter !== "ALL" ||
@@ -547,8 +669,8 @@ export function QuotationDashboardClient() {
             }}
             pageIndex={pagination.pageIndex}
             pageSize={pagination.pageSize}
-            pageCount={clientPageCount}
-            totalItems={allItems.length}
+            pageCount={pageCount}
+            totalItems={totalItems}
             onPageChange={(newIdx) =>
               setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
             }
@@ -591,8 +713,8 @@ export function QuotationDashboardClient() {
             }}
             pageIndex={pagination.pageIndex}
             pageSize={pagination.pageSize}
-            pageCount={clientPageCount}
-            totalItems={allItems.length}
+            pageCount={pageCount}
+            totalItems={totalItems}
             onPageChange={(newIdx) =>
               setPagination((prev) => ({ ...prev, pageIndex: newIdx }))
             }

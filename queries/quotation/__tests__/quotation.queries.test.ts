@@ -144,4 +144,57 @@ describe("quotation queries & dashboard payload normalization", () => {
     const deduped = deduplicateQuotations([normalized, normalized, careNormalized]);
     expect(deduped).toHaveLength(2);
   });
+
+  it("extracts explicit root/meta total_rows and sets hasExplicitTotal=true", async () => {
+    const sampleRows = Array.from({ length: 500 }, (_, i) => ({
+      uuid: `uuid-${i + 1}`,
+      full_name: `Customer ${i + 1}`,
+      mobile: "9876543210",
+      unique_code: `Q-TEST-${i + 1}`,
+    }));
+
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      statusCode: 200,
+      meta: { total_rows: 1624, total_pages: 4, page: 1, per_page: 500 },
+      data: sampleRows,
+    } as any);
+
+    const res = await listQuotationCustomers(1, 500);
+    expect(mockedGet).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        params: expect.objectContaining({ page: 1, per_page: 500 }),
+      })
+    );
+    expect(res.items).toHaveLength(500);
+    expect(res.total).toBe(1624);
+    expect(res.totalPages).toBe(4);
+    expect(res.hasExplicitTotal).toBe(true);
+    expect(res.rawCount).toBe(500);
+  });
+
+  it("sets hasExplicitTotal=false when GET /quotation/quotation_dashboard omits total metadata", async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      statusCode: 200,
+      data: {
+        status: "success",
+        data: [
+          {
+            uuid: "uuid-only-1",
+            full_name: "Customer 1",
+            mobile: "9876543210",
+            unique_code: "Q-TEST-1",
+          },
+        ],
+      },
+    } as any);
+
+    const res = await listQuotationCustomers(1, 500);
+    expect(res.items).toHaveLength(1);
+    expect(res.total).toBe(1);
+    expect(res.hasExplicitTotal).toBe(false);
+    expect(res.rawCount).toBe(1);
+  });
 });

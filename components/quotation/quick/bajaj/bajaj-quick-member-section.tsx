@@ -15,18 +15,23 @@ import {
 import { FieldInfoTooltip } from "@/components/ui/field-info-tooltip";
 import {
   ageFromDob,
+  BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE,
   BAJAJ_CHILD_MAX_AGE,
   BAJAJ_MAX_MEMBERS,
   getAllowedRelationOptionsForMember,
   inferBajajGender,
   isChildRelation,
 } from "@/components/quotation/quick/bajaj/bajaj-quick-validation";
+import { MEDICAL_CONDITION_ITEMS } from "@/components/quotation/full/bajaj/bajaj-full.constants";
+import { createDefaultMedicalConditions } from "@/components/quotation/full/bajaj/bajaj-full.initial";
 import { cn } from "@/lib/utils";
+import type { BajajMedicalConditions } from "@/types/full-quotation";
 import type {
   BajajFamilyType,
   BajajQuickMemberForm,
+  BajajRiderOption,
 } from "@/types/quick-quotation";
-import { AlertCircle, Plus, Trash2, User, Users } from "lucide-react";
+import { AlertCircle, HeartPulse, Plus, Trash2, User, Users } from "lucide-react";
 import { toast } from "sonner";
 
 interface BajajQuickMemberSectionProps {
@@ -38,6 +43,7 @@ interface BajajQuickMemberSectionProps {
   members: BajajQuickMemberForm[];
   sumInsuredOptions: AppSelectOption[];
   loadingSumInsured?: boolean;
+  riders?: BajajRiderOption[];
   errors: Record<string, string>;
   onAddMember: () => void;
   onRemoveMember: (index: number) => void;
@@ -83,6 +89,7 @@ interface BajajMemberCardItemProps {
   includeNames: boolean;
   sumInsuredOptions: AppSelectOption[];
   loadingSumInsured: boolean;
+  instaShieldRider?: BajajRiderOption;
   errors: Record<string, string>;
   onMemberChange: (index: number, patch: Partial<BajajQuickMemberForm>) => void;
   onRemoveMember: (index: number) => void;
@@ -97,6 +104,7 @@ function BajajMemberCardItem({
   includeNames,
   sumInsuredOptions,
   loadingSumInsured,
+  instaShieldRider,
   errors,
   onMemberChange,
   onRemoveMember,
@@ -116,6 +124,39 @@ function BajajMemberCardItem({
       : member.dob
         ? ageFromDob(member.dob)
         : "";
+  const ageNum = Number(displayAge || 0);
+  const isOver55 =
+    Number.isFinite(ageNum) && ageNum > BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE;
+  const isMemberInstaOn = !isOver55 && member.instaShield === "Y";
+  const mc: BajajMedicalConditions =
+    member.medical_conditions ?? createDefaultMedicalConditions();
+
+  const handleToggleMemberCondition = (
+    key: keyof BajajMedicalConditions,
+    checked: boolean
+  ) => {
+    if (key === "noneOfTheAbove") {
+      onMemberChange(index, {
+        medical_conditions: checked
+          ? createDefaultMedicalConditions()
+          : { ...mc, noneOfTheAbove: false },
+      });
+      return;
+    }
+    const nextMc: BajajMedicalConditions = {
+      ...mc,
+      [key]: checked,
+    };
+    const hasAny =
+      nextMc.asthma ||
+      nextMc.cholesterol ||
+      nextMc.hypertension ||
+      nextMc.diabetes ||
+      nextMc.obesity ||
+      nextMc.hypothyroidism;
+    nextMc.noneOfTheAbove = !hasAny;
+    onMemberChange(index, { medical_conditions: nextMc });
+  };
   const siErr = getMemberFieldError(errors, index, "sum_insured", member.id);
 
   return (
@@ -267,6 +308,114 @@ function BajajMemberCardItem({
             </div>
           )}
         </div>
+
+        {/* Per-Member Insta Shield & Medical Conditions (Floater & Individual) */}
+        {instaShieldRider && (
+          <div className="pt-2.5 border-t border-[var(--border-light)] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <HeartPulse className="h-3.5 w-3.5 text-[#0277BD]" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#0277BD] dark:text-sky-300">
+                  Member Insta Shield &amp; Medical Declaration
+                </span>
+              </div>
+              {isOver55 && (
+                <span className="rounded-full border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                  Age &gt; {BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE} yrs: Insta Shield disabled
+                </span>
+              )}
+            </div>
+
+            <div
+              onClick={() => {
+                if (isOver55) return;
+                const nextState: "Y" | "N" = isMemberInstaOn ? "N" : "Y";
+                onMemberChange(index, {
+                  instaShield: nextState,
+                  ...(nextState === "N"
+                    ? { medical_conditions: createDefaultMedicalConditions() }
+                    : {}),
+                });
+              }}
+              className={cn(
+                "flex items-center justify-between gap-3 rounded-xl border bg-[var(--surface)] px-3.5 py-2.5 transition-colors",
+                isOver55 ? "cursor-not-allowed opacity-75" : "cursor-pointer",
+                isMemberInstaOn
+                  ? "border-[#0284C7] ring-1 ring-[#0284C7]/20"
+                  : "border-[var(--border)] hover:border-[#93C5FD]"
+              )}
+            >
+              <div className="min-w-0">
+                <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                  {instaShieldRider.name}
+                </span>
+                <span className="block text-[10.5px] text-[var(--text-secondary)]">
+                  Age &le; {BAJAJ_AGE_RESTRICTED_RIDER_MAX_AGE} yrs • Pre-existing disease coverage option
+                </span>
+              </div>
+              <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                <Switch
+                  checked={isMemberInstaOn}
+                  disabled={isOver55}
+                  onCheckedChange={(checked) => {
+                    if (isOver55) return;
+                    const nextState: "Y" | "N" = checked ? "Y" : "N";
+                    onMemberChange(index, {
+                      instaShield: nextState,
+                      ...(nextState === "N"
+                        ? { medical_conditions: createDefaultMedicalConditions() }
+                        : {}),
+                    });
+                  }}
+                  className="data-[state=checked]:bg-[#0284C7]"
+                />
+              </div>
+            </div>
+
+            {isMemberInstaOn && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {MEDICAL_CONDITION_ITEMS.map((item) => {
+                  const active = mc[item.key];
+                  return (
+                    <label
+                      key={item.key}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer select-none",
+                        active
+                          ? "border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
+                          : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-body)]"
+                      )}
+                    >
+                      <Checkbox
+                        checked={active}
+                        onCheckedChange={(val) =>
+                          handleToggleMemberCondition(item.key, Boolean(val))
+                        }
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  );
+                })}
+                <label
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer select-none",
+                    mc.noneOfTheAbove
+                      ? "border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300"
+                      : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-body)]"
+                  )}
+                >
+                  <Checkbox
+                    checked={mc.noneOfTheAbove}
+                    onCheckedChange={(val) =>
+                      handleToggleMemberCondition("noneOfTheAbove", Boolean(val))
+                    }
+                  />
+                  <span>None of the Above</span>
+                </label>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -283,11 +432,17 @@ export function BajajQuickMemberSection({
   members,
   sumInsuredOptions,
   loadingSumInsured = false,
+  riders = [],
   errors,
   onAddMember,
   onRemoveMember,
   onMemberChange,
 }: BajajQuickMemberSectionProps) {
+  const instaShieldRider = riders.find(
+    (r) =>
+      r.flagKey === "instaShield" ||
+      r.name.toLowerCase().includes("insta")
+  );
   const [localIncludeNames, setLocalIncludeNames] = useState(false);
   const includeNames = controlledIncludeNames ?? localIncludeNames;
   const setIncludeNames = (checked: boolean) => {
@@ -410,6 +565,7 @@ export function BajajQuickMemberSection({
                   includeNames={includeNames}
                   sumInsuredOptions={sumInsuredOptions}
                   loadingSumInsured={loadingSumInsured}
+                  instaShieldRider={instaShieldRider}
                   errors={errors}
                   onMemberChange={onMemberChange}
                   onRemoveMember={onRemoveMember}

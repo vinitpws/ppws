@@ -598,15 +598,24 @@ export function BajajStep4Summary({
   };
 
   const handleFloaterRiderFlagsChange = (nextFlags: Record<string, string>) => {
+    const { instaShield: _ignoredInsta, ...policyOnlyFlags } = nextFlags;
     const resolved = applyPlan9CompulsoryRidersToFlags(
-      nextFlags,
+      policyOnlyFlags,
       isPlan9,
       headSi
     );
     onChangePolicyRiders(resolved);
     onChangeMembers(
       members.map((m) =>
-        m.is_proposer_only ? m : { ...m, rider_flags: { ...resolved } }
+        m.is_proposer_only
+          ? m
+          : {
+              ...m,
+              rider_flags: {
+                ...resolved,
+                instaShield: m.rider_flags?.instaShield || "N",
+              },
+            }
       )
     );
   };
@@ -1468,8 +1477,8 @@ export function BajajStep4Summary({
               </div>
             </div>
 
-            {/* 5. Individual Rider Selection */}
-            {!isFloater && !effectiveIsProposerOnly && ridersList.length > 0 && (
+            {/* 5. Individual Rider Selection OR Floater Per-Member Insta Shield */}
+            {!effectiveIsProposerOnly && ridersList.length > 0 && (
               <div className="pt-3 border-t border-[var(--border-light)]">
                 <BajajStep4RiderSelector
                   ridersList={ridersList}
@@ -1479,13 +1488,23 @@ export function BajajStep4Summary({
                   subProductName={subProductName}
                   sumInsured={member.sum_insured}
                   memberDob={member.dob}
+                  onlyInstaShield={isFloater}
                   onChangeFlags={(nextFlags) =>
                     patchMember(idx, { rider_flags: nextFlags })
                   }
                   onChangeMedicalConditions={(nextCond) =>
                     patchMember(idx, { medical_conditions: nextCond })
                   }
-                  title="Individual Rider Selection"
+                  title={
+                    isFloater
+                      ? "Member Insta Shield & Medical Conditions"
+                      : "Individual Rider Selection"
+                  }
+                  subtitle={
+                    isFloater
+                      ? "Select Insta Shield & conditions independently for this member (Age ≤ 55 yrs)"
+                      : undefined
+                  }
                 />
               </div>
             )}
@@ -1621,6 +1640,7 @@ export function BajajStep4Summary({
                 onChangeMedicalConditions={handleFloaterMedicalConditionsChange}
                 title="Policy Rider Selection (Floater)"
                 subtitle="Riders selected here apply to all floater members"
+                excludeInstaShield={true}
               />
             </div>
           )}

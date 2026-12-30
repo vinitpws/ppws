@@ -5,10 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { getRiskManagerNameByUuid } from "@/queries/policy/policy.queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { MobileNumberInput } from "@/components/ui/mobile-number-input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { AppSelect } from "@/components/ui/app-select";
 import { BrandLoaderOverlay } from "@/components/ui/dual-ring-loader";
 import { QuoteExpiredModal } from "@/components/policy/QuoteExpiredModal";
 import {
@@ -17,29 +13,18 @@ import {
   isQuoteExpiredGatewayError,
   type QuoteExpiryResult,
 } from "@/helpers/quoteExpiryUtils";
+import { FibeOptionCard } from "@/components/policy/shared/fibe-option-card";
+import { FibePaymentDetailsModal } from "@/components/policy/shared/fibe-payment-details-modal";
 import {
-  Drawer,
-  DrawerBody,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
+  extractFibePaymentUrl,
+  formatFibeDateParts,
+  type FibeMemberOption,
+  type FibePaymentFormValues,
+} from "@/helpers/fibePayment.utils";
 import {
-  FormFieldError,
-  FormFieldLabel,
-} from "@/components/ui/form-primitives";
-import {
-  BAJAJ_FIBE_EMPLOYMENT_OPTIONS,
-  extractFibeUrl,
   extractPremiums,
   getBajajMemberFullName,
 } from "@/components/policy/bajaj/bajaj-proposal.utils";
-import {
-  validateBajajFibeModal,
-  type FieldErrors,
-} from "@/components/policy/bajaj/bajaj-proposal.validation";
 import {
   checkBajajFibeStatus,
   checkBajajPgStatus,
@@ -102,9 +87,16 @@ export function BajajStep8Payment({
     useState<QuoteExpiryResult | null>(null);
   const [isPgPolling, setIsPgPolling] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [selectedGateway, setSelectedGateway] = useState<"BAGIC" | "FIBE">(
+    "BAGIC"
+  );
   const [fibeDrawerOpen, setFibeDrawerOpen] = useState(false);
-  const [fibeWaiting, setFibeWaiting] = useState(false);
   const [fibeSubmitting, setFibeSubmitting] = useState(false);
+  const [isFibeChecking, setIsFibeChecking] = useState(false);
+  const [isFibePolling, setIsFibePolling] = useState(false);
+  const [liveFibeRaw, setLiveFibeRaw] = useState<Record<string, any> | null>(
+    null
+  );
   const [proofOpen, setProofOpen] = useState(false);
   const [confirmedSuccess, setConfirmedSuccess] = useState<{
     paymentType: "BAGIC" | "FIBE";
@@ -118,25 +110,67 @@ export function BajajStep8Payment({
   );
 
   const headMember = proposal.members[0];
-  const [fibeForm, setFibeForm] = useState({
-    applicantType: "Self" as "Self" | "Other",
-    selectedMemberId: "",
-    name: headMember ? getBajajMemberFullName(headMember) : "",
-    mobile: proposal.step1.mobile || "",
-    nomineeName: headMember?.nominee_name || "",
-    nomineeMobile: proposal.step1.mobile || "",
-    employmentType: "salaried",
-    monthlyIncome: headMember?.monthly_income || "",
-    consentChecked: false,
-  });
-  const [fibeErrors, setFibeErrors] = useState<FieldErrors>({});
+  const fibeSelfDefaults = useMemo(
+    () => ({
+      name: (headMember ? getBajajMemberFullName(headMember) : "").toUpperCase(),
+      mobile: proposal.step1.mobile || "",
+      nomineeName: (headMember?.nominee_name || "").toUpperCase(),
+      nomineeMobile: proposal.step1.mobile || "",
+      monthlyIncome: headMember?.monthly_income || "",
+    }),
+    [headMember, proposal.step1.mobile]
+  );
+
+  const fibeMembers: FibeMemberOption[] = useMemo(
+    () =>
+      proposal.members.map((m) => ({
+        id: m.id,
+        uuid: m.uuid,
+        name: getBajajMemberFullName(m).toUpperCase(),
+        relation: String(m.relation || "").toUpperCase(),
+        dob: formatFibeDateParts(m.dob),
+        mobile: m.mobile_number || proposal.step1.mobile || "",
+        nomineeName: (
+          m.nominee_name ||
+          headMember?.nominee_name ||
+          ""
+        ).toUpperCase(),
+        nomineeMobile: proposal.step1.mobile || "",
+        monthlyIncome: m.monthly_income || m.gross_income || "",
+      })),
+    [proposal.members, proposal.step1.mobile, headMember?.nominee_name]
+  );
+
+  const [fibeAutofillValues, setFibeAutofillValues] = useState<
+    Partial<FibePaymentFormValues> | undefined
+  >(undefined);
 
   useRegisterAutoFill({
     id: "bajaj-policy-step-8-fibe",
     label: "Bajaj Step 8 Fibe EMI",
     onFill: () => {
-      setFibeForm((prev) => getBajajStep8FibeAutoFillValues(prev));
-      setFibeErrors({});
+      setSelectedGateway("FIBE");
+      const seeded = getBajajStep8FibeAutoFillValues({
+        applicantType: "Self",
+        selectedMemberId: "",
+        name: "",
+        mobile: "",
+        nomineeName: "",
+        nomineeMobile: "",
+        employmentType: "salaried",
+        monthlyIncome: "",
+        consentChecked: true,
+      });
+      setFibeAutofillValues({
+        applicantType: seeded.applicantType,
+        name: seeded.name,
+        mobile: seeded.mobile,
+        nomineeName: seeded.nomineeName,
+        nomineeMobile: seeded.nomineeMobile,
+        employmentType: "salaried",
+        monthlyIncome: seeded.monthlyIncome,
+        consentChecked: true,
+      });
       setFibeDrawerOpen(true);
       toast.success("Bajaj Step 8 Fibe EMI form auto-filled.");
     },
@@ -392,68 +426,76 @@ export function BajajStep8Payment({
     setFibeDrawerOpen(true);
   };
 
-  const handleSubmitFibe = async () => {
-    const errs = validateBajajFibeModal(fibeForm);
-    if (Object.keys(errs).length > 0) {
-      setFibeErrors(errs);
-      toast.error("Please fix the highlighted Fibe EMI fields.");
-      return;
-    }
-    setFibeErrors({});
-
+  const handleSubmitFibe = async (
+    values: FibePaymentFormValues,
+    selectedMember?: FibeMemberOption
+  ) => {
     // Pre-open popup synchronously to prevent popup blockers
     const w = 960;
     const h = 720;
     const left = Math.max(0, Math.round((window.screen.width - w) / 2));
     const top = Math.max(0, Math.round((window.screen.height - h) / 2));
     const popup = window.open(
-      "",
+      "about:blank",
       "BajajPaymentChildWindow",
       `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
     );
 
     try {
       setFibeSubmitting(true);
-      const selectedMem = proposal.members.find(
-        (m) => m.id === fibeForm.selectedMemberId
-      );
+      const resolvedClientMemberUuid =
+        (values.applicantType === "Other"
+          ? selectedMember?.uuid || selectedMember?.id
+          : undefined) ||
+        proposal.step1.client_member_uuid ||
+        String(
+          proposal.raw?.client_member_uuid ||
+            proposal.raw?.client_uuid ||
+            proposal.members[0]?.uuid ||
+            ""
+        ).trim();
+
       const res = await saveBajajProposalStep(proposal.policy_uuid, {
         step: "8",
         policy_uuid: proposal.policy_uuid,
         payment_status: "FIBE",
         payment_type: "FIBE",
         company_type: "BAJAJ",
-        applicant_type: fibeForm.applicantType,
-        name: fibeForm.name.trim(),
-        mobile: fibeForm.mobile.trim(),
-        nominee_name: fibeForm.nomineeName.trim(),
-        nominee_mobile: fibeForm.nomineeMobile.trim(),
-        employment_type: fibeForm.employmentType,
-        monthly_income: fibeForm.monthlyIncome.trim() || undefined,
-        ...(fibeForm.applicantType === "Other" && selectedMem
+        ...(resolvedClientMemberUuid
+          ? { client_member_uuid: resolvedClientMemberUuid }
+          : {}),
+        applicant_type: values.applicantType,
+        name: values.name.trim(),
+        mobile: values.mobile.trim(),
+        nominee_name: values.nomineeName.trim(),
+        nominee_mobile: values.nomineeMobile.trim(),
+        employment_type: values.employmentType,
+        monthly_income: values.monthlyIncome.trim() || undefined,
+        ...(values.applicantType === "Other" && selectedMember
           ? {
-              client_member_uuid: selectedMem.uuid,
-              member_id: selectedMem.id,
+              member_id: selectedMember.id,
             }
           : {}),
       });
 
-      const fibeUrl = extractFibeUrl(res);
+      const fibeUrl = extractFibePaymentUrl(res);
       if (!fibeUrl) {
         popup?.close();
         toast.error("Fibe EMI payment link was not returned.");
         return;
       }
 
-      if (popup) {
+      if (popup && !popup.closed) {
         popup.location.href = fibeUrl;
         popupRef.current = popup;
       } else {
-        window.open(fibeUrl, "_blank", "noopener,noreferrer");
+        setFibeDrawerOpen(false);
+        window.location.href = fibeUrl;
+        return;
       }
 
       setFibeDrawerOpen(false);
-      setFibeWaiting(true);
+      setIsFibePolling(true);
       toast.success("Fibe EMI portal opened. Verify status once completed.");
     } catch (err: any) {
       popup?.close();
@@ -472,39 +514,63 @@ export function BajajStep8Payment({
     }
   };
 
-  const handleVerifyFibeStatus = async () => {
-    try {
-      setIsConfirming(true);
-      const res = await checkBajajFibeStatus(proposal.policy_uuid);
-      if (res.status === "DISBURSED") {
-        await saveStep8AndAdvance({
-          paymentType: "FIBE",
-          txn: res.loanId || transactionId || quoteNo,
-          policyRef: res.loanId,
-          amount: payableAmount,
-        });
-        return;
+  const handleVerifyFibeStatus = useCallback(
+    async (silent = false) => {
+      try {
+        if (!silent) setIsFibeChecking(true);
+        const res = await checkBajajFibeStatus(proposal.policy_uuid);
+        if (res.raw) {
+          setLiveFibeRaw(res.raw);
+        }
+        if (res.status === "DISBURSED") {
+          setIsFibePolling(false);
+          await saveStep8AndAdvance({
+            paymentType: "FIBE",
+            txn:
+              String(res.raw?.fibe_transaction_id || res.loanId || "").trim() ||
+              transactionId ||
+              quoteNo,
+            policyRef: res.loanId,
+            amount: payableAmount,
+          });
+          return true;
+        }
+        if (res.status === "FAILED") {
+          setIsFibePolling(false);
+          if (!silent) {
+            toast.error("Fibe EMI loan was rejected or failed.");
+          }
+          return true;
+        }
+        if (!silent) {
+          toast.info("Fibe EMI disbursement is still pending.");
+        }
+        return false;
+      } catch (err: any) {
+        if (!silent) {
+          toast.error(err?.message || "Unable to verify Fibe EMI status.");
+        }
+        return false;
+      } finally {
+        if (!silent) setIsFibeChecking(false);
       }
-      if (res.status === "FAILED") {
-        toast.error("Fibe EMI loan was rejected or failed.");
-        return;
-      }
-      toast.info("Fibe EMI disbursement is still pending.");
-    } catch (err: any) {
-      toast.error(err?.message || "Unable to verify Fibe EMI status.");
-    } finally {
-      setIsConfirming(false);
-    }
-  };
-
-  const memberOptions = useMemo(
-    () =>
-      proposal.members.map((m) => ({
-        label: `${getBajajMemberFullName(m)} (${m.relation})`,
-        value: m.id,
-      })),
-    [proposal.members]
+    },
+    [
+      proposal.policy_uuid,
+      payableAmount,
+      quoteNo,
+      saveStep8AndAdvance,
+      transactionId,
+    ]
   );
+
+  useEffect(() => {
+    if (!isFibePolling) return;
+    const interval = window.setInterval(() => {
+      void handleVerifyFibeStatus(true);
+    }, 3000);
+    return () => window.clearInterval(interval);
+  }, [isFibePolling, handleVerifyFibeStatus]);
 
   const raw = proposal.raw || {};
   const isPaid =
@@ -517,7 +583,7 @@ export function BajajStep8Payment({
     "—";
   const resolvedPaymentMode =
     confirmedSuccess?.paymentType ||
-    String(raw.payment_type || (fibeWaiting ? "FIBE" : "BAGIC"));
+    String(raw.payment_type || (isFibePolling ? "FIBE" : "BAGIC"));
   const resolvedAmount =
     confirmedSuccess?.amount ||
     Number(raw.payment_amount || raw.total_payable_premium || payableAmount || 0);
@@ -591,6 +657,20 @@ export function BajajStep8Payment({
             pillText: confirmedSuccess
               ? "Payment verified & confirmed"
               : "Payment already done",
+            paymentMode:
+              String(resolvedPaymentMode).toUpperCase() === "FIBE"
+                ? "FIBE"
+                : "BAGIC",
+            fibeDetails:
+              String(resolvedPaymentMode).toUpperCase() === "FIBE"
+                ? {
+                    ...raw,
+                    ...(liveFibeRaw || {}),
+                    premiumAmount: resolvedAmount,
+                    riskManager: resolvedRiskManager,
+                    approvedOn: resolvedPaidAt,
+                  }
+                : undefined,
           }}
           headerActions={
             <>
@@ -686,16 +766,36 @@ export function BajajStep8Payment({
           </div>
 
           {/* Payment Options */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            role="radiogroup"
+            aria-label="Bajaj Payment Gateway"
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+          >
             {/* Option A: Bajaj Basic PG */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 sm:p-5 flex flex-col justify-between space-y-4">
+            <div
+              role="radio"
+              tabIndex={0}
+              aria-checked={selectedGateway === "BAGIC"}
+              onClick={() => setSelectedGateway("BAGIC")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelectedGateway("BAGIC");
+                }
+              }}
+              className={`rounded-2xl border-2 p-4 sm:p-5 flex flex-col justify-between space-y-4 cursor-pointer transition-all ${
+                selectedGateway === "BAGIC"
+                  ? "border-[#0277BD] bg-[var(--surface)] shadow-sm ring-2 ring-[#0277BD]/10 dark:border-sky-500/80"
+                  : "border-[var(--border)] bg-[var(--background)] hover:border-[#0277BD]/45"
+              }`}
+            >
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#0277BD] to-[#01579B] text-white shadow-2xs">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0277BD] text-white shadow-2xs">
                     <CreditCard className="h-4.5 w-4.5" />
                   </span>
                   <div>
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                       Bajaj Payment Gateway (BAGIC)
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)]">
@@ -705,12 +805,15 @@ export function BajajStep8Payment({
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div
+                className="space-y-2"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <Button
                   type="button"
                   disabled={isCheckingFreshness || isConfirming}
                   onClick={() => void handleOpenBajajPg()}
-                  className="w-full gap-2 bg-gradient-to-r from-[#0277BD] to-[#01579B] text-white hover:from-[#0266A4] hover:to-[#014C86] shadow-xs"
+                  className="w-full gap-2 bg-[#0277BD] text-white hover:bg-[#01579B] shadow-xs"
                 >
                   {isPgPolling ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -734,48 +837,18 @@ export function BajajStep8Payment({
             </div>
 
             {/* Option B: Fibe EMI */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 sm:p-5 flex flex-col justify-between space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#173F5F] text-white">
-                    <Landmark className="h-4.5 w-4.5" />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                      Fibe EMI Financing
-                    </h3>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      Convert annual premium into monthly EMIs
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isCheckingFreshness || isConfirming}
-                  onClick={() => void handleOpenFibeDrawer()}
-                  className="w-full gap-2 border-[#0277BD] text-[#0277BD] hover:bg-[#EAF3FA] dark:border-sky-700 dark:text-sky-300"
-                >
-                  <Landmark className="h-4 w-4" />
-                  Apply for Fibe EMI
-                </Button>
-
-                {fibeWaiting && (
-                  <Button
-                    type="button"
-                    disabled={isConfirming}
-                    onClick={() => void handleVerifyFibeStatus()}
-                    className="w-full gap-1.5 bg-[#16845B] text-white hover:bg-[#126b49]"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Check Fibe Disbursement Status
-                  </Button>
-                )}
-              </div>
-            </div>
+            <FibeOptionCard
+              brand="bajaj"
+              selected={selectedGateway === "FIBE"}
+              onSelect={() => setSelectedGateway("FIBE")}
+              onPayWithFibe={() => {
+                setSelectedGateway("FIBE");
+                void handleOpenFibeDrawer();
+              }}
+              onCheckFibeStatus={() => void handleVerifyFibeStatus(false)}
+              isDisabled={isCheckingFreshness || isConfirming}
+              isCheckingStatus={isFibeChecking}
+            />
           </div>
 
           <div className="flex justify-start pt-3 border-t border-[var(--border)]">
@@ -803,193 +876,18 @@ export function BajajStep8Payment({
         brandTheme="bajaj"
       />
 
-      {/* Fibe EMI Right-to-Left Drawer */}
-      <Drawer open={fibeDrawerOpen} onOpenChange={setFibeDrawerOpen}>
-        <DrawerContent side="right" size="lg">
-          <DrawerHeader>
-            <DrawerTitle>Fibe EMI Application</DrawerTitle>
-            <DrawerDescription>
-              Submit proposer/applicant details to initiate Fibe EMI financing.
-            </DrawerDescription>
-          </DrawerHeader>
-
-          <DrawerBody>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <FormFieldLabel required>Applicant Type</FormFieldLabel>
-                <AppSelect
-                  options={[
-                    { label: "Self (Proposer)", value: "Self" },
-                    { label: "Other Family Member", value: "Other" },
-                  ]}
-                  value={fibeForm.applicantType}
-                  onChange={(val) =>
-                    setFibeForm((p) => ({
-                      ...p,
-                      applicantType: val === "Other" ? "Other" : "Self",
-                    }))
-                  }
-                  searchable={false}
-                />
-              </div>
-
-              {fibeForm.applicantType === "Other" && (
-                <div>
-                  <FormFieldLabel required>Select Family Member</FormFieldLabel>
-                  <AppSelect
-                    options={memberOptions}
-                    value={fibeForm.selectedMemberId}
-                    onChange={(val) => {
-                      const mem = proposal.members.find((m) => m.id === val);
-                      setFibeForm((p) => ({
-                        ...p,
-                        selectedMemberId: val,
-                        name: mem ? getBajajMemberFullName(mem) : p.name,
-                        mobile: mem?.mobile_number || p.mobile,
-                        nomineeName: mem?.nominee_name || p.nomineeName,
-                      }));
-                    }}
-                    placeholder="Select Member"
-                    searchable={false}
-                    error={Boolean(fibeErrors.selectedMemberId)}
-                  />
-                  <FormFieldError message={fibeErrors.selectedMemberId} />
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <FormFieldLabel required>Applicant Name</FormFieldLabel>
-                <Input
-                  value={fibeForm.name}
-                  onChange={(e) =>
-                    setFibeForm((p) => ({ ...p, name: e.target.value }))
-                  }
-                  error={fibeErrors.name}
-                />
-                <FormFieldError message={fibeErrors.name} />
-              </div>
-
-              <div>
-                <FormFieldLabel required>Applicant Mobile</FormFieldLabel>
-                <MobileNumberInput
-                  maxLength={10}
-                  value={fibeForm.mobile}
-                  onChange={(e) =>
-                    setFibeForm((p) => ({
-                      ...p,
-                      mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
-                    }))
-                  }
-                  placeholder="10-digit mobile number"
-                  error={fibeErrors.mobile}
-                />
-                <FormFieldError message={fibeErrors.mobile} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <FormFieldLabel required>Nominee Name</FormFieldLabel>
-                <Input
-                  value={fibeForm.nomineeName}
-                  onChange={(e) =>
-                    setFibeForm((p) => ({ ...p, nomineeName: e.target.value }))
-                  }
-                  error={fibeErrors.nomineeName}
-                />
-                <FormFieldError message={fibeErrors.nomineeName} />
-              </div>
-
-              <div>
-                <FormFieldLabel required>Nominee Mobile</FormFieldLabel>
-                <MobileNumberInput
-                  maxLength={10}
-                  value={fibeForm.nomineeMobile}
-                  onChange={(e) =>
-                    setFibeForm((p) => ({
-                      ...p,
-                      nomineeMobile: e.target.value
-                        .replace(/\D/g, "")
-                        .slice(0, 10),
-                    }))
-                  }
-                  placeholder="10-digit mobile number"
-                  error={fibeErrors.nomineeMobile}
-                />
-                <FormFieldError message={fibeErrors.nomineeMobile} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <FormFieldLabel required>Employment Type</FormFieldLabel>
-                <AppSelect
-                  options={BAJAJ_FIBE_EMPLOYMENT_OPTIONS}
-                  value={fibeForm.employmentType}
-                  onChange={(val) =>
-                    setFibeForm((p) => ({ ...p, employmentType: val }))
-                  }
-                  searchable={false}
-                  error={Boolean(fibeErrors.employmentType)}
-                />
-                <FormFieldError message={fibeErrors.employmentType} />
-              </div>
-
-              <div>
-                <FormFieldLabel required={false}>
-                  Monthly Income (₹)
-                </FormFieldLabel>
-                <Input
-                  inputMode="numeric"
-                  value={fibeForm.monthlyIncome}
-                  onChange={(e) =>
-                    setFibeForm((p) => ({
-                      ...p,
-                      monthlyIncome: e.target.value.replace(/\D/g, ""),
-                    }))
-                  }
-                  placeholder="Min 15000 for Salaried"
-                  error={fibeErrors.monthlyIncome}
-                />
-                <FormFieldError message={fibeErrors.monthlyIncome} />
-              </div>
-            </div>
-
-            <label className="flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-xs cursor-pointer">
-              <Checkbox
-                checked={fibeForm.consentChecked}
-                onCheckedChange={(c) =>
-                  setFibeForm((p) => ({ ...p, consentChecked: Boolean(c) }))
-                }
-              />
-              <span className="text-[var(--text-secondary)]">
-                I authorize ESPL / Fibe to process this EMI financing application for my Bajaj Health Insurance policy.
-              </span>
-            </label>
-            <FormFieldError message={fibeErrors.consentChecked} />
-          </DrawerBody>
-
-          <DrawerFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setFibeDrawerOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              isLoading={fibeSubmitting}
-              onClick={() => void handleSubmitFibe()}
-              className="bg-gradient-to-r from-[#0277BD] to-[#01579B] text-white hover:from-[#0266A4] hover:to-[#014C86]"
-            >
-              Proceed to Fibe EMI
-            </Button>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
+      {/* Fibe Payment Details Modal */}
+      <FibePaymentDetailsModal
+        open={fibeDrawerOpen}
+        onOpenChange={setFibeDrawerOpen}
+        insurerCode="BAJAJ"
+        insurerDisplayName="Bajaj General"
+        members={fibeMembers}
+        selfDefaults={fibeSelfDefaults}
+        initialValues={fibeAutofillValues}
+        isSubmitting={fibeSubmitting}
+        onProceedToPay={handleSubmitFibe}
+      />
 
       <GcPaymentProofModal
         open={proofOpen}

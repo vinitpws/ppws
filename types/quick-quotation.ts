@@ -144,8 +144,11 @@ export interface BajajQuickMemberForm {
   sum_insured: string;
   is_head?: boolean;
   riders?: string[];
+  selected_riders?: string[];
+  rider_flags?: Record<string, string>;
   instaShield?: "Y" | "N";
   insta_shield_conditions?: Record<string, any> | null;
+  medical_conditions?: import("./full-quotation").BajajMedicalConditions;
   height?: string;
   weight?: string;
   bmi?: string;
@@ -225,11 +228,13 @@ export interface BajajQuickFormValues {
   addon23?: string;
   addon24?: string;
   addon25?: string;
+  gross_income?: string | number;
   include_names?: boolean;
   members: BajajQuickMemberForm[];
   selected_riders: string[];
   rider_flags: Record<string, string>;
   rider_amounts?: Record<string, string>;
+  medical_conditions?: import("./full-quotation").BajajMedicalConditions;
 }
 
 export interface ParsedBajajQuickQuote {

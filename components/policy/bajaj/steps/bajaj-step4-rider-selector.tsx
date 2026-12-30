@@ -48,6 +48,8 @@ interface BajajStep4RiderSelectorProps {
   onChangeMedicalConditions: (next: BajajMemberMedicalConditions) => void;
   title?: string;
   subtitle?: string;
+  excludeInstaShield?: boolean;
+  onlyInstaShield?: boolean;
 }
 
 export function BajajStep4RiderSelector({
@@ -63,25 +65,47 @@ export function BajajStep4RiderSelector({
   onChangeMedicalConditions,
   title = "Riders & Add-on Covers",
   subtitle,
+  excludeInstaShield = false,
+  onlyInstaShield = false,
 }: BajajStep4RiderSelectorProps) {
+  const isInstaRiderItem = (r: BajajRiderOption) =>
+    r.flagKey === "instaShield" || r.name.toLowerCase().includes("insta");
+
   const sortedRiders = useMemo(
     () =>
       ridersList
-        .filter((r) => !isHiddenBajajUiRider(r))
+        .filter((r) => {
+          if (isHiddenBajajUiRider(r)) return false;
+          if (excludeInstaShield && isInstaRiderItem(r)) return false;
+          if (onlyInstaShield && !isInstaRiderItem(r)) return false;
+          return true;
+        })
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [ridersList]
+    [excludeInstaShield, onlyInstaShield, ridersList]
   );
 
-  const activeBadges = useMemo(
-    () =>
-      extractActiveRiders(
-        { rider_flags: riderFlags, sum_insured: sumInsured },
-        undefined,
-        ridersList,
-        subProductName
-      ),
-    [riderFlags, ridersList, subProductName, sumInsured]
-  );
+  const activeBadges = useMemo(() => {
+    const filteredFlags = onlyInstaShield
+      ? { instaShield: riderFlags.instaShield || "N" }
+      : excludeInstaShield
+        ? Object.fromEntries(
+            Object.entries(riderFlags).filter(([k]) => k !== "instaShield")
+          )
+        : riderFlags;
+    return extractActiveRiders(
+      { rider_flags: filteredFlags, sum_insured: sumInsured },
+      undefined,
+      sortedRiders,
+      subProductName
+    );
+  }, [
+    excludeInstaShield,
+    onlyInstaShield,
+    riderFlags,
+    sortedRiders,
+    subProductName,
+    sumInsured,
+  ]);
 
   const isInstaShieldAgeRestricted = useMemo(() => {
     if (allMembersForAgeCheck && allMembersForAgeCheck.length > 0) {
@@ -181,7 +205,14 @@ export function BajajStep4RiderSelector({
       </div>
 
       {/* 4-Column Uniform Single-Line Rider Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div
+        className={cn(
+          "grid gap-3",
+          onlyInstaShield
+            ? "grid-cols-1 sm:grid-cols-2"
+            : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+        )}
+      >
         {sortedRiders.map((rider) => {
           const key = rider.flagKey;
           const isCompulsory = isCompulsoryPlan9Rider(key, isPlanNine);

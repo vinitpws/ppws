@@ -451,7 +451,7 @@ export function FullQuotationMemberCard({
               </div>
 
               <div>
-                <FormFieldLabel>Alt. Mobile No.</FormFieldLabel>
+                <FormFieldLabel required={false}>Alt. Mobile No.</FormFieldLabel>
                 <MobileNumberInput
                   maxLength={10}
                   value={member.alternate_mobile}

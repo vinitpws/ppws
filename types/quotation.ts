@@ -146,6 +146,8 @@ export interface QuotationListResult {
   page: number;
   perPage: number;
   totalPages: number;
+  hasExplicitTotal?: boolean;
+  rawCount?: number;
 }
 
 export interface CreatePolicyResponse {

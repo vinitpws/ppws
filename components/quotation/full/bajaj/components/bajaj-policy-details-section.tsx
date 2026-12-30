@@ -152,10 +152,19 @@ export function BajajPolicyDetailsSection({
     values.medical_conditions.cholesterol ||
     values.medical_conditions.hypertension ||
     values.medical_conditions.diabetes ||
-    values.medical_conditions.obesity;
+    values.medical_conditions.obesity ||
+    values.medical_conditions.hypothyroidism;
 
+  const isFamilyFloater = values.family_type === "FAMILY";
   const visibleRiders = riders.filter((r) => {
     if (isHiddenBajajUiRider(r)) return false;
+    if (
+      isFamilyFloater &&
+      (r.flagKey === "instaShield" ||
+        r.name.toLowerCase().includes("insta"))
+    ) {
+      return false;
+    }
     return isPlan9 ? true : !isExternalMedicalAidRider(r);
   });
   const instaShieldRider = visibleRiders.find(
@@ -610,6 +619,12 @@ export function BajajPolicyDetailsSection({
                         values.rider_amounts?.addon25 ||
                         rider.sum_insured ||
                         "1000000";
+                      const airAmbNum = Number(String(airAmbVal).replace(/[^\d.]/g, ""));
+                      const airAmbShortLabel = Number.isFinite(airAmbNum) && airAmbNum > 0
+                        ? airAmbNum >= 100000
+                          ? `₹${Number((airAmbNum / 100000).toFixed(2))}L`
+                          : `₹${airAmbNum.toLocaleString("en-IN")}`
+                        : "₹10L";
                       const extMedDisplayText = formatExternalMedicalAidDisplay(
                         values.family_type === "FAMILY"
                           ? values.sum_insured
@@ -623,7 +638,7 @@ export function BajajPolicyDetailsSection({
                             if (!locked) onToggleRider(rider);
                           }}
                           className={cn(
-                            "flex flex-col justify-between gap-2.5 rounded-xl border bg-[var(--surface)] px-3.5 py-3 transition-colors",
+                            "flex flex-col justify-center gap-1.5 rounded-xl border bg-[var(--surface)] px-3.5 py-2.5 transition-colors",
                             locked ? "cursor-default" : "cursor-pointer",
                             checked
                               ? "border-[#0284C7] ring-1 ring-[#0284C7]/20"
@@ -631,17 +646,48 @@ export function BajajPolicyDetailsSection({
                           )}
                         >
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex-1 min-w-0 space-y-1.5">
+                            <div className="flex-1 min-w-0 space-y-1">
                               <span className="block text-xs font-semibold text-[var(--text-primary)] leading-snug break-words">
                                 {rider.name}
                               </span>
 
-                              {(locked || isExtMedical || isInstaShield) && (
+                              {(locked ||
+                                isExtMedical ||
+                                isInstaShield ||
+                                (isAirAmbulance && checked)) && (
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {locked && (
                                     <span className="inline-flex items-center rounded bg-[#0284C7] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
                                       INCLUDED
                                     </span>
+                                  )}
+                                  {isAirAmbulance && checked && (
+                                    locked ? (
+                                      <span className="inline-flex items-center rounded border border-[#BFDBFE] bg-[#EAF3FA]/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#0277BD] whitespace-nowrap dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300">
+                                        Cover Limit: {airAmbShortLabel}
+                                      </span>
+                                    ) : (
+                                      <div
+                                        className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        <span className="text-[10.5px] font-semibold text-[var(--text-secondary)] shrink-0">
+                                          Cover Limit:
+                                        </span>
+                                        <div className="w-[110px]">
+                                          <AppSelect
+                                            options={AIR_AMBULANCE_COVER_OPTIONS}
+                                            value={airAmbVal}
+                                            size="sm"
+                                            searchable={false}
+                                            onChange={(val) =>
+                                              onRiderAmountChange("addon35", val)
+                                            }
+                                            className="h-7 text-[11px]"
+                                          />
+                                        </div>
+                                      </div>
+                                    )
                                   )}
                                   {isExtMedical && (
                                     <span className="text-[10.5px] font-semibold text-[#0277BD] dark:text-sky-300">
@@ -671,39 +717,14 @@ export function BajajPolicyDetailsSection({
                               />
                             </div>
                           </div>
-
-                          {isAirAmbulance && checked && (
-                            <div
-                              className="pt-2.5 border-t border-[var(--border-light)] flex items-center justify-between gap-2.5"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <span className="text-[11px] font-semibold text-[var(--text-secondary)] shrink-0">
-                                Cover Limit
-                              </span>
-                              <div className="w-36 sm:w-40">
-                                <AppSelect
-                                  options={AIR_AMBULANCE_COVER_OPTIONS}
-                                  value={airAmbVal}
-                                  size="sm"
-                                  searchable={false}
-                                  disabled={locked}
-                                  onChange={(val) => {
-                                    if (!locked) {
-                                      onRiderAmountChange("addon35", val);
-                                    }
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          )}
                         </div>
                       );
                     })}
                 </div>
               )}
 
-              {/* 6 Medical Conditions Declaration — Shown ONLY when Insta Shield is clicked/active */}
-              {isInstaShieldEnabled && (
+              {/* 6 Medical Conditions Declaration — Shown ONLY when Insta Shield is clicked/active in Individual */}
+              {!isFamilyFloater && isInstaShieldEnabled && (
                 <div className="pt-3 border-t border-[#BFDBFE]/80 dark:border-sky-900/50 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">

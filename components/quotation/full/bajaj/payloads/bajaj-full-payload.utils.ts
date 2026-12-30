@@ -119,12 +119,10 @@ export function applyMarriedStatusForSelfSpouse(
   return next;
 }
 
-function toBajajYN(val?: string, defaultVal: "Y" | "N" = "N"): "Y" | "N" {
+function toBajajOptionalYN(val?: string): string {
   const upper = String(val ?? "").trim().toUpperCase();
-  if (!upper) return defaultVal;
   if (upper === "Y" || upper === "YES" || upper === "TRUE") return "Y";
-  if (upper === "N" || upper === "NO" || upper === "FALSE") return "N";
-  return defaultVal;
+  return "";
 }
 
 function toBajajOptionalVal(val?: string): string {
@@ -161,6 +159,7 @@ function resolveMedicalConditionFlags(
       hypertension: "N",
       diabetes: "N",
       obesity: "N",
+      hypothyroidism: "N",
       noneOfTheAbove: "Yes",
     };
   }
@@ -169,14 +168,36 @@ function resolveMedicalConditionFlags(
     mc.cholesterol ||
     mc.hypertension ||
     mc.diabetes ||
-    mc.obesity;
+    mc.obesity ||
+    mc.hypothyroidism;
   return {
     asthma: mc.asthma ? "Y" : "N",
     cholesterol: mc.cholesterol ? "Y" : "N",
     hypertension: mc.hypertension ? "Y" : "N",
     diabetes: mc.diabetes ? "Y" : "N",
     obesity: mc.obesity ? "Y" : "N",
+    hypothyroidism: mc.hypothyroidism ? "Y" : "N",
     noneOfTheAbove: !hasAny && mc.noneOfTheAbove ? "Yes" : "No",
+  };
+}
+
+export function buildBajajFloaterMemberRidersMap(
+  overrideFlags?: Record<string, string>,
+  overrideMedical?: BajajMedicalConditions,
+  allowInstaShield = true
+): Record<string, string> {
+  const flags = overrideFlags || {};
+  const instaShieldOn = allowInstaShield && flags.instaShield === "Y";
+  const med = resolveMedicalConditionFlags(overrideMedical, instaShieldOn);
+  return {
+    instaShield: instaShieldOn ? "Y" : "N",
+    asthma: med.asthma,
+    cholesterol: med.cholesterol,
+    hypertension: med.hypertension,
+    diabetes: med.diabetes,
+    obesity: med.obesity,
+    hypothyroidism: med.hypothyroidism,
+    noneOfTheAbove: med.noneOfTheAbove,
   };
 }
 
@@ -188,10 +209,12 @@ export function buildBajajFullRidersMap(
   options?: {
     isPlanNine?: boolean;
     sumInsured?: string | number | null;
+    isFamily?: boolean;
   }
 ): Record<string, string> {
   const flags = { ...(values.rider_flags || {}), ...(overrideFlags || {}) };
   const isPlanNine = options?.isPlanNine ?? true;
+  const isFamily = options?.isFamily ?? values.family_type === "FAMILY";
   const effectiveSi = options?.sumInsured ?? values.sum_insured;
   const airAmbApiAmount = ridersList?.find(
     (r) => r.flagKey === "addon25"
@@ -208,18 +231,12 @@ export function buildBajajFullRidersMap(
   const isGlobalCoverOn =
     Boolean(flags.globalCover) && flags.globalCover !== "N";
 
-  return {
+  const basePolicyRiders: Record<string, string> = {
     addon23: flags.addon23 === "Y" ? "Y" : "N",
     addon24: flags.addon24 === "N" ? "N" : "Y",
     addon25: "N",
     globalCover: isGlobalCoverOn ? "Y" : "",
-    memaddflag: "Y",
-    asthma: med.asthma,
-    cholesterol: med.cholesterol,
-    hypertension: med.hypertension,
-    diabetes: med.diabetes,
-    obesity: med.obesity,
-    noneOfTheAbove: med.noneOfTheAbove,
+    memaddflag: isFamily ? "Y" : "N",
     addon35: isAirAmbulanceOn
       ? values.rider_amounts?.addon35 ||
         values.rider_amounts?.addon25 ||
@@ -242,7 +259,38 @@ export function buildBajajFullRidersMap(
           ? flags.smartTenure
           : "",
     stepUpBenefit: flags.stepUpBenefit === "Y" ? "Y" : "N",
+  };
+
+  if (isFamily) {
+    return basePolicyRiders;
+  }
+
+  return {
+    addon23: basePolicyRiders.addon23,
+    addon24: basePolicyRiders.addon24,
+    addon25: basePolicyRiders.addon25,
+    globalCover: basePolicyRiders.globalCover,
+    memaddflag: "N",
+    asthma: med.asthma,
+    cholesterol: med.cholesterol,
+    hypertension: med.hypertension,
+    diabetes: med.diabetes,
+    obesity: med.obesity,
+    hypothyroidism: med.hypothyroidism,
+    addon35: basePolicyRiders.addon35,
+    addon135: basePolicyRiders.addon135,
+    ageShield: basePolicyRiders.ageShield,
+    consumablesPlus: basePolicyRiders.consumablesPlus,
+    costOfPrescribedExternalMedicalAid:
+      basePolicyRiders.costOfPrescribedExternalMedicalAid,
+    costOfPrescribedExternalMedicalAid1:
+      basePolicyRiders.costOfPrescribedExternalMedicalAid1,
+    healthLimitless: basePolicyRiders.healthLimitless,
+    nRInsure: basePolicyRiders.nRInsure,
+    smartTenure: basePolicyRiders.smartTenure,
+    stepUpBenefit: basePolicyRiders.stepUpBenefit,
     instaShield: instaShieldOn ? "Y" : "N",
+    noneOfTheAbove: med.noneOfTheAbove,
   };
 }
 
@@ -317,6 +365,7 @@ export function buildBajajFullVariantPayload(
     {
       isPlanNine: isPlan9,
       sumInsured: primaryPolicySi,
+      isFamily,
     }
   );
 
@@ -327,7 +376,7 @@ export function buildBajajFullVariantPayload(
     values.specific_disease_waiting ||
     (values.business_type === "PORT" ? "24" : "12");
 
-  const consumableYN = toBajajYN(values.consumable, "N");
+  const consumableYN = toBajajOptionalYN(values.consumable);
   const voluntaryCoPay = toBajajOptionalVal(values.voluntary_co_pay);
   const voluntaryDeductible = toBajajOptionalVal(
     values.voluntary_aggregate_deductible
@@ -338,8 +387,8 @@ export function buildBajajFullVariantPayload(
   const superCumulativeBonus = toBajajOptionalVal(
     values.super_cumulative_bonus
   );
-  const procSubLimitYN = toBajajYN(values.procedure_wise_sub_limit, "N");
-  const doubleSiYN = toBajajYN(values.double_sum_insured_benefit, "N");
+  const procSubLimitYN = toBajajOptionalYN(values.procedure_wise_sub_limit);
+  const doubleSiYN = toBajajOptionalYN(values.double_sum_insured_benefit);
 
   const plan9Meta: Record<string, string> | undefined = isPlan9
     ? {
@@ -401,8 +450,20 @@ export function buildBajajFullVariantPayload(
     const resolvedOccCode = resolveOccupationCode(m, occupationsList);
     const occupationLabel = resolveOccupationLabel(m, occupationsList);
 
+    const memberSelfCoverFlag: "Y" | "N" = isProposerOnly ? "N" : "Y";
+    const memberIsProposer: "Y" | "N" =
+      isProposerOnly || (!hasSelfCover && (m.is_proposer || m.is_head))
+        ? "Y"
+        : "N";
+    const memberAgeNum = toNumericValue(ageFromDob(m.dob) || m.age);
+    const allowInstaShield = !isProposerOnly && memberAgeNum <= 55;
+
     const memberRidersObj = isFamily
-      ? policyRidersObject
+      ? buildBajajFloaterMemberRidersMap(
+          m.rider_flags,
+          m.medical_conditions,
+          allowInstaShield
+        )
       : buildBajajFullRidersMap(
           values,
           options?.ridersList,
@@ -411,28 +472,42 @@ export function buildBajajFullVariantPayload(
           {
             isPlanNine: isPlan9,
             sumInsured: resolvedSi > 0 ? resolvedSi : values.sum_insured,
+            isFamily: false,
           }
         );
 
-    const memberBajajJson = {
-      ...bajajJsonPayload,
-      occupation: occupationLabel,
-      occupation_code: resolvedOccCode,
-      monthly_income: String(monthlyIncomeNum || 0),
-      gross_income: String(grossIncomeNum || 0),
-      riders: memberRidersObj,
-    };
+    const memberBajajJson = isFamily
+      ? {
+          isselfcover: memberSelfCoverFlag,
+          selfcoveredflag: memberSelfCoverFlag,
+          is_proposer: memberIsProposer,
+          riders: memberRidersObj,
+        }
+      : {
+          roomRent: values.roomRent || "Actual",
+          ped_waiting_period: pedPeriod,
+          pre_hospitalization: preHosp,
+          pre_hospitalization_expense: preHosp,
+          post_hospitalization: postHosp,
+          post_hospitalization_expense: postHosp,
+          specific_disease_waiting: specDisease,
+          specific_disease_waiting_period: specDisease,
+          isselfcover: memberSelfCoverFlag,
+          selfcoveredflag: memberSelfCoverFlag,
+          is_proposer: memberIsProposer,
+          ...(plan9Meta ? { plan_9: plan9Meta } : {}),
+          occupation: occupationLabel,
+          occupation_code: resolvedOccCode,
+          monthly_income: String(monthlyIncomeNum || 0),
+          gross_income: String(grossIncomeNum || 0),
+          riders: memberRidersObj,
+        };
 
     const fullName = [m.first_name, m.middle_name, m.last_name]
       .map((s) => s.trim())
       .filter(Boolean)
       .join(" ")
       .toUpperCase();
-
-    const memberIsProposer: "Y" | "N" =
-      isProposerOnly || (!hasSelfCover && (m.is_proposer || m.is_head))
-        ? "Y"
-        : "N";
 
     return {
       company_type: "BAJAJ",
@@ -442,7 +517,7 @@ export function buildBajajFullVariantPayload(
       last_name: m.last_name.trim().toUpperCase(),
       name: fullName || `MEMBER ${idx + 1}`,
       dob: formatBajajFullDobDDMMYYYY(m.dob),
-      age: toNumericValue(ageFromDob(m.dob) || m.age),
+      age: memberAgeNum,
       gender: (m.gender || "M").toUpperCase(),
       marital_status: m.marital_status || (hasSpouse ? "M" : "S"),
       relation: normalizedRel.toUpperCase(),
@@ -455,7 +530,7 @@ export function buildBajajFullVariantPayload(
       bmi: computedBmi,
       is_head: Boolean(m.is_head),
       is_proposer: memberIsProposer,
-      isselfcover: isSelfCoverFlag,
+      isselfcover: memberSelfCoverFlag,
       mobile: m.mobile ? m.mobile.replace(/\D/g, "") : "",
       alternate_mobile: m.alternate_mobile
         ? m.alternate_mobile.replace(/\D/g, "")
@@ -465,7 +540,7 @@ export function buildBajajFullVariantPayload(
       is_tobacco: m.is_tobacco ? "Y" : "N",
       sum_insured: String(resolvedSi),
       riders: memberRidersObj,
-      ...(plan9Meta ? { plan_9: plan9Meta } : {}),
+      ...(!isFamily && plan9Meta ? { plan_9: plan9Meta } : {}),
       bajaj_json: memberBajajJson,
     };
   });
@@ -481,9 +556,10 @@ export function buildBajajFullVariantPayload(
 
   const cleanPrevious = { ...(options?.previousPayload || {}) };
   delete cleanPrevious.pincode;
-  if (!isPlan9) {
-    delete cleanPrevious.plan_9;
-  }
+  delete cleanPrevious.bajaj_json;
+  delete cleanPrevious.bajaj_json_members;
+  delete cleanPrevious.plan_9;
+  delete cleanPrevious.riders;
 
   const headIncomeNum = toNumericValue(
     (orderedMembers.find((m) => m.is_head) || orderedMembers[0])?.monthly_income
@@ -527,19 +603,19 @@ export function buildBajajFullVariantPayload(
     procedure_wise_sub_limit: procSubLimitYN,
     double_sum_insured_benefit: doubleSiYN,
     voluntary_co_pay: voluntaryCoPay,
-    gross_income: headIncomeNum,
+    gross_income: headIncomeNum || 50000,
     installment: values.payment_frequency || "FULL",
-    sum_insured: isFamily
-      ? String(getNumericSumInsured(values.sum_insured, sumInsuredOptions))
-      : String(
-          membersPayload.find((m) => m.relation !== "PROPOSER")?.sum_insured ||
-            membersPayload[0]?.sum_insured ||
-            "0"
-        ),
-    bajaj_json: bajajJsonPayload,
-    bajaj_json_members: bajajJsonMembersPayload,
-    riders: policyRidersObject,
-    ...(plan9Meta ? { plan_9: plan9Meta } : {}),
+    ...(isFamily
+      ? {
+          sum_insured: String(
+            getNumericSumInsured(values.sum_insured, sumInsuredOptions)
+          ),
+          bajaj_json: bajajJsonPayload,
+          bajaj_json_members: bajajJsonMembersPayload,
+          riders: policyRidersObject,
+          ...(plan9Meta ? { plan_9: plan9Meta } : {}),
+        }
+      : {}),
     members: membersPayload,
   };
 }

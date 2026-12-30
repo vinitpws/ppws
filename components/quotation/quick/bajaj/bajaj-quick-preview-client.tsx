@@ -17,6 +17,7 @@ import {
   extractBajajPremiums,
   normalizeBajajZone,
 } from "@/components/quotation/quick/bajaj/bajaj-quick-validation";
+import { MEDICAL_CONDITION_ITEMS } from "@/components/quotation/full/bajaj/bajaj-full.constants";
 import { generateAndDownloadBajajQuotationPdf } from "@/components/quotation/quick/bajaj/bajaj-quick-pdf";
 import { useQuickQuotePaths } from "@/components/quotation/quick/quick-quote-paths";
 import {
@@ -467,307 +468,298 @@ export function BajajQuickQuotationPreviewClient({
           </div>
         </div>
 
-        {/* Middle Row: Left Controls Card + Right Premium Summary Card */}
+        {/* Middle Row: Balanced Two-Column Layout */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
-          {/* LEFT: Sum Insured Grid & Policy Term */}
-          <div className="xl:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 shadow-2xs">
-            {sessionState.formData.family_type === "FAMILY" &&
-              sumInsuredOptions.length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                      Select Sum Insured
-                    </h3>
-                    <span className="text-[11px] text-[var(--text-muted)]">
-                      Tap to recalculate
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
-                    {sumInsuredOptions.map((si) => {
-                      const active =
-                        si.value === sessionState.formData.sum_insured;
-                      return (
-                        <button
-                          key={si.uuid}
-                          type="button"
-                          onClick={() =>
-                            void handleRecalculate({
-                              sum_insured: si.value,
-                              members: sessionState.formData.members.map(
-                                (m) => ({
-                                  ...m,
-                                  sum_insured: si.value,
-                                })
-                              ),
-                            })
-                          }
-                          className={cn(
-                            "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer tabular-nums",
-                            active
-                              ? "border-[#0277BD] bg-[#0277BD] text-white shadow-xs"
-                              : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
-                          )}
-                        >
-                          {si.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-            <div className="space-y-2.5">
-              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                Policy Term (Years)
-              </h3>
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-2.5">
-                {BAJAJ_DURATION_OPTIONS.map((opt) => {
-                  const active = opt.value === sessionState.formData.duration;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        const dates = computeDefaultPolicyDates(
-                          Number(opt.value) || 1
+          {/* LEFT COLUMN (7 cols): Interactive Controls + Coverage/Waiting/Plan Features Grid + Active Riders */}
+          <div className="xl:col-span-7 space-y-4 sm:space-y-5">
+            {/* Card 1: Quick Controls (Floater SI, Plan Selector, Policy Term) */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 2xl:p-6 space-y-4 sm:space-y-5 shadow-2xs">
+              {sessionState.formData.family_type === "FAMILY" &&
+                sumInsuredOptions.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                        Select Sum Insured
+                      </h3>
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        Tap to recalculate
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                      {sumInsuredOptions.map((si) => {
+                        const active =
+                          si.value === sessionState.formData.sum_insured;
+                        return (
+                          <button
+                            key={si.uuid}
+                            type="button"
+                            onClick={() =>
+                              void handleRecalculate({
+                                sum_insured: si.value,
+                                members: sessionState.formData.members.map(
+                                  (m) => ({
+                                    ...m,
+                                    sum_insured: si.value,
+                                  })
+                                ),
+                              })
+                            }
+                            className={cn(
+                              "rounded-xl border px-3 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer tabular-nums",
+                              active
+                                ? "border-[#0277BD] bg-[#0277BD] text-white shadow-xs"
+                                : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
+                            )}
+                          >
+                            {si.label}
+                          </button>
                         );
-                        void handleRecalculate({
-                          duration:
-                            opt.value as BajajQuickFormValues["duration"],
-                          policy_start_date: dates.policy_start_date,
-                          policy_end_date: dates.policy_end_date,
-                        });
-                      }}
-                      className={cn(
-                        "rounded-xl border px-2.5 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer",
-                        active
-                          ? "border-[#0277BD] bg-[#0277BD] text-white shadow-xs"
-                          : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                    Policy Term (Years)
+                  </h3>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Tap to recalculate
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-2.5">
+                  {BAJAJ_DURATION_OPTIONS.map((opt) => {
+                    const active = opt.value === sessionState.formData.duration;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          const dates = computeDefaultPolicyDates(
+                            Number(opt.value) || 1
+                          );
+                          void handleRecalculate({
+                            duration:
+                              opt.value as BajajQuickFormValues["duration"],
+                            policy_start_date: dates.policy_start_date,
+                            policy_end_date: dates.policy_end_date,
+                          });
+                        }}
+                        className={cn(
+                          "rounded-xl border px-2.5 py-2.5 text-xs sm:text-[13px] font-semibold transition-all cursor-pointer",
+                          active
+                            ? "border-[#0277BD] bg-[#0277BD] text-white shadow-xs"
+                            : "border-[var(--border)] bg-[var(--surface-muted)]/35 text-[var(--text-primary)] hover:border-[#0277BD] hover:bg-[#EAF3FA] dark:hover:bg-sky-950/30"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* Policy Details & Location Summary */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 p-3.5 sm:p-4 space-y-2.5">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                Policy Coverage &amp; Location Summary
-              </h4>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
+            {/* Card 2: Structured Policy Coverage, Waiting Periods & Plan Features Grid */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 2xl:p-6 space-y-3.5 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+                    <Shield className="h-4 w-4" />
+                  </span>
+                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                    Policy Coverage, Waiting Periods &amp; Location
+                  </h3>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EAF3FA]/80 px-2.5 py-0.5 text-[10.5px] font-bold text-[#0277BD] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300">
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  {[
+                    sessionState.formData.pincode,
+                    normalizeBajajZone(sessionState.formData.zone),
+                  ]
+                    .filter(Boolean)
+                    .join(" • ")}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
                     Business Type
                   </span>
-                  <span className="font-bold text-[var(--text-primary)]">
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
                     {sessionState.formData.business_type}
                   </span>
                 </div>
-                <div>
-                  <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
-                    Location / Zone
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Plan &amp; Cover Type
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
-                    <MapPin className="h-3 w-3 shrink-0 text-[#0277BD] dark:text-sky-400" />
-                    <span className="truncate">
-                      {[
-                        sessionState.formData.pincode,
-                        normalizeBajajZone(sessionState.formData.zone),
-                      ]
-                        .filter(Boolean)
-                        .join(" • ")}
-                    </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)] truncate">
+                    {sessionState.subProductName || "Plan 9"} •{" "}
+                    {isIndividual ? "Individual" : "Family Floater"}
                   </span>
                 </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
                     Policy Period
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
-                    <CalendarClock className="h-3 w-3 shrink-0 text-[#0277BD] dark:text-sky-400" />
-                    {sessionState.formData.policy_start_date &&
-                    sessionState.formData.policy_end_date
-                      ? `${sessionState.formData.policy_start_date} – ${sessionState.formData.policy_end_date}`
-                      : `${sessionState.formData.duration} Year(s)`}
+                  <span className="mt-1 inline-flex items-center gap-1 font-bold text-[var(--text-primary)]">
+                    <CalendarClock className="h-3.5 w-3.5 shrink-0 text-[#0277BD] dark:text-sky-400" />
+                    <span className="truncate">
+                      {sessionState.formData.policy_start_date &&
+                      sessionState.formData.policy_end_date
+                        ? `${sessionState.formData.policy_start_date} – ${sessionState.formData.policy_end_date}`
+                        : `${sessionState.formData.duration} Year(s)`}
+                    </span>
                   </span>
                 </div>
-                {sessionState.formData.ped_waiting_period && (
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
-                      PED Waiting
-                    </span>
-                    <span className="font-bold text-[var(--text-primary)]">
-                      {sessionState.formData.ped_waiting_period} Months
-                    </span>
-                  </div>
-                )}
-                {sessionState.formData.voluntary_co_pay && (
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
-                      Voluntary Co-Pay
-                    </span>
-                    <span className="font-bold text-[var(--text-primary)]">
-                      {sessionState.formData.voluntary_co_pay}
-                    </span>
-                  </div>
-                )}
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Location &amp; City
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)] truncate">
+                    {[
+                      sessionState.formData.city,
+                      sessionState.formData.state,
+                      sessionState.formData.pincode,
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "—"}
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Room Rent Limit
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                    {sessionState.formData.roomRent || "Actual"}
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Payment Mode
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                    {(sessionState.formData.payment_frequency || "FULL") === "FULL"
+                      ? "One-Time (Full)"
+                      : String(sessionState.formData.payment_frequency).replace(
+                          "_",
+                          "-"
+                        )}
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                    PED Waiting Period
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                    {sessionState.formData.ped_waiting_period || "36"} Months
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Pre / Post Hospitalization
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                    {sessionState.formData.pre_hospitalization_expense || "60"} /{" "}
+                    {sessionState.formData.post_hospitalization_expense || "90"} Days
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                    Specific Disease Waiting
+                  </span>
+                  <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                    {sessionState.formData.specific_disease_waiting_period || "12"}{" "}
+                    Months
+                  </span>
+                </div>
+
+                {sessionState.formData.voluntary_co_pay &&
+                  sessionState.formData.voluntary_co_pay !== "Not Applicable" && (
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                        Voluntary Co-Pay
+                      </span>
+                      <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                        {sessionState.formData.voluntary_co_pay}
+                      </span>
+                    </div>
+                  )}
+
                 {sessionState.formData.deductible &&
                   Number(sessionState.formData.deductible) > 0 && (
-                    <div>
-                      <span className="text-[10px] font-semibold uppercase text-[var(--text-muted)] block">
-                        Deductible
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                        Aggregate Deductible
                       </span>
-                      <span className="font-bold text-[var(--text-primary)]">
+                      <span className="mt-1 block font-bold text-[var(--text-primary)]">
                         {inr(sessionState.formData.deductible)}
                       </span>
                     </div>
                   )}
-              </div>
-            </div>
-          </div>
 
-          {/* RIGHT: Insured Members Details on top + Premium Summary underneath */}
-          <div className="xl:col-span-5 space-y-4 sm:space-y-5">
-            {/* Collapsible Insured Members Details Card */}
-            <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setMembersExpanded((v) => !v)}
-                className="w-full flex items-center justify-between border-b border-[var(--border-light)] px-4 sm:px-5 py-3.5 text-left hover:bg-[var(--surface-muted)]/40 transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
-                    <Users className="h-4 w-4" />
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                    Insured Members Details
-                  </span>
-                  <span className="rounded-md bg-[#EAF3FA] dark:bg-sky-950/60 px-2 py-0.5 text-[11px] font-bold text-[#0277BD] dark:text-sky-300">
-                    {sessionState.formData.members.length}
-                  </span>
-                </div>
-                {membersExpanded ? (
-                  <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
-                )}
-              </button>
-
-              {membersExpanded && (
-                <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-3">
-                  {sessionState.formData.members.map((m, idx) => {
-                    const displayRel = relationDisplayName(m.relation);
-                    const avatarChar = displayRel.charAt(0).toUpperCase();
-                    const memberSi =
-                      sessionState.formData.family_type === "FAMILY"
-                        ? sessionState.formData.sum_insured
-                        : m.sum_insured;
-                    const currentMemberSi =
-                      sumInsuredOptions.find(
-                        (opt) =>
-                          opt.value === memberSi ||
-                          opt.value.replace(/[₹,\s]/g, "") ===
-                            String(memberSi || "").replace(/[₹,\s]/g, "")
-                      )?.value || memberSi;
-
-                    return (
-                      <div
-                        key={m.id || idx}
-                        className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/45 px-3 py-2.5 sm:px-4 sm:py-3"
-                      >
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#0277BD] text-xs font-bold text-white">
-                              {avatarChar}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
-                                  {displayRel}
-                                </h4>
-                                {idx === 0 && (
-                                  <span className="rounded-md bg-[#0277BD] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
-                                    HEAD
-                                  </span>
-                                )}
-                                <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
-                                  {m.relation}
-                                </span>
-                              </div>
-                              <p className="mt-0.5 text-[11px] sm:text-xs text-[var(--text-secondary)]">
-                                {m.age} Years • {m.dob}
-                                {m.bmi ? ` • BMI ${m.bmi}` : ""}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <p className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-[115px] ml-auto">
-                              {sessionState.subProductName}
-                            </p>
-                            <p className="mt-0.5 text-sm sm:text-base font-extrabold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
-                              {inr(memberSi)}
-                            </p>
-                          </div>
-                        </div>
-
-                        {isIndividual && sumInsuredOptions.length > 0 && (
-                          <div className="mt-2.5 pt-2.5 border-t border-[var(--border-light)] flex items-center justify-between gap-2.5">
-                            <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
-                              Sum Insured
-                            </span>
-                            <div className="w-40 sm:w-48">
-                              <AppSelect
-                                options={sumInsuredOptions}
-                                value={currentMemberSi}
-                                size="sm"
-                                searchable={false}
-                                placeholder="Select Sum Insured"
-                                onChange={(val) => {
-                                  const nextMembers =
-                                    sessionState.formData.members.map(
-                                      (mem, i) =>
-                                        i === idx
-                                          ? { ...mem, sum_insured: val }
-                                          : mem
-                                    );
-                                  void handleRecalculate({
-                                    members: nextMembers,
-                                  });
-                                }}
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {sessionState.selectedRiderLabels.length > 0 && (
-                    <div className="pt-2.5 border-t border-[var(--border-light)] flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--text-primary)] mr-1">
-                        <ShieldCheck className="h-3.5 w-3.5 text-[#0277BD] dark:text-sky-400" />
-                        Riders:
+                {sessionState.formData.cumulative_bonus_options &&
+                  sessionState.formData.cumulative_bonus_options !==
+                    "Not Applicable" &&
+                  sessionState.formData.cumulative_bonus_options !== "NA" && (
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/35 px-3.5 py-2.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                        Cumulative Bonus
                       </span>
-                      {sessionState.selectedRiderLabels.map((lbl) => (
-                        <span
-                          key={lbl}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] dark:border-sky-800 bg-[#EAF3FA] dark:bg-sky-950/50 px-2 py-0.5 text-[11px] font-medium text-[#0277BD] dark:text-sky-300"
-                        >
-                          <CheckCircle2 className="h-3 w-3" />
-                          {lbl}
-                        </span>
-                      ))}
+                      <span className="mt-1 block font-bold text-[var(--text-primary)]">
+                        {sessionState.formData.cumulative_bonus_options}
+                      </span>
                     </div>
                   )}
-                </div>
-              )}
+              </div>
             </div>
 
-            {/* Proper Premium Amount Summary Card Directly Under Members */}
+            {/* Card 3: Active Riders & Add-On Covers */}
+            {sessionState.selectedRiderLabels.length > 0 && (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 2xl:p-6 space-y-3 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+                      <ShieldCheck className="h-4 w-4" />
+                    </span>
+                    <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                      Active Riders &amp; Add-On Covers
+                    </h3>
+                  </div>
+                  <span className="rounded-md bg-[#EAF3FA] dark:bg-sky-950/60 px-2 py-0.5 text-[11px] font-bold text-[#0277BD] dark:text-sky-300">
+                    {sessionState.selectedRiderLabels.length} Active
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {sessionState.selectedRiderLabels.map((lbl) => (
+                    <div
+                      key={lbl}
+                      className="flex items-center gap-2 rounded-xl border border-[#BFDBFE] dark:border-sky-800/70 bg-[#EAF3FA]/65 dark:bg-sky-950/40 px-3 py-2 text-xs font-semibold text-[#0277BD] dark:text-sky-300"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{lbl}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT COLUMN (5 cols): Premium Summary on Top + Insured Members Details Underneath */}
+          <div className="xl:col-span-5 space-y-4 sm:space-y-5">
+            {/* Premium Summary Card (Above the Fold) */}
             <div
               id="bajaj-premium-summary"
               className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 2xl:p-6 space-y-4 shadow-2xs"
@@ -840,6 +832,141 @@ export function BajajQuickQuotationPreviewClient({
                   {inr(premiums.finalPremium)}
                 </span>
               </div>
+            </div>
+
+            {/* Collapsible Insured Members Details Card */}
+            <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setMembersExpanded((v) => !v)}
+                className="w-full flex items-center justify-between border-b border-[var(--border-light)] px-4 sm:px-5 py-3.5 text-left hover:bg-[var(--surface-muted)]/40 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EAF3FA] dark:bg-sky-950/50 text-[#0277BD] dark:text-sky-400">
+                    <Users className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                    Insured Members Details
+                  </span>
+                  <span className="rounded-md bg-[#EAF3FA] dark:bg-sky-950/60 px-2 py-0.5 text-[11px] font-bold text-[#0277BD] dark:text-sky-300">
+                    {sessionState.formData.members.length}
+                  </span>
+                </div>
+                {membersExpanded ? (
+                  <ChevronUp className="h-4 w-4 text-[var(--text-secondary)]" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
+                )}
+              </button>
+
+              {membersExpanded && (
+                <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+                  {sessionState.formData.members.map((m, idx) => {
+                    const displayRel = relationDisplayName(m.relation);
+                    const avatarChar = displayRel.charAt(0).toUpperCase();
+                    const memberSi =
+                      sessionState.formData.family_type === "FAMILY"
+                        ? sessionState.formData.sum_insured
+                        : m.sum_insured;
+                    const currentMemberSi =
+                      sumInsuredOptions.find(
+                        (opt) =>
+                          opt.value === memberSi ||
+                          opt.value.replace(/[₹,\s]/g, "") ===
+                            String(memberSi || "").replace(/[₹,\s]/g, "")
+                      )?.value || memberSi;
+
+                    const activeMedLabels =
+                      m.instaShield === "Y" && m.medical_conditions
+                        ? MEDICAL_CONDITION_ITEMS.filter(
+                            (item) => m.medical_conditions?.[item.key]
+                          ).map((item) => item.label)
+                        : [];
+
+                    return (
+                      <div
+                        key={m.id || idx}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/45 px-3 py-2.5 sm:px-4 sm:py-3"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#0277BD] text-xs font-bold text-white">
+                              {avatarChar}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+                                  {m.name?.trim() || displayRel}
+                                </h4>
+                                {idx === 0 && (
+                                  <span className="rounded-md bg-[#0277BD] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                                    HEAD
+                                  </span>
+                                )}
+                                <span className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
+                                  {m.relation}
+                                </span>
+                                {m.instaShield === "Y" && (
+                                  <span className="rounded-md border border-[#BFDBFE] bg-[#EAF3FA] px-1.5 py-0.5 text-[9.5px] font-bold text-[#0277BD] dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                                    Insta Shield
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-[11px] sm:text-xs text-[var(--text-secondary)]">
+                                {m.age} Years • {m.dob}
+                                {m.bmi ? ` • BMI ${m.bmi}` : ""}
+                              </p>
+                              {activeMedLabels.length > 0 && (
+                                <p className="mt-1 text-[10.5px] font-semibold text-amber-700 dark:text-amber-300">
+                                  Declared: {activeMedLabels.join(", ")}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <p className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-[115px] ml-auto">
+                              {sessionState.subProductName}
+                            </p>
+                            <p className="mt-0.5 text-sm sm:text-base font-extrabold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                              {inr(memberSi)}
+                            </p>
+                          </div>
+                        </div>
+
+                        {isIndividual && sumInsuredOptions.length > 0 && (
+                          <div className="mt-2.5 pt-2.5 border-t border-[var(--border-light)] flex items-center justify-between gap-2.5">
+                            <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] shrink-0">
+                              Sum Insured
+                            </span>
+                            <div className="w-40 sm:w-48">
+                              <AppSelect
+                                options={sumInsuredOptions}
+                                value={currentMemberSi}
+                                size="sm"
+                                searchable={false}
+                                placeholder="Select Sum Insured"
+                                onChange={(val) => {
+                                  const nextMembers =
+                                    sessionState.formData.members.map(
+                                      (mem, i) =>
+                                        i === idx
+                                          ? { ...mem, sum_insured: val }
+                                          : mem
+                                    );
+                                  void handleRecalculate({
+                                    members: nextMembers,
+                                  });
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>

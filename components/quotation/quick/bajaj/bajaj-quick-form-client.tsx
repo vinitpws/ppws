@@ -1107,6 +1107,7 @@ export function BajajQuickQuotationFormClient({
           members={values.members}
           sumInsuredOptions={sumInsuredOptions}
           loadingSumInsured={sumInsuredQuery.isLoading}
+          riders={ridersQuery.data ?? []}
           errors={errors}
           onAddMember={() => {
             if (values.members.length >= BAJAJ_MAX_MEMBERS) {

@@ -306,6 +306,7 @@ export function applyMemberChange(
     }
     updatedMember.instaShield = "N";
     updatedMember.insta_shield_conditions = null;
+    updatedMember.medical_conditions = undefined;
   }
 
   const nextMembers = [...prev.members];

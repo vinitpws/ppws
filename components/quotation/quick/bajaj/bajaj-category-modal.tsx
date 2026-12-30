@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ComingSoonRibbon } from "@/components/ui/coming-soon-ribbon";
 import { cn } from "@/lib/utils";
 import {
   Bell,
@@ -158,8 +159,10 @@ export function BajajCategoryModal({
                       : "border-[#E2E8F0] bg-[#F8FAFC]/80 hover:border-amber-300"
                   )}
                 >
+                  {!item.active && <ComingSoonRibbon compact />}
+
                   <div className={cn(!item.active && "opacity-80")}>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className={cn("flex items-center justify-between gap-2", !item.active && "pr-10")}>
                       <span
                         className={cn(
                           "inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl",
@@ -170,16 +173,11 @@ export function BajajCategoryModal({
                         <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                       </span>
 
-                      <span
-                        className={cn(
-                          "rounded-full border px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-semibold",
-                          item.active
-                            ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#16845B]"
-                            : "border-amber-200 bg-amber-50 text-amber-700"
-                        )}
-                      >
-                        {item.active ? "Active" : "Coming Soon"}
-                      </span>
+                      {item.active && (
+                        <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#16845B]">
+                          Active
+                        </span>
+                      )}
                     </div>
 
                     <h4

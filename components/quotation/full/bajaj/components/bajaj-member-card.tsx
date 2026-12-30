@@ -1022,6 +1022,123 @@ export function BajajMemberCard({
                 )}
               </div>
             )}
+
+          {/* 5B. FLOATER MEMBER-WISE INSTA SHIELD & MEDICAL CONDITIONS */}
+          {familyType === "FAMILY" &&
+            !isProposerOnly &&
+            memberInstaRider && (
+              <div className="space-y-3 pt-1 border-t border-[var(--border)]/70">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <div className="flex items-center gap-2">
+                    <HeartPulse className="h-4 w-4 text-[#0b7ac0] dark:text-sky-400" />
+                    <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-[#0b7ac0] dark:text-sky-400">
+                      Member Insta Shield &amp; Medical Declaration
+                    </h4>
+                  </div>
+                  {isOver55 && (
+                    <span className="rounded-full border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                      Age &gt; 55 yrs: Insta Shield disabled
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  onClick={() => {
+                    if (!isOver55) {
+                      onMemberRiderToggle(index, memberInstaRider);
+                    }
+                  }}
+                  className={cn(
+                    "flex items-center justify-between gap-3 rounded-xl border bg-[var(--surface)] px-3.5 py-2.5 transition-colors",
+                    isOver55 ? "cursor-not-allowed opacity-75" : "cursor-pointer",
+                    isMemberInstaShieldEnabled
+                      ? "border-[#0284C7] ring-1 ring-[#0284C7]/20"
+                      : "border-[var(--border)] hover:border-[#93C5FD]"
+                  )}
+                >
+                  <div className="min-w-0">
+                    <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                      {memberInstaRider.name}
+                    </span>
+                    <span className="block text-[10.5px] text-[var(--text-secondary)]">
+                      Toggle per insured member (Age &le; 55 yrs)
+                    </span>
+                  </div>
+                  <div
+                    className="shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Switch
+                      checked={isMemberInstaShieldEnabled}
+                      disabled={isOver55}
+                      onCheckedChange={() => {
+                        if (!isOver55) {
+                          onMemberRiderToggle(index, memberInstaRider);
+                        }
+                      }}
+                      className="data-[state=checked]:bg-[#0284C7]"
+                    />
+                  </div>
+                </div>
+
+                {isMemberInstaShieldEnabled && (
+                  <div className="pt-1 space-y-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                      <HeartPulse className="h-3.5 w-3.5 text-[#0277BD]" />
+                      <span>Member Medical Conditions (Insta Shield):</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {MEDICAL_CONDITION_ITEMS.map((item) => {
+                        const active = member.medical_conditions[item.key];
+                        return (
+                          <label
+                            key={item.key}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer",
+                              active
+                                ? "border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
+                                : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-body)]"
+                            )}
+                          >
+                            <Checkbox
+                              checked={active}
+                              onCheckedChange={(val) =>
+                                onMemberMedicalChange(
+                                  index,
+                                  item.key,
+                                  Boolean(val)
+                                )
+                              }
+                            />
+                            <span>{item.label}</span>
+                          </label>
+                        );
+                      })}
+                      <label
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer",
+                          member.medical_conditions.noneOfTheAbove
+                            ? "border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300"
+                            : "border-[var(--input-border)] bg-[var(--surface)] text-[var(--text-body)]"
+                        )}
+                      >
+                        <Checkbox
+                          checked={member.medical_conditions.noneOfTheAbove}
+                          onCheckedChange={(val) =>
+                            onMemberMedicalChange(
+                              index,
+                              "noneOfTheAbove",
+                              Boolean(val)
+                            )
+                          }
+                        />
+                        <span>None of the Above</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
         </div>
       )}
     </div>

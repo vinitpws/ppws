@@ -464,20 +464,29 @@ export function GcPaymentProofModal({
     directRiskManager || String(rmLookupQuery.data || "").trim()
   );
 
-  const fibeOrderStatus = resolvePaymentGatewayStatus(
-    "FIBE",
-    raw?.fibe_order_status || raw?.payment_status || activeProposal?.payment_status,
-    "DISBURSED",
-    fibeEsStatus
-  );
+  const fibeIsDisbursed =
+    String(fibeEsStatus || "").toUpperCase() === "ES_DISBURSED" ||
+    String(raw?.fibe_order_status || "").toUpperCase() === "DISBURSED";
+  const fibeOrderStatus = fibeIsDisbursed
+    ? "DISBURSED"
+    : "Disbursement Pending";
   const fibeLoanId = sanitizeDisplayValue(
     raw?.fibe_loan_id ||
       gcProposal?.step41?.loan_id ||
       resolvedBajajProposal?.step41?.customer_ref_id ||
       ""
   );
+  const fibeTxnId = sanitizeDisplayValue(
+    raw?.fibe_transaction_id || transactionId || ""
+  );
   const fibeOrderId = sanitizeDisplayValue(
-    raw?.fibe_order_id || gcProposal?.step41?.order_id || ""
+    raw?.fibe_order_id ||
+      raw?.fibe_application_no ||
+      gcProposal?.step41?.order_id ||
+      ""
+  );
+  const fibeCustomerRefId = sanitizeDisplayValue(
+    raw?.fibe_customer_refid || raw?.customer_ref_id || ""
   );
   const fibeEmiAmount =
     raw?.fibe_emi_amount || step41?.emi_amount || "";
@@ -599,16 +608,18 @@ export function GcPaymentProofModal({
 
                 <span
                   className={`mt-1 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
-                    !isSuccess
+                    isFibe && !fibeIsDisbursed
                       ? "border-amber-200 bg-amber-50 text-[#B76E12] dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-300"
-                      : isBajaj
-                        ? "bg-[#EAF3FA] border-[#0277BD]/20 text-[#01579B] dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
-                        : "bg-[#FDF2F4] border-[#C83E4D]/20 text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
+                      : !isSuccess
+                        ? "border-amber-200 bg-amber-50 text-[#B76E12] dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-300"
+                        : isBajaj
+                          ? "bg-[#EAF3FA] border-[#0277BD]/20 text-[#01579B] dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300"
+                          : "bg-[#FDF2F4] border-[#C83E4D]/20 text-[#C83E4D] dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      !isSuccess
+                      (isFibe && !fibeIsDisbursed) || !isSuccess
                         ? "bg-amber-500"
                         : isBajaj
                           ? "bg-[#0277BD]"
@@ -616,7 +627,7 @@ export function GcPaymentProofModal({
                     }`}
                   />
                   {isFibe
-                    ? fibeOrderStatus || "DISBURSED"
+                    ? fibeOrderStatus
                     : isSuccess
                       ? "Payment Completed Successfully"
                       : paymentStatus}
@@ -638,7 +649,7 @@ export function GcPaymentProofModal({
                   >
                     <div>
                       <p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">
-                        Premium Amount
+                        PREMIUM AMOUNT
                       </p>
                       <p className="mt-0.5 text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
                         {inr(basicPremium)}
@@ -646,7 +657,7 @@ export function GcPaymentProofModal({
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">
-                        Monthly EMI
+                        MONTHLY EMI
                       </p>
                       <p
                         className={`mt-0.5 text-xs font-extrabold tabular-nums ${
@@ -660,15 +671,15 @@ export function GcPaymentProofModal({
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">
-                        Tenure
+                        TENURE
                       </p>
                       <p className="mt-0.5 text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
-                        {fibeEmiTenure ? `${fibeEmiTenure} mo` : "—"}
+                        {fibeEmiTenure ? `${fibeEmiTenure}mo` : "—"}
                       </p>
                     </div>
                     <div>
                       <p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">
-                        Down Payment
+                        DOWN PAYMENT
                       </p>
                       <p className="mt-0.5 text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
                         {fibeDownPayment !== ""
@@ -695,7 +706,7 @@ export function GcPaymentProofModal({
                     <ReceiptRow
                       brand={activeBrand}
                       label="Transaction ID"
-                      value={transactionId}
+                      value={fibeTxnId}
                       mono
                       copyable
                       dashed
@@ -709,8 +720,21 @@ export function GcPaymentProofModal({
                     />
                     <ReceiptRow
                       brand={activeBrand}
+                      label="Customer Ref ID"
+                      value={fibeCustomerRefId}
+                      mono
+                      copyable
+                      dashed
+                    />
+                    <ReceiptRow
+                      brand={activeBrand}
                       label="Approved On"
                       value={paymentDateFormatted}
+                    />
+                    <ReceiptRow
+                      brand={activeBrand}
+                      label="Risk Manager"
+                      value={riskManager}
                     />
                   </div>
                 </>

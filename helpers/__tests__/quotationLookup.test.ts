@@ -205,6 +205,7 @@ describe("quotationLookup helpers and mappers", () => {
         hypertension: false,
         diabetes: false,
         obesity: false,
+        hypothyroidism: false,
         noneOfTheAbove: true,
       },
       members: [],

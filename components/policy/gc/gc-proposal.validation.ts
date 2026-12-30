@@ -99,6 +99,10 @@ export function validateGcStep1(values: GcStep1ProposerValues): FieldErrors {
     errors.email = fallbackErr || "Please enter a valid Email Address.";
   }
 
+  if (!(values.rm_uuid || "").trim()) {
+    errors.rm_uuid = "Risk Manager is required.";
+  }
+
   const pinErr = validatePincodeField(values.pincode, {
     required: true,
     label: "Pincode",

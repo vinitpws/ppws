@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DualRingLoader } from "@/components/ui/dual-ring-loader";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ComingSoonRibbon } from "@/components/ui/coming-soon-ribbon";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { BajajCategoryModal } from "@/components/quotation/quick/bajaj/bajaj-category-modal";
 import { useQuickQuotePaths } from "@/components/quotation/quick/quick-quote-paths";
@@ -255,8 +256,8 @@ export function QuickQuotationCompanyClient({
               const accentClass = !isEnabled
                 ? "border-[var(--border)] bg-[var(--surface-muted)]/60"
                 : company.isBajaj
-                  ? "border-t-4 border-t-[#205F99] hover:border-[#205F99] hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
-                  : "border-t-4 border-t-[#C83E4D] hover:border-[#C83E4D] hover:-translate-y-0.5 hover:shadow-md cursor-pointer";
+                  ? "hover:border-[#205F99] hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+                  : "hover:border-[#C83E4D] hover:-translate-y-0.5 hover:shadow-md cursor-pointer";
 
               const badgeStyle = !isEnabled
                 ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
@@ -281,8 +282,10 @@ export function QuickQuotationCompanyClient({
                     accentClass
                   )}
                 >
+                  {!isEnabled && <ComingSoonRibbon />}
+
                   <div className={cn("space-y-3.5 sm:space-y-4", !isEnabled && "opacity-75")}>
-                    <div className="flex items-center justify-between gap-3">
+                    <div className={cn("flex items-center justify-between gap-3", !isEnabled && "pr-10")}>
                       <div className="flex h-14 w-24 sm:h-16 sm:w-28 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-white dark:bg-slate-900 p-2 shadow-2xs">
                         {company.company_logo ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -302,18 +305,18 @@ export function QuickQuotationCompanyClient({
                         )}
                       </div>
 
-                      <span
-                        className={cn(
-                          "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-                          badgeStyle
-                        )}
-                      >
-                        {company.isBajaj
-                          ? "BAJAJ • HEALTH / TRAVEL"
-                          : company.isGenerali
-                            ? "GENERALI CENTRAL"
-                            : "COMING SOON"}
-                      </span>
+                      {isEnabled && (
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                            badgeStyle
+                          )}
+                        >
+                          {company.isBajaj
+                            ? "BAJAJ • HEALTH / TRAVEL"
+                            : "GENERALI CENTRAL"}
+                        </span>
+                      )}
                     </div>
 
                     <div>

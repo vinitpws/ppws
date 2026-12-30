@@ -526,7 +526,7 @@ export function Step1ProposerDetail({
             </div>
 
             <div>
-              <FormFieldLabel required={false}>Risk Manager</FormFieldLabel>
+              <FormFieldLabel required>Risk Manager</FormFieldLabel>
               <AppSelect
                 options={rmOptions}
                 value={values.rm_uuid}

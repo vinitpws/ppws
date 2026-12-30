@@ -120,6 +120,7 @@ export interface BajajMedicalConditions {
   hypertension: boolean;
   diabetes: boolean;
   obesity: boolean;
+  hypothyroidism: boolean;
   noneOfTheAbove: boolean;
 }
 

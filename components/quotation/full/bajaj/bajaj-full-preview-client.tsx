@@ -254,15 +254,12 @@ function MemberCard({
     }
   }
 
-  const isMemberInstaActive = isIndividual
-    ? member.rider_flags?.instaShield === "Y" ||
-      memberRiders.some((r) => r.label.toLowerCase().includes("insta"))
-    : formData.rider_flags?.instaShield === "Y" ||
-      memberRiders.some((r) => r.label.toLowerCase().includes("insta"));
+  const isMemberInstaActive =
+    member.rider_flags?.instaShield === "Y" ||
+    memberRiders.some((r) => r.label.toLowerCase().includes("insta")) ||
+    (!isIndividual && formData.rider_flags?.instaShield === "Y");
 
-  const medSource = isIndividual
-    ? member.medical_conditions
-    : formData.medical_conditions;
+  const medSource = member.medical_conditions || formData.medical_conditions;
   const activeMedLabels = MEDICAL_CONDITION_ITEMS.filter(
     (item) => medSource?.[item.key]
   ).map((item) => item.label);

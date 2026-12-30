@@ -74,7 +74,7 @@ const FALLBACK_INSURER_BRANDS: InsurerGiftBrand[] = [
 ];
 
 const LIGHT_BULBS = [
-  "#EF4444",
+  "#811414ff",
   "#FACC15",
   "#22C55E",
   "#38BDF8",
@@ -450,9 +450,9 @@ export function ChristmasThemeOverlay() {
 
   const isAuthPage = Boolean(
     pathname?.startsWith("/login") ||
-      pathname?.startsWith("/forgot-password") ||
-      pathname?.startsWith("/reset-password") ||
-      pathname?.startsWith("/auth")
+    pathname?.startsWith("/forgot-password") ||
+    pathname?.startsWith("/reset-password") ||
+    pathname?.startsWith("/auth")
   );
 
   const activeTheme = mounted ? (theme || resolvedTheme || "light") : "light";

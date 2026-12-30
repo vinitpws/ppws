@@ -18,6 +18,7 @@ export function createDefaultMedicalConditions(): BajajMedicalConditions {
     hypertension: false,
     diabetes: false,
     obesity: false,
+    hypothyroidism: false,
     noneOfTheAbove: true,
   };
 }

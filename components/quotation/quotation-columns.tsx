@@ -59,10 +59,14 @@ export function getQuotationCompanyBadge(
 }
 
 export function getQuotationColumns({
+  pageIndex = 0,
+  pageSize = 10,
   startingPolicyId,
   onViewDetails,
   onStartProposal,
 }: {
+  pageIndex?: number;
+  pageSize?: number;
   startingPolicyId: string | null;
   onViewDetails: (row: QuotationItem) => void;
   onStartProposal: (row: QuotationItem) => void;
@@ -73,7 +77,7 @@ export function getQuotationColumns({
       header: "Sr. No.",
       cell: ({ row }) => (
         <span className="inline-block min-w-[32px] text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-          {row.index + 1}
+          {pageIndex * pageSize + row.index + 1}
         </span>
       ),
     },

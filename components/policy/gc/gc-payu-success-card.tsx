@@ -2,12 +2,16 @@
 
 import React from "react";
 import { motion } from "motion/react";
-import { CheckCircle2, Copy, UserCheck } from "lucide-react";
+import { CheckCircle2, Clock, Copy, UserCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { isValidUuid } from "@/lib/regex";
 import { AnimatedScallopedSuccessBadge } from "@/components/policy/gc/steps/policy-details/gc-payment-proof-modal";
 import { GcFirecrackerCelebration } from "@/components/policy/gc/steps/policy-details/gc-firecracker-celebration";
 import { copyPolicyText } from "@/helpers/policy.helper";
+import {
+  extractFibeReceiptSummary,
+  type FibeReceiptSummary,
+} from "@/helpers/fibePayment.utils";
 
 export interface GcSuccessReceiptDisplay {
   customerName: string;
@@ -19,6 +23,8 @@ export interface GcSuccessReceiptDisplay {
   riskManager?: string;
   statusLabel?: string;
   pillText?: string;
+  paymentMode?: "PAYU" | "BAGIC" | "FIBE" | "EXISTING";
+  fibeDetails?: Partial<FibeReceiptSummary> | Record<string, any>;
 }
 
 interface GcPayuSuccessCardProps {
@@ -94,6 +100,76 @@ export function GcPayuSuccessCard({
   const rawRm = String(receipt.riskManager || "").trim();
   const cleanRiskManager =
     rawRm && rawRm !== "—" && !isValidUuid(rawRm) ? rawRm : "";
+
+  const isFibe = receipt.paymentMode === "FIBE";
+  const resolvedFibe = isFibe
+    ? (() => {
+        const fd = receipt.fibeDetails as Record<string, any> | undefined;
+        const extracted = extractFibeReceiptSummary(
+          [fd],
+          {
+            premiumAmount: receipt.amount,
+            riskManager: cleanRiskManager,
+            approvedOn: formattedDate,
+          }
+        );
+        const esSt = String(
+          fd?.fibeEsStatus ?? fd?.fibe_esStatus ?? extracted.fibeEsStatus ?? ""
+        )
+          .trim()
+          .toUpperCase();
+        const orderSt = String(
+          fd?.fibeOrderStatus ??
+            fd?.fibe_order_status ??
+            extracted.fibeOrderStatus ??
+            ""
+        )
+          .trim()
+          .toUpperCase();
+        const isDisbursed =
+          esSt === "ES_DISBURSED" || orderSt === "DISBURSED";
+        const loanId = String(fd?.loanId ?? extracted.loanId ?? "").trim();
+        const txnId = String(
+          fd?.transactionId ?? extracted.transactionId ?? cleanTxn ?? ""
+        ).trim();
+        const orderId = String(fd?.orderId ?? extracted.orderId ?? "").trim();
+        const customerRefId = String(
+          fd?.customerRefId ?? extracted.customerRefId ?? ""
+        ).trim();
+        const emiAmount = String(fd?.emiAmount ?? extracted.emiAmount ?? "").trim();
+        const emiTenure = String(fd?.emiTenure ?? extracted.emiTenure ?? "").trim();
+        const downpaymentAmount = String(
+          fd?.downpaymentAmount ?? extracted.downpaymentAmount ?? ""
+        ).trim();
+        const approvedRaw = String(
+          fd?.approvedOn ?? extracted.approvedOn ?? receipt.paidAt ?? ""
+        ).trim();
+        const approvedOn = approvedRaw
+          ? formatDisplayDateTime(approvedRaw)
+          : formattedDate;
+        const rm =
+          String(fd?.riskManager ?? extracted.riskManager ?? cleanRiskManager)
+            .trim() || "—";
+        const premiumAmt =
+          fd?.premiumAmount ?? extracted.premiumAmount ?? receipt.amount;
+
+        return {
+          isDisbursed,
+          statusBadge: isDisbursed ? "DISBURSED" : "Disbursement Pending",
+          premiumAmount: premiumAmt,
+          emiAmount,
+          emiTenure,
+          downpaymentAmount,
+          loanId: loanId && !isValidUuid(loanId) ? loanId : "—",
+          transactionId: txnId && txnId !== "—" && !isValidUuid(txnId) ? txnId : "—",
+          orderId: orderId && !isValidUuid(orderId) ? orderId : "—",
+          customerRefId:
+            customerRefId && !isValidUuid(customerRefId) ? customerRefId : "—",
+          approvedOn,
+          riskManager: rm && !isValidUuid(rm) ? rm : "—",
+        };
+      })()
+    : null;
 
   return (
     <>
@@ -175,17 +251,25 @@ export function GcPayuSuccessCard({
             >
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-bold ${
-                  isBajaj
-                    ? "border-[#0277BD]/25 bg-[#EAF3FA] text-[#01579B] dark:border-sky-800/50 dark:bg-sky-950/40 dark:text-sky-300"
-                    : "border-[#C83E4D]/25 bg-[#FDF2F4] text-[#A32937] dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+                  resolvedFibe && !resolvedFibe.isDisbursed
+                    ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-300"
+                    : isBajaj
+                      ? "border-[#0277BD]/25 bg-[#EAF3FA] text-[#01579B] dark:border-sky-800/50 dark:bg-sky-950/40 dark:text-sky-300"
+                      : "border-[#C83E4D]/25 bg-[#FDF2F4] text-[#A32937] dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 animate-pulse rounded-full ${
-                    isBajaj ? "bg-[#0277BD]" : "bg-[#C83E4D]"
+                    resolvedFibe && !resolvedFibe.isDisbursed
+                      ? "bg-amber-500"
+                      : isBajaj
+                        ? "bg-[#0277BD]"
+                        : "bg-[#C83E4D]"
                   }`}
                 />
-                {receipt.pillText || "Payment already done"}
+                {resolvedFibe
+                  ? resolvedFibe.statusBadge
+                  : receipt.pillText || "Payment already done"}
               </span>
             </motion.div>
           </motion.div>
@@ -232,6 +316,199 @@ export function GcPayuSuccessCard({
             </div>
 
             {/* Receipt Rows */}
+            {resolvedFibe ? (
+              <div className="p-4 sm:p-5 space-y-4">
+                {/* 4-Column Fibe EMI Summary Strip */}
+                <div
+                  className={`grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border p-3.5 text-center ${
+                    isBajaj
+                      ? "border-[#0277BD]/20 bg-[#EAF3FA]/55 dark:border-sky-800/50 dark:bg-sky-950/20"
+                      : "border-[#C83E4D]/20 bg-[#FDF2F4]/55 dark:border-rose-800/50 dark:bg-rose-950/20"
+                  }`}
+                >
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      PREMIUM AMOUNT
+                    </p>
+                    <p className="mt-1 text-xs sm:text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                      {formatInrWholeOrDecimal(resolvedFibe.premiumAmount)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      MONTHLY EMI
+                    </p>
+                    <p
+                      className={`mt-1 text-xs sm:text-sm font-bold tabular-nums ${
+                        isBajaj
+                          ? "text-[#0277BD] dark:text-sky-300"
+                          : "text-[#C83E4D] dark:text-rose-300"
+                      }`}
+                    >
+                      {resolvedFibe.emiAmount
+                        ? formatInrWholeOrDecimal(resolvedFibe.emiAmount)
+                        : "—"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      TENURE
+                    </p>
+                    <p className="mt-1 text-xs sm:text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                      {resolvedFibe.emiTenure
+                        ? `${resolvedFibe.emiTenure}mo`
+                        : "—"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      DOWN PAYMENT
+                    </p>
+                    <p className="mt-1 text-xs sm:text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                      {resolvedFibe.downpaymentAmount !== ""
+                        ? formatInrWholeOrDecimal(resolvedFibe.downpaymentAmount)
+                        : "₹0"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-xs sm:text-sm divide-y divide-[var(--border-light)]">
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[var(--text-secondary)]">Status</span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        resolvedFibe.isDisbursed
+                          ? isBajaj
+                            ? "border-[#0277BD]/25 bg-[#EAF3FA] text-[#01579B] dark:border-sky-800/50 dark:bg-sky-950/40 dark:text-sky-300"
+                            : "border-[#C83E4D]/25 bg-[#FDF2F4] text-[#A32937] dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+                          : "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-300"
+                      }`}
+                    >
+                      {resolvedFibe.isDisbursed ? (
+                        <CheckCircle2
+                          className={`h-3.5 w-3.5 ${
+                            isBajaj ? "text-[#0277BD]" : "text-[#C83E4D]"
+                          }`}
+                        />
+                      ) : (
+                        <Clock className="h-3.5 w-3.5 text-amber-600" />
+                      )}
+                      {resolvedFibe.statusBadge}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[var(--text-secondary)]">Loan ID</span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-mono font-semibold text-[var(--text-primary)] text-right break-all">
+                        {resolvedFibe.loanId}
+                      </span>
+                      {resolvedFibe.loanId !== "—" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void copyPolicyText(resolvedFibe.loanId, "Loan ID")
+                          }
+                          className="shrink-0 rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--background)] cursor-pointer"
+                          title="Copy Loan ID"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[var(--text-secondary)]">
+                      Transaction ID
+                    </span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-mono font-semibold text-[var(--text-primary)] text-right break-all">
+                        {resolvedFibe.transactionId}
+                      </span>
+                      {resolvedFibe.transactionId !== "—" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void copyPolicyText(
+                              resolvedFibe.transactionId,
+                              "Transaction ID"
+                            )
+                          }
+                          className="shrink-0 rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--background)] cursor-pointer"
+                          title="Copy Transaction ID"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[var(--text-secondary)]">Order ID</span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-mono font-semibold text-[var(--text-primary)] text-right break-all">
+                        {resolvedFibe.orderId}
+                      </span>
+                      {resolvedFibe.orderId !== "—" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void copyPolicyText(resolvedFibe.orderId, "Order ID")
+                          }
+                          className="shrink-0 rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--background)] cursor-pointer"
+                          title="Copy Order ID"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[var(--text-secondary)]">
+                      Customer Ref ID
+                    </span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-mono font-semibold text-[var(--text-primary)] text-right break-all">
+                        {resolvedFibe.customerRefId}
+                      </span>
+                      {resolvedFibe.customerRefId !== "—" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void copyPolicyText(
+                              resolvedFibe.customerRefId,
+                              "Customer Ref ID"
+                            )
+                          }
+                          className="shrink-0 rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--background)] cursor-pointer"
+                          title="Copy Customer Ref ID"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[var(--text-secondary)]">Approved On</span>
+                    <span className="font-medium text-[var(--text-primary)] text-right">
+                      {resolvedFibe.approvedOn}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[var(--text-secondary)]">
+                      Risk Manager
+                    </span>
+                    <span className="font-medium text-[var(--text-primary)] text-right">
+                      {resolvedFibe.riskManager}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="text-xs sm:text-sm">
               <div className="flex items-center justify-between gap-4 border-b border-[var(--border-light)] px-4 py-3 sm:px-5">
                 <span className="text-[var(--text-secondary)]">Status</span>
@@ -324,6 +601,7 @@ export function GcPayuSuccessCard({
                 </span>
               </div>
             </div>
+            )}
           </motion.div>
 
           {bottomNotice && (
